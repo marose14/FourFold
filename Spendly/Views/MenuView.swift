@@ -1,0 +1,191 @@
+import SwiftUI
+import SwiftData
+import UniformTypeIdentifiers
+
+/// The hamburger menu: export / import and data tools.
+struct MenuView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+
+    @Query private var accounts: [Account]
+    @Query private var categories: [MoneyCategory]
+    @Query private var transactions: [MoneyTransaction]
+    @Query private var budgets: [Budget]
+
+    @State private var exportDocument: ExportDocument?
+    @State private var exportType: UTType = .json
+    @State private var exportName = ""
+    @State private var isExporting = false
+
+    @State private var isImporting = false
+    @State private var pendingBackup: BackupFile?
+    @State private var showImportChoice = false
+    @State private var confirmDeleteAll = false
+    @State private var message: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    NavigationLink {
+                        BillsView()
+                    } label: {
+                        Label("Recurring bills", systemImage: "calendar.badge.clock")
+                    }
+                } footer: {
+                    Text("Rent, subscriptions, salary: things that come every month. You get a warning on the home screen when one is due.")
+                }
+
+                Section {
+                    Button {
+                        exportBackup()
+                    } label: {
+                        Label("Export full backup (JSON)", systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        exportCSV()
+                    } label: {
+                        Label("Export transactions (CSV)", systemImage: "tablecells")
+                    }
+                    Button {
+                        isImporting = true
+                    } label: {
+                        Label("Import backup…", systemImage: "square.and.arrow.down")
+                    }
+                } header: {
+                    Text("Your data")
+                } footer: {
+                    Text("A backup contains everything: accounts, categories, budgets, recurring bills and transactions. Save it to Files, iCloud Drive or send it to your Mac. The CSV opens in Numbers, Excel or Google Sheets.")
+                }
+
+                Section {
+                    Button {
+                        SeedData.insertSampleData(into: context)
+                        message = "Added 12 months of sample data. Delete all data when you're ready to start for real."
+                    } label: {
+                        Label("Add sample data", systemImage: "wand.and.stars")
+                    }
+                } header: {
+                    Text("Try it out")
+                }
+
+                Section {
+                    Button(role: .destructive) {
+                        confirmDeleteAll = true
+                    } label: {
+                        Label("Delete all data", systemImage: "trash")
+                    }
+                } footer: {
+                    Text("\(transactions.count) transactions · \(accounts.count) accounts · \(categories.count) categories · \(budgets.count) budgets")
+                }
+            }
+            .navigationTitle("Menu")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .fileExporter(isPresented: $isExporting,
+                          document: exportDocument,
+                          contentType: exportType,
+                          defaultFilename: exportName) { result in
+                switch result {
+                case .success: message = "Export saved."
+                case .failure(let error): message = "Export failed: \(error.localizedDescription)"
+                }
+            }
+            .confirmationDialog("Import backup", isPresented: $showImportChoice, titleVisibility: .visible) {
+                Button("Merge with my current data") { restore(mode: .merge) }
+                Button("Replace all my data", role: .destructive) { restore(mode: .replace) }
+                Button("Cancel", role: .cancel) { pendingBackup = nil }
+            } message: {
+                if let backup = pendingBackup {
+                    Text("This backup has \(backup.transactions.count) transactions and \(backup.accounts.count) accounts. Use “Replace” when moving to a new phone; “Merge” updates matching records and adds new ones.")
+                }
+            }
+            .confirmationDialog("Delete all data?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
+                Button("Delete everything", role: .destructive) { deleteAll() }
+            } message: {
+                Text("This cannot be undone. Export a backup first if you want to keep anything. Default categories and an everyday account will be recreated.")
+            }
+            .alert("Spendly", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                Button("OK", role: .cancel) { message = nil }
+            } message: {
+                Text(message ?? "")
+            }
+        }
+        // Kept on a different view than .fileExporter: two file panels on one view can conflict.
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
+            handleImport(result)
+        }
+    }
+
+    private var dateStamp: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: .now)
+    }
+
+    private func exportBackup() {
+        do {
+            let data = try BackupService.encode(try BackupService.makeBackup(from: context))
+            exportDocument = ExportDocument(data: data)
+            exportType = .json
+            exportName = "Spendly-backup-\(dateStamp).json"
+            isExporting = true
+        } catch {
+            message = "Could not create backup: \(error.localizedDescription)"
+        }
+    }
+
+    private func exportCSV() {
+        do {
+            exportDocument = ExportDocument(data: try BackupService.transactionsCSV(from: context))
+            exportType = .commaSeparatedText
+            exportName = "Spendly-transactions-\(dateStamp).csv"
+            isExporting = true
+        } catch {
+            message = "Could not create CSV: \(error.localizedDescription)"
+        }
+    }
+
+    private func handleImport(_ result: Result<URL, Error>) {
+        switch result {
+        case .failure(let error):
+            message = "Could not open file: \(error.localizedDescription)"
+        case .success(let url):
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                pendingBackup = try BackupService.decode(data)
+                showImportChoice = true
+            } catch {
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    private func restore(mode: BackupService.ImportMode) {
+        guard let backup = pendingBackup else { return }
+        pendingBackup = nil
+        do {
+            let summary = try BackupService.restore(backup, into: context, mode: mode)
+            message = summary.description
+        } catch {
+            message = "Import failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func deleteAll() {
+        do {
+            try SeedData.deleteEverything(in: context)
+            SeedData.insertDefaults(into: context)
+            message = "All data deleted."
+        } catch {
+            message = "Could not delete: \(error.localizedDescription)"
+        }
+    }
+}

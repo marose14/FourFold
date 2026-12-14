@@ -1,0 +1,89 @@
+import Foundation
+
+/// Formatting and parsing of amounts stored in minor units (øre).
+enum Money {
+    private static func formatter(decimals: Bool) -> NumberFormatter {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.groupingSeparator = "\u{00A0}"   // non-breaking space: "32 102"
+        f.decimalSeparator = ","
+        f.usesGroupingSeparator = true
+        f.minimumFractionDigits = decimals ? 2 : 0
+        f.maximumFractionDigits = decimals ? 2 : 0
+        return f
+    }
+
+    private static let wholeFormatter = formatter(decimals: false)
+    private static let decimalFormatter = formatter(decimals: true)
+
+    static func symbol(for currencyCode: String) -> String {
+        switch currencyCode.uppercased() {
+        case "NOK", "SEK", "DKK": return "kr"
+        case "EUR": return "€"
+        case "USD": return "$"
+        case "GBP": return "£"
+        default: return currencyCode.uppercased()
+        }
+    }
+
+    /// "kr 32 102" or "kr 32 102,50"
+    static func format(_ minor: Int,
+                       currency: String = "NOK",
+                       decimals: Bool = false,
+                       showSign: Bool = false) -> String {
+        let value = NSDecimalNumber(decimal: Decimal(abs(minor)) / 100)
+        let f = decimals ? decimalFormatter : wholeFormatter
+        let number = f.string(from: value) ?? "0"
+        let sign: String
+        if showSign {
+            sign = minor < 0 ? "- " : "+ "
+        } else {
+            sign = minor < 0 ? "-" : ""
+        }
+        return "\(sign)\(symbol(for: currency)) \(number)"
+    }
+
+    /// Plain number without currency, for chart axes: "60 000"
+    static func plain(_ wholeUnits: Double) -> String {
+        wholeFormatter.string(from: NSNumber(value: wholeUnits)) ?? "\(Int(wholeUnits))"
+    }
+
+    /// Text shown in an amount field when editing: "1234,50"
+    static func editableString(_ minor: Int) -> String {
+        let value = Decimal(minor) / 100
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.usesGroupingSeparator = false
+        f.decimalSeparator = ","
+        f.minimumFractionDigits = 0
+        f.maximumFractionDigits = 2
+        return f.string(from: NSDecimalNumber(decimal: value)) ?? ""
+    }
+
+    /// Parses "1 234,50", "1234.5", "-250000" into minor units.
+    static func parse(_ text: String) -> Int? {
+        var cleaned = text
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "\u{00A0}", with: "")
+            .replacingOccurrences(of: "kr", with: "")
+            .replacingOccurrences(of: ",", with: ".")
+            .replacingOccurrences(of: "−", with: "-")
+        cleaned = cleaned.trimmingCharacters(in: .whitespaces)
+        guard !cleaned.isEmpty, let decimal = Decimal(string: cleaned, locale: Locale(identifier: "en_US_POSIX")) else {
+            return nil
+        }
+        var scaled = decimal * 100
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &scaled, 0, .plain)
+        return NSDecimalNumber(decimal: rounded).intValue
+    }
+
+    /// Minor units as a machine-readable decimal string for CSV: "1234.50"
+    static func csvString(_ minor: Int) -> String {
+        let sign = minor < 0 ? "-" : ""
+        let a = abs(minor)
+        let cents = a % 100
+        let centsText = cents < 10 ? "0\(cents)" : "\(cents)"
+        return "\(sign)\(a / 100).\(centsText)"
+    }
+}

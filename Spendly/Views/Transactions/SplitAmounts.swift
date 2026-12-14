@@ -1,0 +1,345 @@
+import SwiftUI
+
+// Dividing one purchase across several categories, e.g. a grocery receipt with food,
+// soap and snacks. It is still one transaction on the account (the receipt total);
+// each category gets its own part (see `MoneyTransaction.splits`).
+
+/// The amounts typed on the price page for a divided purchase, and whether they add up.
+struct SplitAmounts {
+    var categories: [MoneyCategory]
+    /// The receipt total, as typed. May be left empty: then the parts make the total.
+    var totalText: String
+    /// Each category's box, as typed. A box can hold a sum, e.g. "25 + 12,50 + 8".
+    var partTexts: [UUID: String]
+
+    /// "25 + 12,50" → 3750 (minor units). Empty → 0. nil when a piece is not a number.
+    static func evaluate(_ text: String) -> Int? {
+        var total = 0
+        for piece in text.split(separator: "+", omittingEmptySubsequences: false) {
+            let trimmed = piece.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty { continue }
+            guard let value = Money.parse(trimmed) else { return nil }
+            total += value
+        }
+        return total
+    }
+
+    func text(for category: MoneyCategory) -> String { partTexts[category.id] ?? "" }
+
+    /// The category's part, or nil when its box is not a number.
+    func value(of category: MoneyCategory) -> Int? { Self.evaluate(text(for: category)) }
+
+    /// The parts typed so far (boxes that are not a number count as 0).
+    var partsTotal: Int { categories.reduce(0) { $0 + (value(of: $1) ?? 0) } }
+
+    var typedTotal: Int? {
+        guard let value = Money.parse(totalText), value > 0 else { return nil }
+        return value
+    }
+
+    /// The transaction's amount: the typed total, or else the parts added up.
+    var total: Int { typedTotal ?? partsTotal }
+
+    /// How much of the typed total is not in a category yet (negative when the parts are too much).
+    var remaining: Int { total - partsTotal }
+
+    enum Status: Equatable {
+        /// Nothing typed yet.
+        case empty
+        /// A box holds something that is not a number.
+        case notANumber(String)
+        /// The parts are more than the total.
+        case tooMuch(Int)
+        /// Part of the total is not in a category yet.
+        case left(Int)
+        /// A category still has no amount.
+        case missing(String)
+        /// Everything adds up to this total.
+        case done(Int)
+    }
+
+    var status: Status {
+        if let bad = categories.first(where: { value(of: $0) == nil }) { return .notANumber(bad.name) }
+        if partsTotal == 0 && typedTotal == nil { return .empty }
+        if remaining < 0 { return .tooMuch(-remaining) }
+        if remaining > 0 { return .left(remaining) }
+        if let empty = categories.first(where: { (value(of: $0) ?? 0) <= 0 }) { return .missing(empty.name) }
+        return .done(total)
+    }
+
+    var isReady: Bool {
+        if case .done = status { return true }
+        return false
+    }
+
+    /// The parts to save, in the order the categories were chosen.
+    var parts: [(category: MoneyCategory?, amountMinor: Int)] {
+        categories.map { (category: $0, amountMinor: value(of: $0) ?? 0) }
+    }
+}
+
+/// The price page for a divided purchase: the receipt total, a coloured bar showing how much
+/// of it is placed, and a box per category. Each box adds up as you go ("25 + 12"),
+/// so you can read straight down the receipt.
+struct SplitAmountsEditor: View {
+    @Binding var totalText: String
+    @Binding var partTexts: [UUID: String]
+    let categories: [MoneyCategory]
+    let currency: String
+
+    private enum Field: Hashable {
+        case total
+        case part(UUID)
+    }
+
+    @FocusState private var focus: Field?
+
+    private var split: SplitAmounts {
+        SplitAmounts(categories: categories, totalText: totalText, partTexts: partTexts)
+    }
+
+    private var symbol: String { Money.symbol(for: currency) }
+
+    var body: some View {
+        let split = split
+        VStack(spacing: Spacing.s) {
+            totalRow(split)
+                .padding(.horizontal, Spacing.screen)
+            VStack(spacing: Spacing.xs) {
+                SplitBar(parts: categories.map { ($0.colorHex, split.value(of: $0) ?? 0) }, total: split.total)
+                statusText(split.status)
+            }
+            .padding(.horizontal, Spacing.screen)
+
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: Spacing.xs) {
+                        ForEach(categories) { category in
+                            partRow(category, split: split)
+                                .id(category.id)
+                        }
+                    }
+                    .padding(.horizontal, Spacing.m)
+                    .padding(.vertical, Spacing.xxs)
+                }
+                .scrollDismissesKeyboard(.never)
+                .onChange(of: focus) { _, field in
+                    if case .part(let id) = field {
+                        withAnimation { proxy.scrollTo(id, anchor: .center) }
+                    }
+                }
+            }
+
+            if case .part(let id) = focus, let category = categories.first(where: { $0.id == id }) {
+                boxActions(for: category, split: split)
+                    .transition(.opacity)
+            }
+        }
+        .padding(.top, Spacing.xs)
+        .animation(.easeOut(duration: 0.2), value: focus)
+        .onAppear {
+            // Start where there is something to type: the total, else the first empty box.
+            if split.typedTotal == nil {
+                focus = .total
+            } else if let empty = categories.first(where: { split.text(for: $0).isEmpty }) {
+                focus = .part(empty.id)
+            }
+        }
+    }
+
+    // MARK: Total
+
+    private func totalRow(_ split: SplitAmounts) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: Spacing.xs) {
+            Text("TOTAL")
+                .font(AppFont.caption)
+                .tracking(Tracking.caps)
+                .foregroundStyle(Theme.ink.opacity(0.6))
+            Spacer(minLength: Spacing.s)
+            VStack(spacing: Spacing.xxs) {
+                // With no total typed, the parts added up show as a hint.
+                TextField(split.partsTotal > 0 ? Money.editableString(split.partsTotal) : "0", text: $totalText)
+                    .font(AppFont.largeValue)
+                    .monospacedDigit()
+                    .multilineTextAlignment(.trailing)
+                    .keyboardType(.decimalPad)
+                    .focused($focus, equals: .total)
+                    .foregroundStyle(Theme.ink)
+                Rectangle()
+                    .fill(Theme.ink.opacity(focus == .total ? 0.8 : 0.3))
+                    .frame(height: 1)
+            }
+            .frame(maxWidth: 200)
+            Text(symbol)
+                .font(AppFont.title)
+                .foregroundStyle(Theme.ink)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { focus = .total }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Receipt total in \(symbol)")
+    }
+
+    @ViewBuilder
+    private func statusText(_ status: SplitAmounts.Status) -> some View {
+        let (text, color): (String, Color) = {
+            switch status {
+            case .empty:
+                return ("Type the total, then each category's part", Theme.ink.opacity(0.55))
+            case .notANumber(let name):
+                return ("Check the amount for \(name)", Theme.warningText)
+            case .tooMuch(let amount):
+                return ("\(Money.format(amount, currency: currency, decimals: true)) too much", Theme.warningText)
+            case .left(let amount):
+                return ("\(Money.format(amount, currency: currency, decimals: true)) left to place", Theme.ink.opacity(0.7))
+            case .missing(let name):
+                return ("Add an amount for \(name)", Theme.ink.opacity(0.7))
+            case .done(let total):
+                return ("Adds up to \(Money.format(total, currency: currency, decimals: true)) ✓", Theme.okText)
+            }
+        }()
+        Text(text)
+            .font(AppFont.caption)
+            .monospacedDigit()
+            .foregroundStyle(color)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentTransition(.numericText())
+            .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    // MARK: Category boxes
+
+    private func partRow(_ category: MoneyCategory, split: SplitAmounts) -> some View {
+        let isFocused = focus == .part(category.id)
+        let text = split.text(for: category)
+        let value = split.value(of: category)
+        let shape = RoundedRectangle(cornerRadius: Radius.box - 4, style: .continuous)
+
+        return HStack(spacing: Spacing.s) {
+            SymbolBadge(symbol: category.symbol, colorHex: category.colorHex, size: 36)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(category.name)
+                    .font(AppFont.body)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if let parent = category.parent {
+                    Text(parent.name)
+                        .font(AppFont.tileSubtitle)
+                        .foregroundStyle(Theme.ink.opacity(0.55))
+                        .lineLimit(1)
+                }
+            }
+            .layoutPriority(1)
+            Spacer(minLength: Spacing.xs)
+            VStack(alignment: .trailing, spacing: 1) {
+                TextField("0", text: binding(for: category))
+                    .font(AppFont.value)
+                    .monospacedDigit()
+                    .multilineTextAlignment(.trailing)
+                    .keyboardType(.decimalPad)
+                    .focused($focus, equals: .part(category.id))
+                // A box holding a sum shows what it comes to.
+                if text.contains("+") {
+                    Text(value.map { "= \(Money.format($0, currency: currency, decimals: true))" } ?? "Not a number")
+                        .font(AppFont.tileSubtitle)
+                        .monospacedDigit()
+                        .foregroundStyle(value == nil ? Theme.warningText : Theme.ink.opacity(0.55))
+                }
+            }
+            .frame(minWidth: 70, maxWidth: 150)
+            Text(symbol)
+                .font(AppFont.body)
+                .foregroundStyle(Theme.ink.opacity(0.6))
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, Spacing.s)
+        .padding(.vertical, 6)
+        .frame(minHeight: 52)
+        .background(.white, in: shape)
+        .overlay {
+            shape.strokeBorder(isFocused ? Theme.ink : .clear, lineWidth: 1.5)
+        }
+        .contentShape(shape)
+        .onTapGesture { focus = .part(category.id) }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(category.name), \(Money.format(value ?? 0, currency: currency, decimals: true))")
+    }
+
+    private func binding(for category: MoneyCategory) -> Binding<String> {
+        Binding(get: { partTexts[category.id] ?? "" },
+                set: { partTexts[category.id] = $0 })
+    }
+
+    /// Under the boxes while one is being typed in: add another item to it, or put the rest of the total in it.
+    private func boxActions(for category: MoneyCategory, split: SplitAmounts) -> some View {
+        let current = split.text(for: category).trimmingCharacters(in: .whitespaces)
+        let canAdd = !current.isEmpty && !current.hasSuffix("+")
+        let rest = split.typedTotal != nil ? split.remaining : 0
+
+        return HStack(spacing: Spacing.s) {
+            pill(title: "Add item", symbol: "plus", isEnabled: canAdd) {
+                partTexts[category.id] = current + " + "
+            }
+            .accessibilityHint("Adds another receipt line to \(category.name)")
+            pill(title: rest > 0 ? "Rest \(Money.format(rest, currency: currency, decimals: true))" : "Rest",
+                 symbol: "arrow.down.to.line", isEnabled: rest > 0) {
+                let restText = Money.editableString(rest)
+                if current.isEmpty || current.hasSuffix("+") {
+                    partTexts[category.id] = current.isEmpty ? restText : current + " " + restText
+                } else {
+                    partTexts[category.id] = current + " + " + restText
+                }
+            }
+            .accessibilityHint("Puts what is left of the total in \(category.name)")
+        }
+        .padding(.horizontal, Spacing.m)
+    }
+
+    private func pill(title: String, symbol: String, isEnabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(AppFont.body)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background(Theme.beige, in: Capsule())
+                .opacity(isEnabled ? 1 : 0.4)
+        }
+        .buttonStyle(PressableStyle())
+        .disabled(!isEnabled)
+    }
+}
+
+/// A thin bar for the receipt total, filled with a coloured piece per category as the parts are typed.
+struct SplitBar: View {
+    /// Each part's category colour (hex) and amount.
+    let parts: [(colorHex: String, amount: Int)]
+    let total: Int
+
+    var body: some View {
+        GeometryReader { geo in
+            let shown = parts.filter { $0.amount > 0 }
+            let partsTotal = shown.reduce(0) { $0 + $1.amount }
+            // When the parts are too much, the bar is simply full.
+            let whole = Double(max(total, partsTotal, 1))
+            let gaps = CGFloat(max(shown.count - 1, 0)) * 2
+            let usable = max(geo.size.width - gaps, 0)
+            HStack(spacing: 2) {
+                ForEach(Array(shown.enumerated()), id: \.offset) { _, part in
+                    Rectangle()
+                        .fill(Color(hex: part.colorHex))
+                        .frame(width: max(usable * Double(part.amount) / whole, 3))
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
+            .background(Theme.ink.opacity(0.08))
+            .clipShape(Capsule())
+            .animation(.easeOut(duration: 0.25), value: shown.map(\.amount))
+        }
+        .frame(height: 10)
+        .accessibilityHidden(true)
+    }
+}

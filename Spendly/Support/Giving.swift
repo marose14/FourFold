@@ -1,0 +1,96 @@
+import Foundation
+
+/// The giving bucket: how much you are supposed to give. It is not an account and not a budget.
+///
+/// Every movement comes from a transaction, so money always comes from (or goes to) a real account:
+/// - In: each income puts its `givePercent` share in the bucket (1 000 kr at 10 % → +100 kr).
+///   The whole income still goes into its account.
+/// - Out: an expense in a giving category (`MoneyCategory.isGiving`, or a sub-category of one)
+///   takes its full amount out of the bucket, as well as out of the account it is paid from.
+/// - Left to give = in − out, over all time, so what is left carries over to next year.
+enum Giving {
+    struct Summary {
+        var setAside = 0
+        var given = 0
+        var left: Int { setAside - given }
+    }
+
+    /// One change to the bucket, with the bucket's balance right after it.
+    struct Movement: Identifiable {
+        let transaction: MoneyTransaction
+        /// Positive into the bucket, negative out of it.
+        let amount: Int
+        let balanceAfter: Int
+        var id: UUID { transaction.id }
+    }
+
+    /// The share of `amountMinor` to give at `percent`, rounded to whole øre.
+    static func share(of amountMinor: Int, percent: Double) -> Int {
+        Int((Double(amountMinor) * percent / 100).rounded())
+    }
+
+    static func isGiving(_ category: MoneyCategory?) -> Bool {
+        guard let category else { return false }
+        return category.isGiving || (category.parent?.isGiving ?? false)
+    }
+
+    /// How much `transaction` changes the bucket: + an income's share, − a gift, 0 for anything else.
+    static func change(by transaction: MoneyTransaction) -> Int {
+        switch transaction.kind {
+        case .income: return share(of: transaction.amountMinor, percent: transaction.givePercent)
+        case .expense:
+            // Only the Giving part of a split expense comes from the bucket.
+            return -transaction.categoryParts.filter { isGiving($0.category) }.reduce(0) { $0 + $1.amountMinor }
+        default: return 0
+        }
+    }
+
+    /// Totals for the bucket, optionally limited to an interval (e.g. this year).
+    static func summary(_ transactions: [MoneyTransaction], in interval: DateInterval? = nil) -> Summary {
+        var result = Summary()
+        for t in transactions where interval.map({ Stats.isInside(t.date, $0) }) ?? true {
+            let change = change(by: t)
+            if change > 0 { result.setAside += change } else { result.given -= change }
+        }
+        return result
+    }
+
+    /// Every change to the bucket, newest first, with the running balance.
+    static func movements(_ transactions: [MoneyTransaction]) -> [Movement] {
+        var balance = 0
+        var result: [Movement] = []
+        for t in transactions.sorted(by: { ($0.date, $0.createdAt) < ($1.date, $1.createdAt) }) {
+            let change = change(by: t)
+            guard change != 0 else { continue }
+            balance += change
+            result.append(Movement(transaction: t, amount: change, balanceAfter: balance))
+        }
+        return result.reversed()
+    }
+}
+
+/// Small settings kept on the phone (not in the database or backups).
+enum Preferences {
+    /// Default share of an income to give, in percent.
+    static let defaultGivePercentKey = "defaultGivePercent"
+    static let defaultGivePercent: Double = 10
+    /// The account used for the last expense / income, so the next one starts there.
+    static let lastExpenseAccountKey = "lastExpenseAccountID"
+    static let lastIncomeAccountKey = "lastIncomeAccountID"
+
+    static var givePercent: Double {
+        UserDefaults.standard.object(forKey: defaultGivePercentKey) as? Double ?? defaultGivePercent
+    }
+
+    static func lastAccountKey(for kind: CategoryKind) -> String {
+        kind == .income ? lastIncomeAccountKey : lastExpenseAccountKey
+    }
+
+    static func lastAccountID(for kind: CategoryKind) -> UUID? {
+        UserDefaults.standard.string(forKey: lastAccountKey(for: kind)).flatMap(UUID.init)
+    }
+
+    static func rememberAccount(_ account: Account, for kind: CategoryKind) {
+        UserDefaults.standard.set(account.id.uuidString, forKey: lastAccountKey(for: kind))
+    }
+}

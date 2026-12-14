@@ -1,0 +1,439 @@
+import SwiftUI
+import SwiftData
+
+/// Tab 2: all accounts grouped as Debit / Savings / Credit, the total,
+/// and what is in the gift bucket.
+struct AccountsView: View {
+    @Query(sort: [SortDescriptor(\Account.sortOrder), SortDescriptor(\Account.name)])
+    private var accounts: [Account]
+    @Query(sort: \MoneyTransaction.date) private var transactions: [MoneyTransaction]
+
+    @Environment(\.modelContext) private var context
+    @State private var sheet: AccountsSheet?
+    @State private var showArchived = false
+    @State private var pendingDelete: Account?
+
+    private var visible: [Account] {
+        accounts.filter { showArchived || !$0.isArchived }
+    }
+
+    private var total: Int {
+        accounts
+            .filter { $0.includeInTotals && !$0.isArchived }
+            .reduce(0) { $0 + $1.balanceMinor }
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                topBar
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.l) {
+                        HStack(alignment: .center) {
+                            HeadlineValue(label: "Total",
+                                          value: Money.format(total, decimals: true),
+                                          valueColor: total >= 0 ? Theme.ink : Theme.expenseText)
+                            Spacer()
+                            ToolbarIconButton(symbol: "arrow.left.arrow.right",
+                                              accessibilityLabel: "Transfer between accounts") {
+                                sheet = .transfer
+                            }
+                        }
+
+                        if visible.isEmpty {
+                            emptyState
+                        } else {
+                            ForEach(AccountGroup.allCases) { group in
+                                let items = visible.filter { $0.type.group == group }
+                                if !items.isEmpty {
+                                    TileSection(title: group.title, items: items) { account in
+                                        tile(for: account)
+                                    }
+                                }
+                            }
+                        }
+
+                        summary
+                            .padding(.top, Spacing.s)
+                    }
+                    .padding(.horizontal, Spacing.screen)
+                    .padding(.bottom, Spacing.l)
+                }
+            }
+            .background(Theme.background.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: Account.self) { account in
+                AccountDetailView(account: account)
+            }
+            .sheet(item: $sheet) { sheet in
+                switch sheet {
+                case .newAccount: AccountEditor()
+                case .edit(let account): AccountEditor(existing: account)
+                case .transfer: TransactionEditor(presetKind: .transfer)
+                case .menu: MenuView()
+                case .giving: GivingBucketView()
+                }
+            }
+            .confirmationDialog("Delete \(pendingDelete?.name ?? "account")?",
+                                isPresented: Binding(get: { pendingDelete != nil },
+                                                     set: { if !$0 { pendingDelete = nil } }),
+                                titleVisibility: .visible) {
+                Button("Delete account and its transactions", role: .destructive) {
+                    if let account = pendingDelete {
+                        context.delete(account)
+                        try? context.save()
+                    }
+                    pendingDelete = nil
+                }
+            } message: {
+                Text("All transactions in this account are deleted too. Tip: archive the account instead to keep its history.")
+            }
+        }
+    }
+
+    // MARK: Parts
+
+    private var topBar: some View {
+        HStack {
+            HamburgerMenu {
+                Button("Add account", systemImage: "plus") { sheet = .newAccount }
+                Button("Gift bucket…", systemImage: "heart") { sheet = .giving }
+                if accounts.contains(where: \.isArchived) {
+                    Toggle(isOn: $showArchived) {
+                        Label("Show archived", systemImage: "archivebox")
+                    }
+                }
+                Divider()
+                Button("Backup & data…", systemImage: "externaldrive") { sheet = .menu }
+            }
+            Spacer()
+        }
+        .padding(.horizontal, Spacing.xs)
+    }
+
+    private func tile(for account: Account) -> some View {
+        NavigationLink(value: account) {
+            AccountTile(account: account)
+        }
+        .buttonStyle(PressableStyle())
+        .contextMenu {
+            Button("Edit", systemImage: "pencil") { sheet = .edit(account) }
+            Button(account.isArchived ? "Unarchive" : "Archive", systemImage: "archivebox") {
+                account.isArchived.toggle()
+                try? context.save()
+            }
+            Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = account }
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: Spacing.m) {
+            Text("No accounts yet")
+                .font(AppFont.body)
+                .foregroundStyle(Theme.ink)
+            Button {
+                sheet = .newAccount
+            } label: {
+                IconTile(symbol: "plus", title: "Add account", tint: Theme.beige)
+                    .frame(maxWidth: 140)
+            }
+            .buttonStyle(PressableStyle())
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.xl)
+    }
+
+    /// "Gift bucket": what is in the giving bucket now (set aside minus given, all time).
+    /// Tap to see the bucket's history.
+    private var summary: some View {
+        let bucket = Giving.summary(transactions)
+
+        return Button {
+            sheet = .giving
+        } label: {
+            StatBox(label: "Gift bucket", value: Money.format(bucket.left))
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityHint("Shows the gift bucket")
+    }
+}
+
+/// An account as a tile: green for money you have, pink for money you owe.
+struct AccountTile: View {
+    let account: Account
+    var isSelected: Bool = false
+
+    var body: some View {
+        IconTile(symbol: account.type.symbol,
+                 title: account.name,
+                 subtitle: Money.format(account.balanceMinor, currency: account.currencyCode),
+                 tint: account.type.isLiability ? Theme.liabilityTile : Theme.assetTile,
+                 dimmed: account.isArchived,
+                 isSelected: isSelected)
+    }
+}
+
+/// The sheets the Accounts screen can open.
+enum AccountsSheet: Identifiable {
+    case newAccount
+    case edit(Account)
+    case transfer
+    case menu
+    case giving
+
+    var id: String {
+        switch self {
+        case .newAccount: return "new"
+        case .edit(let account): return "edit-\(account.id)"
+        case .transfer: return "transfer"
+        case .menu: return "menu"
+        case .giving: return "giving"
+        }
+    }
+}
+
+#Preview {
+    AccountsView()
+        .modelContainer(Persistence.preview)
+}
+
+// MARK: - Account detail
+
+struct AccountDetailView: View {
+    let account: Account
+
+    @Environment(\.modelContext) private var context
+    @State private var editingAccount = false
+    @State private var editingTransaction: MoneyTransaction?
+    @State private var addingTransaction = false
+    /// Hide transactions already ticked off, to see what is left to find on the statement.
+    @State private var showUncheckedOnly = false
+    /// Asks before ticking (true) or unticking (false) every transaction.
+    @State private var confirmingMarkAll: Bool?
+
+    private var currency: String { account.currencyCode }
+
+    private func isChecked(_ t: MoneyTransaction) -> Bool { t.isChecked(in: account) }
+
+    /// Ticks off everything on or before a day, e.g. up to the last statement you went through.
+    private func checkAll(upTo date: Date) {
+        let end = Calendar.current.startOfDay(for: date).addingTimeInterval(24 * 60 * 60)
+        withAnimation(.snappy) {
+            for t in account.allTransactions where t.date < end { t.setChecked(true, in: account) }
+        }
+        try? context.save()
+    }
+
+    /// Unticks everything on or after a day.
+    private func uncheckAll(from date: Date) {
+        let start = Calendar.current.startOfDay(for: date)
+        withAnimation(.snappy) {
+            for t in account.allTransactions where t.date >= start { t.setChecked(false, in: account) }
+        }
+        try? context.save()
+    }
+
+    private func toggle(_ t: MoneyTransaction) {
+        withAnimation(.snappy) {
+            t.setChecked(!isChecked(t), in: account)
+        }
+        try? context.save()
+    }
+
+    var body: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(account.type.title.uppercased())
+                        .font(.caption)
+                        .tracking(1)
+                        .foregroundStyle(.secondary)
+                    Text(Money.format(account.balanceMinor, currency: account.currencyCode, decimals: true))
+                        .font(.system(size: 34, weight: .semibold))
+                    if let limit = account.creditLimitMinor, account.type == .creditCard {
+                        Text("Available: \(Money.format(limit + account.balanceMinor, currency: account.currencyCode)) of \(Money.format(limit, currency: account.currencyCode))")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let rate = account.interestRate {
+                        Text("Interest: \(rate, specifier: "%.2f") %")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+
+            let all = account.allTransactions
+            let unchecked = all.filter { !isChecked($0) }
+
+            if !all.isEmpty {
+                checkingSection(all: all, unchecked: unchecked)
+            }
+
+            Section {
+                let items = showUncheckedOnly ? unchecked : all
+                if all.isEmpty {
+                    Text("No transactions yet").foregroundStyle(.secondary)
+                } else if items.isEmpty {
+                    Text("Everything is checked").foregroundStyle(.secondary)
+                }
+                ForEach(items) { t in
+                    let checked = isChecked(t)
+                    HStack(spacing: Spacing.xs) {
+                        CheckButton(isChecked: checked) { toggle(t) }
+                        Button {
+                            editingTransaction = t
+                        } label: {
+                            TransactionRow(transaction: t, perspective: account)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .swipeActions(edge: .leading) {
+                        Button {
+                            toggle(t)
+                        } label: {
+                            Label(checked ? "Uncheck" : "Check", systemImage: checked ? "circle" : "checkmark.circle")
+                        }
+                        .tint(checked ? Theme.slateLight : Theme.incomeArc)
+                    }
+                    .contextMenu {
+                        Button("Check everything up to this date", systemImage: "checkmark.circle") {
+                            checkAll(upTo: t.date)
+                        }
+                        Button("Uncheck everything from this date", systemImage: "circle") {
+                            uncheckAll(from: t.date)
+                        }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("Transactions")
+                    Spacer()
+                    if !all.isEmpty {
+                        transactionsMenu
+                    }
+                }
+            }
+        }
+        .confirmationDialog(confirmingMarkAll == true ? "Mark every transaction as checked?" : "Mark every transaction as unchecked?",
+                            isPresented: Binding(get: { confirmingMarkAll != nil },
+                                                 set: { if !$0 { confirmingMarkAll = nil } }),
+                            titleVisibility: .visible) {
+            Button(confirmingMarkAll == true ? "Check all" : "Uncheck all") {
+                let checked = confirmingMarkAll == true
+                withAnimation {
+                    for t in account.allTransactions { t.setChecked(checked, in: account) }
+                }
+                try? context.save()
+                confirmingMarkAll = nil
+            }
+        } message: {
+            Text("This changes all \(account.allTransactions.count) transactions in \(account.name).")
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle(account.name)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button("Edit") { editingAccount = true }
+                Button {
+                    addingTransaction = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("Add transaction")
+            }
+        }
+        .sheet(isPresented: $editingAccount) {
+            AccountEditor(existing: account)
+        }
+        .sheet(item: $editingTransaction) { t in
+            TransactionEditor(existing: t)
+        }
+        .fullScreenCover(isPresented: $addingTransaction) {
+            AddTransactionFlow(presetAccount: account)
+        }
+    }
+
+    // MARK: Checking against the statement
+
+    /// The balance counting only checked transactions (compare it with the statement),
+    /// and what is still unchecked.
+    private func checkingSection(all: [MoneyTransaction], unchecked: [MoneyTransaction]) -> some View {
+        let checkedBalance = account.openingBalanceMinor
+            + all.filter { isChecked($0) }.reduce(0) { $0 + $1.signedAmount(for: account) }
+        let uncheckedSum = unchecked.reduce(0) { $0 + $1.signedAmount(for: account) }
+
+        return Section {
+            HStack(alignment: .top, spacing: Spacing.m) {
+                checkingStat(title: "Checked balance",
+                             value: Money.format(checkedBalance, currency: currency, decimals: true))
+                checkingStat(title: unchecked.isEmpty ? "All checked" : "\(unchecked.count) unchecked",
+                             value: unchecked.isEmpty ? "✓" : Money.format(uncheckedSum, currency: currency, decimals: true, showSign: true))
+            }
+            .padding(.vertical, 4)
+        } footer: {
+            Text("Tick off each transaction you find on your statement. The checked balance should then match the statement, and anything left unchecked is where a difference hides.")
+        }
+    }
+
+    private func checkingStat(title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title.uppercased())
+                .font(.caption)
+                .tracking(1)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.title3.weight(.semibold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var transactionsMenu: some View {
+        Menu {
+            Toggle(isOn: $showUncheckedOnly.animation()) {
+                Label("Unchecked only", systemImage: "circle")
+            }
+            Divider()
+            Button("Mark all as checked", systemImage: "checkmark.circle") { confirmingMarkAll = true }
+            Button("Mark all as unchecked", systemImage: "circle.dashed") { confirmingMarkAll = false }
+        } label: {
+            Image(systemName: showUncheckedOnly
+                  ? "line.3.horizontal.decrease.circle.fill"
+                  : "line.3.horizontal.decrease.circle")
+                .font(.system(size: 20))
+                .foregroundStyle(Theme.slate)
+                .frame(minWidth: Size.tapTarget, minHeight: 32, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .textCase(nil)      // the section header would otherwise write the menu in capitals
+        .accessibilityLabel("Checking options")
+    }
+}
+
+/// A round tick box for marking a transaction as found on the statement.
+struct CheckButton: View {
+    let isChecked: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 24))
+                .foregroundStyle(isChecked ? Theme.incomeArc : Theme.ink.opacity(0.25))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 30, height: Size.tapTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isChecked)
+        .accessibilityLabel("Checked against statement")
+        .accessibilityValue(isChecked ? "Checked" : "Not checked")
+        .accessibilityAddTraits(.isToggle)
+    }
+}

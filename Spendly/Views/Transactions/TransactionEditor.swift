@@ -1,0 +1,329 @@
+import SwiftUI
+import SwiftData
+
+/// Add or edit a transaction.
+struct TransactionEditor: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+
+    @Query(sort: [SortDescriptor(\Account.sortOrder), SortDescriptor(\Account.name)])
+    private var accounts: [Account]
+    @Query(sort: [SortDescriptor(\MoneyCategory.sortOrder), SortDescriptor(\MoneyCategory.name)])
+    private var categories: [MoneyCategory]
+
+    private let existing: MoneyTransaction?
+
+    @State private var kind: TransactionKind
+    @State private var amountText: String
+    @State private var date: Date
+    @State private var account: Account?
+    @State private var toAccount: Account?
+    @State private var category: MoneyCategory?
+    /// When the amount is divided across categories: one row per category. Empty otherwise.
+    @State private var parts: [EditorPart]
+    @State private var payee: String
+    @State private var note: String
+    @State private var givePercentText: String
+    @State private var confirmDelete = false
+    @FocusState private var amountFocused: Bool
+
+    init(existing: MoneyTransaction? = nil,
+         presetKind: TransactionKind = .expense,
+         presetCategory: MoneyCategory? = nil,
+         presetAccount: Account? = nil) {
+        self.existing = existing
+        let startKind = existing?.kind ?? (presetCategory?.kind == .income ? .income : presetKind)
+        _kind = State(initialValue: startKind)
+        _amountText = State(initialValue: existing.map { Money.editableString($0.amountMinor) } ?? "")
+        _date = State(initialValue: existing?.date ?? .now)
+        _account = State(initialValue: existing?.account ?? presetAccount)
+        _toAccount = State(initialValue: existing?.toAccount)
+        _category = State(initialValue: existing?.category ?? presetCategory)
+        _parts = State(initialValue: (existing?.sortedSplits ?? []).map {
+            EditorPart(category: $0.category, amountText: Money.editableString($0.amountMinor))
+        })
+        _payee = State(initialValue: existing?.payee ?? "")
+        _note = State(initialValue: existing?.note ?? "")
+        _givePercentText = State(initialValue: Self.percentString(existing?.givePercent ?? Preferences.givePercent))
+    }
+
+    private var activeAccounts: [Account] {
+        accounts.filter { !$0.isArchived || $0.id == account?.id || $0.id == toAccount?.id }
+    }
+
+    /// Categories of the right kind, parents followed by their children.
+    private var categoryOptions: [MoneyCategory] {
+        let wanted: CategoryKind = kind == .income ? .income : .expense
+        let inUse = Set(([category] + parts.map(\.category)).compactMap { $0?.id })
+        let usable = categories.filter { $0.kind == wanted && (!$0.isArchived || inUse.contains($0.id)) }
+        var result: [MoneyCategory] = []
+        for top in usable where top.parent == nil {
+            result.append(top)
+            result.append(contentsOf: usable.filter { $0.parent?.id == top.id })
+        }
+        // Children whose parent is archived/missing
+        for c in usable where !result.contains(where: { $0.id == c.id }) {
+            result.append(c)
+        }
+        return result
+    }
+
+    private var amountMinor: Int? {
+        guard let value = Money.parse(amountText), value > 0 else { return nil }
+        return value
+    }
+
+    private var isDividing: Bool { kind != .transfer && parts.count > 1 }
+
+    /// The parts typed so far; nil for a box that is not a number.
+    private var partValues: [Int?] { parts.map { SplitAmounts.evaluate($0.amountText) } }
+
+    /// A divided amount is valid when every part has an amount and they add up to the total.
+    private var partsAddUp: Bool {
+        let values = partValues
+        guard let amountMinor, values.allSatisfy({ ($0 ?? 0) > 0 }) else { return false }
+        return values.reduce(0) { $0 + ($1 ?? 0) } == amountMinor
+    }
+
+    private var isValid: Bool {
+        guard amountMinor != nil, let account else { return false }
+        if kind == .transfer {
+            guard let toAccount, toAccount.id != account.id else { return false }
+        }
+        if isDividing && !partsAddUp { return false }
+        return true
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Type", selection: $kind) {
+                        ForEach(TransactionKind.allCases) { k in
+                            Text(k.title).tag(k)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+
+                    HStack {
+                        Text(Money.symbol(for: account?.currencyCode ?? "NOK"))
+                            .font(.system(size: 34, weight: .regular))
+                            .foregroundStyle(.secondary)
+                        TextField("0", text: $amountText)
+                            .font(.system(size: 44, weight: .semibold))
+                            .keyboardType(.decimalPad)
+                            .focused($amountFocused)
+                    }
+                    .padding(.vertical, 6)
+                }
+
+                Section {
+                    DatePicker("Date", selection: $date)
+
+                    Picker(kind == .income ? "To account" : "From account", selection: $account) {
+                        Text("Choose…").tag(nil as Account?)
+                        ForEach(activeAccounts) { a in
+                            Text(a.name).tag(a as Account?)
+                        }
+                    }
+
+                    if kind == .transfer {
+                        Picker("To account", selection: $toAccount) {
+                            Text("Choose…").tag(nil as Account?)
+                            ForEach(activeAccounts) { a in
+                                Text(a.name).tag(a as Account?)
+                            }
+                        }
+                    } else if !isDividing {
+                        categoryPicker("Category", selection: $category)
+                        Button("Divide across categories…", systemImage: "square.split.2x2") {
+                            parts = [EditorPart(category: category, amountText: amountText),
+                                     EditorPart(category: nil, amountText: "")]
+                        }
+                    }
+                }
+
+                if isDividing {
+                    dividedSection
+                }
+
+                if kind == .income {
+                    Section {
+                        HStack {
+                            Text("Give away")
+                            Spacer()
+                            TextField("0", text: $givePercentText)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 80)
+                            Text("%")
+                        }
+                    } footer: {
+                        if let amountMinor {
+                            Text("\(Money.format(Giving.share(of: amountMinor, percent: givePercent))) goes to the giving bucket. The whole amount stays in the account.")
+                        }
+                    }
+                }
+
+                Section {
+                    TextField(kind == .income ? "From (e.g. employer)" : "Payee (e.g. Rema 1000)", text: $payee)
+                    TextField("Note", text: $note, axis: .vertical)
+                        .lineLimit(1...4)
+                }
+
+                if existing != nil {
+                    Section {
+                        Button("Delete transaction", role: .destructive) {
+                            confirmDelete = true
+                        }
+                    }
+                }
+            }
+            .navigationTitle(existing == nil ? "New \(kind.title.lowercased())" : "Edit \(kind.title.lowercased())")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }
+                        .disabled(!isValid)
+                }
+            }
+            .onChange(of: kind) { _, newKind in
+                if newKind == .transfer {
+                    category = nil
+                    parts = []
+                } else if let c = category, c.kind != (newKind == .income ? .income : .expense) {
+                    category = nil
+                }
+                let wanted: CategoryKind = newKind == .income ? .income : .expense
+                for index in parts.indices where parts[index].category?.kind != wanted {
+                    parts[index].category = nil
+                }
+            }
+            .onAppear {
+                if account == nil {
+                    account = activeAccounts.first { $0.type == .checking && !$0.isArchived } ?? activeAccounts.first
+                }
+                if existing == nil { amountFocused = true }
+            }
+            .confirmationDialog("Delete this transaction?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    if let existing { context.delete(existing) }
+                    try? context.save()
+                    dismiss()
+                }
+            }
+        }
+    }
+
+    /// One row per category: which category and its part ("25 + 12" works too).
+    private var dividedSection: some View {
+        Section {
+            ForEach($parts) { $part in
+                HStack {
+                    categoryPicker("Category", selection: $part.category, fullNames: true)
+                        .labelsHidden()
+                    Spacer(minLength: 8)
+                    TextField("0", text: $part.amountText)
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                        .monospacedDigit()
+                        .frame(maxWidth: 130)
+                }
+            }
+            .onDelete { offsets in
+                parts.remove(atOffsets: offsets)
+                if parts.count == 1 {
+                    // Back to one category.
+                    category = parts[0].category
+                    parts = []
+                }
+            }
+            Button("Add category", systemImage: "plus") {
+                parts.append(EditorPart(category: nil, amountText: ""))
+            }
+        } header: {
+            Text("Divided across categories")
+        } footer: {
+            Text(dividedStatus)
+        }
+    }
+
+    /// "Adds up ✓", or how much is left / too much compared with the amount at the top.
+    private var dividedStatus: String {
+        let values = partValues
+        if values.contains(where: { $0 == nil }) { return "One of the amounts is not a number." }
+        let sum = values.reduce(0) { $0 + ($1 ?? 0) }
+        let total = amountMinor ?? 0
+        let currency = account?.currencyCode ?? "NOK"
+        if sum > total { return "\(Money.format(sum - total, currency: currency, decimals: true)) more than the amount." }
+        if sum < total { return "\(Money.format(total - sum, currency: currency, decimals: true)) left to place." }
+        if values.contains(where: { ($0 ?? 0) <= 0 }) { return "Every category needs an amount, or swipe it away." }
+        return "Adds up to \(Money.format(total, currency: currency, decimals: true)) ✓"
+    }
+
+    /// - Parameter fullNames: "Food › Groceries" instead of an indented "Groceries" (for the short rows of a divided amount).
+    private func categoryPicker(_ title: String, selection: Binding<MoneyCategory?>, fullNames: Bool = false) -> some View {
+        Picker(title, selection: selection) {
+            Text("Uncategorized").tag(nil as MoneyCategory?)
+            ForEach(categoryOptions) { c in
+                Text(fullNames ? c.fullName : (c.parent == nil ? c.name : "    \(c.name)")).tag(c as MoneyCategory?)
+            }
+        }
+    }
+
+    /// The give-away percent typed in, limited to 0…100.
+    private var givePercent: Double {
+        let value = Double(givePercentText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        return min(max(value, 0), 100)
+    }
+
+    static func percentString(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...1)))
+    }
+
+    private func save() {
+        guard isValid, let amountMinor else { return }
+        let t: MoneyTransaction
+        if let existing {
+            t = existing
+        } else {
+            t = MoneyTransaction()
+            context.insert(t)
+        }
+        t.kind = kind
+        t.amountMinor = amountMinor
+        t.date = date
+        t.account = account
+        t.toAccount = kind == .transfer ? toAccount : nil
+        if isDividing {
+            t.setCategoryParts(parts.map { (category: $0.category, amountMinor: SplitAmounts.evaluate($0.amountText) ?? 0) },
+                               in: context)
+        } else {
+            if t.isSplit { t.setCategoryParts([], in: context) }
+            t.category = kind == .transfer ? nil : category
+        }
+        t.payee = payee.trimmingCharacters(in: .whitespacesAndNewlines)
+        t.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        t.givePercent = kind == .income ? givePercent : 0
+        t.updatedAt = .now
+        try? context.save()
+        dismiss()
+    }
+}
+
+/// One category row of a divided transaction in the editor.
+struct EditorPart: Identifiable {
+    let id = UUID()
+    var category: MoneyCategory?
+    var amountText: String
+}
+
+#Preview {
+    TransactionEditor()
+        .modelContainer(Persistence.preview)
+}
