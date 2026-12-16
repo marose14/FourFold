@@ -73,6 +73,8 @@ struct AccountsView: View {
                 case .transfer: TransactionEditor(presetKind: .transfer)
                 case .menu: MenuView()
                 case .giving: GivingBucketView()
+                case .mortgageGroup: MortgageGroupEditor()
+                case .mortgages: MortgagesView()
                 }
             }
             .confirmationDialog("Delete \(pendingDelete?.name ?? "account")?",
@@ -99,6 +101,9 @@ struct AccountsView: View {
             HamburgerMenu {
                 Button("Add account", systemImage: "plus") { sheet = .newAccount }
                 Button("Gift bucket…", systemImage: "heart") { sheet = .giving }
+                Divider()
+                Button("Set mortgage group…", systemImage: "link.badge.plus") { sheet = .mortgageGroup }
+                Button("Show mortgages…", systemImage: "house") { sheet = .mortgages }
                 if accounts.contains(where: \.isArchived) {
                     Toggle(isOn: $showArchived) {
                         Label("Show archived", systemImage: "archivebox")
@@ -181,6 +186,8 @@ enum AccountsSheet: Identifiable {
     case transfer
     case menu
     case giving
+    case mortgageGroup
+    case mortgages
 
     var id: String {
         switch self {
@@ -189,6 +196,8 @@ enum AccountsSheet: Identifiable {
         case .transfer: return "transfer"
         case .menu: return "menu"
         case .giving: return "giving"
+        case .mortgageGroup: return "mortgage-group"
+        case .mortgages: return "mortgages"
         }
     }
 }

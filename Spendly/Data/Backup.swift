@@ -22,6 +22,8 @@ struct BackupFile: Codable {
     var transactions: [TransactionDTO] = []
     var budgets: [BudgetDTO] = []
     var bills: [BillDTO]? = nil
+    /// Mortgage groups (a loan account + its interest category). Optional, so older files still import.
+    var mortgages: [MortgageDTO]? = nil
 }
 
 struct AccountDTO: Codable {
@@ -96,6 +98,15 @@ struct BillDTO: Codable {
     var toAccountID: UUID? = nil
 }
 
+/// A mortgage group: a loan account and its interest category, by id.
+struct MortgageDTO: Codable {
+    var id: UUID
+    var name: String
+    var accountID: UUID?
+    var categoryID: UUID?
+    var createdAt: Date
+}
+
 /// One category's share of a split transaction.
 struct SplitDTO: Codable {
     var categoryID: UUID?
@@ -120,9 +131,10 @@ struct ImportSummary {
     var transactions = 0
     var budgets = 0
     var bills = 0
+    var mortgages = 0
 
     var description: String {
-        "\(transactions) transactions, \(accounts) accounts, \(categories) categories, \(budgets) budgets and \(bills) recurring bills imported."
+        "\(transactions) transactions, \(accounts) accounts, \(categories) categories, \(budgets) budgets, \(bills) recurring bills and \(mortgages) mortgages imported."
     }
 }
 
@@ -149,6 +161,7 @@ enum BackupService {
         let transactions = try context.fetch(FetchDescriptor<MoneyTransaction>(sortBy: [SortDescriptor(\.date)]))
         let budgets = try context.fetch(FetchDescriptor<Budget>())
         let bills = try context.fetch(FetchDescriptor<RecurringBill>())
+        let mortgages = try context.fetch(FetchDescriptor<MortgageGroup>())
 
         var file = BackupFile()
         file.exportedAt = .now
@@ -187,6 +200,10 @@ enum BackupService {
                     givePercent: $0.givePercent, note: $0.note, createdAt: $0.createdAt,
                     markedPaid: $0.markedPaidRaw, monthPrices: $0.monthPricesRaw,
                     toAccountID: $0.toAccountID)
+        }
+        file.mortgages = mortgages.map {
+            MortgageDTO(id: $0.id, name: $0.name, accountID: $0.accountID, categoryID: $0.categoryID,
+                        createdAt: $0.createdAt)
         }
         return file
     }
@@ -408,6 +425,25 @@ enum BackupService {
             b.monthPricesRaw = dto.monthPrices ?? ""
             b.toAccountID = dto.toAccountID
             summary.bills += 1
+        }
+
+        var mortgages: [UUID: MortgageGroup] = [:]
+        for m in try context.fetch(FetchDescriptor<MortgageGroup>()) { mortgages[m.id] = m }
+        for dto in backup.mortgages ?? [] {
+            let m: MortgageGroup
+            if let existing = mortgages[dto.id] {
+                m = existing
+            } else {
+                m = MortgageGroup(name: dto.name, accountID: dto.accountID, categoryID: dto.categoryID)
+                m.id = dto.id
+                context.insert(m)
+                mortgages[dto.id] = m
+            }
+            m.name = dto.name
+            m.accountID = dto.accountID
+            m.categoryID = dto.categoryID
+            m.createdAt = dto.createdAt
+            summary.mortgages += 1
         }
 
         try context.save()

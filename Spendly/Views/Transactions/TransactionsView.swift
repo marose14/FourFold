@@ -211,6 +211,8 @@ struct TransactionRow: View {
     let transaction: MoneyTransaction
     /// When shown inside an account, amounts are signed from that account's point of view.
     var perspective: Account? = nil
+    /// Show only this much of a split expense (e.g. its Groceries part), with the full amount under it.
+    var partAmount: Int? = nil
 
     private var symbol: String {
         switch transaction.kind {
@@ -244,6 +246,9 @@ struct TransactionRow: View {
         let currency = transaction.account?.currencyCode ?? "NOK"
         if let perspective {
             return Money.format(transaction.signedAmount(for: perspective), currency: currency, decimals: true, showSign: true)
+        }
+        if let partAmount {
+            return Money.format(-partAmount, currency: currency, decimals: true, showSign: true)
         }
         switch transaction.kind {
         case .expense: return Money.format(-transaction.amountMinor, currency: currency, decimals: true, showSign: true)
@@ -280,9 +285,15 @@ struct TransactionRow: View {
                 Text(amountText)
                     .font(.body.monospacedDigit())
                     .foregroundStyle(amountColor)
-                Text(transaction.date, format: .dateTime.day().month(.abbreviated))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if let partAmount, partAmount != transaction.amountMinor {
+                    Text("of \(Money.format(transaction.amountMinor, currency: transaction.account?.currencyCode ?? "NOK")) · \(transaction.date.formatted(.dateTime.day().month(.abbreviated)))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(transaction.date, format: .dateTime.day().month(.abbreviated))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .contentShape(Rectangle())

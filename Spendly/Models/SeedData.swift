@@ -122,6 +122,7 @@ enum SeedData {
     /// Deletes every record in the database.
     static func deleteEverything(in context: ModelContext) throws {
         for b in try context.fetch(FetchDescriptor<RecurringBill>()) { context.delete(b) }
+        for m in try context.fetch(FetchDescriptor<MortgageGroup>()) { context.delete(m) }
         for s in try context.fetch(FetchDescriptor<CategorySplit>()) { context.delete(s) }
         for t in try context.fetch(FetchDescriptor<MoneyTransaction>()) { context.delete(t) }
         for b in try context.fetch(FetchDescriptor<Budget>()) { context.delete(b) }

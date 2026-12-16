@@ -21,7 +21,7 @@ struct HomeView: View {
     /// The This month gauge: count giving or leave it out (see `Stats.totals`).
     @AppStorage(Preferences.homeIncludesGivingKey) private var includeGiving = true
 
-    @State private var page = 1          // start on "This month", like the prototype
+    @State private var page = 2          // start on "This month", like the prototype
     /// A page asked for with the dots; the scroll view scrolls there.
     @State private var requestedPage: Int?
     /// False until the pages have been scrolled to "This month" on appear.
@@ -35,7 +35,7 @@ struct HomeView: View {
     /// The bills calendar, opened from the "bills due" warning, starting on this day.
     @State private var billsStartDay: BillsStartDay?
 
-    private let pageCount = 4
+    private let pageCount = 5
 
     var body: some View {
         let monthInterval = Stats.month(containing: shownMonth)
@@ -133,19 +133,23 @@ extension HomeView {
                               givingCategory: MoneyCategory?) -> some View {
         switch index {
         case 0:
+            DifferencePage(points: Stats.lastMonths(12, transactions, includeGiving: includeGiving),
+                           includeGiving: $includeGiving)
+        case 1:
             TrendPage(points: Stats.lastMonths(12, transactions, includeGiving: includeGiving),
                       monthlyBudget: Stats.monthlyBudget(budgets), includeGiving: $includeGiving)
-        case 1:
+        case 2:
             MonthPage(month: $shownMonth, income: totals.income, expenses: totals.expenses,
                       includeGiving: $includeGiving,
                       billsDue: overdueBills.count,
                       onBillsDue: { billsStartDay = overdueBills.first.map { BillsStartDay(date: $0.date) } }) {
                 newTransaction = NewTransactionRequest()
             }
-        case 2:
+        case 3:
             CategoryPage(month: $shownMonth,
                          slices: Stats.expensesByCategory(transactions, in: monthInterval, includeGiving: includeGiving),
-                         includeGiving: $includeGiving) { parent in
+                         includeGiving: $includeGiving,
+                         expenses: transactions.filter { $0.kind == .expense && Stats.isInside($0.date, monthInterval) }) { parent in
                 Stats.expensesBySubcategory(of: parent, transactions, in: monthInterval, includeGiving: includeGiving)
             }
         default:

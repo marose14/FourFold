@@ -1,25 +1,44 @@
 import SwiftUI
 import Charts
 
-// MARK: - Page 1: Last 12 months
+// MARK: - Shared: a month-by-month line chart page
 
-/// Income and expenses per month as two lines (standard Swift Charts look),
-/// with month letters along the bottom and amounts on the left. When there are budgets,
-/// an orange dashed line shows what you plan to spend each month, to compare expenses against.
-struct TrendPage: View {
-    let points: [MonthPoint]
-    /// All budgets together, per month (see `Stats.monthlyBudget`); 0 hides the line.
-    var monthlyBudget: Int = 0
-    /// Whether income and expenses count giving; the switch under the chart.
-    @Binding var includeGiving: Bool
+/// One line on a `MonthLineChart`: an amount (minor units) for each month, in order.
+struct MonthLineSeries {
+    let name: String
+    let color: Color
+    let values: [Int]
+    /// Dashed and without dots, for a plan rather than money that moved (the budget).
+    var isPlan = false
+    /// Colours the dots one by one instead of in the line's colour (e.g. by sign).
+    var dotColor: ((Int) -> Color)? = nil
+}
 
-    /// One point on a line: a month's income or expenses. `month` is a unique key per month ("2026-01"),
-    /// so the months are evenly spaced categories; the axis shows just the month's letter.
+/// The home pages' line chart (standard Swift Charts look): month letters along the bottom,
+/// amounts on the left, rounded lines with dots. Used by "Last 12 months" and "Difference",
+/// so the two always look alike.
+///
+/// Tap a month to see its amounts in a bubble over the chart; tap it again (or outside the chart)
+/// to hide it. Only taps: a sideways swipe still turns the home page.
+struct MonthLineChart: View {
+    /// The first day of each month, oldest first.
+    let months: [Date]
+    let series: [MonthLineSeries]
+    /// A line at 0, for amounts that can be negative.
+    var showsZeroLine = false
+    var accessibilityLabel: String
+
+    /// The tapped month's key ("2026-03"), shown with its amounts.
+    @State private var selectedMonth: String?
+
+    /// One point on a line. `month` is a unique key per month ("2026-01"), so the months are
+    /// evenly spaced categories; the axis shows just the month's letter.
     private struct Point: Identifiable {
         let month: String
-        let type: String
+        let series: String
         let amount: Double
-        var id: String { "\(month)-\(type)" }
+        let minor: Int
+        var id: String { "\(month)-\(series)" }
     }
 
     private static func key(_ date: Date) -> String {
@@ -28,69 +47,74 @@ struct TrendPage: View {
 
     /// "J", "F", "M"… for a month key.
     private func letter(for key: String) -> String {
-        guard let point = points.first(where: { Self.key($0.monthStart) == key }) else { return "" }
-        return point.monthStart.formatted(.dateTime.month(.narrow))
+        guard let month = months.first(where: { Self.key($0) == key }) else { return "" }
+        return month.formatted(.dateTime.month(.narrow))
     }
 
-    private static let income = "Income"
-    private static let expenses = "Expenses"
-    private static let budget = "Budget"
-
-    private var chartPoints: [Point] {
-        points.flatMap { point in
-            [Point(month: Self.key(point.monthStart), type: Self.income, amount: Double(point.income) / 100),
-             Point(month: Self.key(point.monthStart), type: Self.expenses, amount: Double(point.expenses) / 100)]
-            + (monthlyBudget > 0
-               ? [Point(month: Self.key(point.monthStart), type: Self.budget, amount: Double(monthlyBudget) / 100)]
-               : [])
+    private var points: [Point] {
+        series.flatMap { line in
+            zip(months, line.values).map { month, value in
+                Point(month: Self.key(month), series: line.name, amount: Double(value) / 100, minor: value)
+            }
         }
+    }
+
+    private func line(named name: String) -> MonthLineSeries? {
+        series.first { $0.name == name }
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            PageTitle(text: "Last 12 months")
-                .homeTitleRow()
-
-            GeometryReader { geo in
-                // As tall as the space allows, but not much taller than wide.
-                let chartHeight = max(min(geo.size.height - 70, (geo.size.width - 2 * Spacing.screen) * 1.15), 160)
-                VStack(spacing: Spacing.l) {
-                    chart
-                        .frame(height: chartHeight)
-                    HStack(spacing: 20) {
-                        LegendItem(color: Theme.incomeChart, text: Self.income)
-                        LegendItem(color: Theme.expenseChart, text: Self.expenses)
-                        if monthlyBudget > 0 {
-                            LegendItem(color: Theme.budgetChart, text: Self.budget)
-                        }
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, Spacing.screen)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Chart {
+            if showsZeroLine {
+                RuleMark(y: .value("Zero", 0))
+                    .foregroundStyle(Theme.ink.opacity(0.35))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
             }
-
-            IncludeGivingSwitch(isOn: $includeGiving)
+            ForEach(points) { point in
+                let line = line(named: point.series)
+                let isPlan = line?.isPlan ?? false
+                let ownDots = line?.dotColor != nil
+                LineMark(x: .value("Month", point.month),
+                         y: .value("Amount", point.amount))
+                    .foregroundStyle(by: .value("Type", point.series))
+                    .interpolationMethod(.monotone)
+                    // A plan is not money that moved: dashed, without dots.
+                    .lineStyle(isPlan
+                               ? StrokeStyle(lineWidth: 2, lineCap: .round, dash: [6, 5])
+                               : StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .symbol(by: .value("Type", point.series))
+                    .symbolSize(isPlan || ownDots ? 0 : 30)
+                if let dotColor = line?.dotColor {
+                    PointMark(x: .value("Month", point.month),
+                              y: .value("Amount", point.amount))
+                        .foregroundStyle(dotColor(point.minor))
+                        .symbolSize(45)
+                }
+                // The tapped month's dots grow, with a white ring.
+                if point.month == selectedMonth, !isPlan {
+                    PointMark(x: .value("Month", point.month),
+                              y: .value("Amount", point.amount))
+                        .foregroundStyle(.white)
+                        .symbolSize(150)
+                    PointMark(x: .value("Month", point.month),
+                              y: .value("Amount", point.amount))
+                        .foregroundStyle(line?.dotColor?(point.minor) ?? line?.color ?? Theme.ink)
+                        .symbolSize(70)
+                }
+            }
+            if let selectedMonth {
+                RuleMark(x: .value("Month", selectedMonth))
+                    .foregroundStyle(Theme.ink.opacity(0.25))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .zIndex(1)   // the bubble sits over the lines and dots
+                    .annotation(position: .top, spacing: 0,
+                                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                        valueBubble(for: selectedMonth)
+                    }
+            }
         }
-    }
-
-    private var chart: some View {
-        Chart(chartPoints) { point in
-            LineMark(x: .value("Month", point.month),
-                     y: .value("Amount", point.amount))
-                .foregroundStyle(by: .value("Type", point.type))
-                .interpolationMethod(.monotone)
-                // The budget is a plan, not money that moved: dashed, without dots.
-                .lineStyle(point.type == Self.budget
-                           ? StrokeStyle(lineWidth: 2, lineCap: .round, dash: [6, 5])
-                           : StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                .symbol(by: .value("Type", point.type))
-                .symbolSize(point.type == Self.budget ? 0 : 30)
-        }
-        .chartForegroundStyleScale([Self.income: Theme.incomeChart, Self.expenses: Theme.expenseChart,
-                                    Self.budget: Theme.budgetChart])
-        .chartSymbolScale([Self.income: .circle, Self.expenses: .circle, Self.budget: .circle])
+        .chartForegroundStyleScale(domain: series.map(\.name), range: series.map(\.color))
+        .chartSymbolScale(domain: series.map(\.name), range: series.map { _ in BasicChartSymbolShape.circle })
         .chartLegend(.hidden)
         .chartXAxis {
             AxisMarks { value in
@@ -109,9 +133,207 @@ struct TrendPage: View {
                 }
             }
         }
-        .accessibilityLabel(monthlyBudget > 0
-                            ? "Income and expenses for the last 12 months, with your monthly budget of \(Money.format(monthlyBudget))"
-                            : "Income and expenses for the last 12 months")
+        .chartOverlay { proxy in
+            GeometryReader { geo in
+                Rectangle()
+                    .fill(.clear)
+                    .contentShape(Rectangle())
+                    .onTapGesture { location in
+                        select(at: location, proxy: proxy, geo: geo)
+                    }
+            }
+        }
+        .onChange(of: months) { selectedMonth = nil }
+        .sensoryFeedback(.selection, trigger: selectedMonth)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    /// The month under a tap: picks it, or hides the bubble when it was already picked
+    /// or the tap is outside the months.
+    private func select(at location: CGPoint, proxy: ChartProxy, geo: GeometryProxy) {
+        guard let plot = proxy.plotFrame else { return }
+        let frame = geo[plot]
+        let x = location.x - frame.origin.x
+        guard x >= 0, x <= frame.width, let month = proxy.value(atX: x, as: String.self) else {
+            withAnimation(.easeOut(duration: 0.15)) { selectedMonth = nil }
+            return
+        }
+        withAnimation(.easeOut(duration: 0.15)) {
+            selectedMonth = selectedMonth == month ? nil : month
+        }
+    }
+
+    /// "March 2026" over each line's amount that month, e.g. "● Income  kr 43 200".
+    private func valueBubble(for key: String) -> some View {
+        let index = months.firstIndex { Self.key($0) == key }
+        return VStack(alignment: .leading, spacing: 4) {
+            if let index {
+                Text(months[index].formatted(.dateTime.month(.wide).year()))
+                    .font(AppFont.caption)
+                    .tracking(Tracking.caps)
+                    .textCase(.uppercase)
+                    .foregroundStyle(Theme.ink.opacity(0.6))
+                ForEach(series.indices, id: \.self) { i in
+                    let line = series[i]
+                    if index < line.values.count {
+                        let value = line.values[index]
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(line.dotColor?(value) ?? line.color)
+                                .frame(width: 8, height: 8)
+                            Text(line.name)
+                                .foregroundStyle(Theme.ink.opacity(0.7))
+                            Spacer(minLength: Spacing.s)
+                            Text(Money.format(value, showSign: line.dotColor != nil))
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.ink)
+                        }
+                        .font(.footnote)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, Spacing.s)
+        .padding(.vertical, Spacing.xs)
+        .frame(minWidth: 160)
+        .fixedSize()
+        .background(.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .shadow(color: Theme.ink.opacity(0.12), radius: 8, y: 3)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A home page with a `MonthLineChart`: the title, an optional line above the chart (e.g. a total),
+/// the chart as tall as there is room for, its legend, and the Include giving switch.
+struct MonthChartPage<Header: View>: View {
+    let title: String
+    let months: [Date]
+    let series: [MonthLineSeries]
+    /// The legend: a dot and a name each.
+    let legend: [(color: Color, text: String)]
+    var showsZeroLine = false
+    var accessibilityLabel: String
+    @Binding var includeGiving: Bool
+    @ViewBuilder var header: () -> Header
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PageTitle(text: title)
+                .homeTitleRow()
+
+            header()
+
+            GeometryReader { geo in
+                // As tall as the space allows, but not much taller than wide.
+                let chartHeight = max(min(geo.size.height - 70, (geo.size.width - 2 * Spacing.screen) * 1.15), 160)
+                VStack(spacing: Spacing.l) {
+                    MonthLineChart(months: months, series: series, showsZeroLine: showsZeroLine,
+                                   accessibilityLabel: accessibilityLabel)
+                        .frame(height: chartHeight)
+                    HStack(spacing: 20) {
+                        ForEach(legend.indices, id: \.self) { index in
+                            LegendItem(color: legend[index].color, text: legend[index].text)
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, Spacing.screen)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+
+            IncludeGivingSwitch(isOn: $includeGiving)
+        }
+    }
+}
+
+extension MonthChartPage where Header == EmptyView {
+    init(title: String, months: [Date], series: [MonthLineSeries], legend: [(color: Color, text: String)],
+         showsZeroLine: Bool = false, accessibilityLabel: String, includeGiving: Binding<Bool>) {
+        self.init(title: title, months: months, series: series, legend: legend, showsZeroLine: showsZeroLine,
+                  accessibilityLabel: accessibilityLabel, includeGiving: includeGiving) { EmptyView() }
+    }
+}
+
+// MARK: - Page 1: Difference (income − expenses)
+
+/// What was left each month: income minus expenses. Above 0 (green dot) more came in than
+/// went out; below 0 (pink dot) more went out. The total and the monthly average for the
+/// 12 months are shown on top; the average is also a dashed line.
+struct DifferencePage: View {
+    let points: [MonthPoint]
+    @Binding var includeGiving: Bool
+
+    private var differences: [Int] { points.map { $0.income - $0.expenses } }
+    private var total: Int { differences.reduce(0, +) }
+    /// The 12 months' average, this month included.
+    private var average: Int {
+        differences.isEmpty ? 0 : Int((Double(total) / Double(differences.count)).rounded())
+    }
+
+    var body: some View {
+        MonthChartPage(title: "Difference",
+                       months: points.map(\.monthStart),
+                       series: [MonthLineSeries(name: "Difference", color: Theme.slateLight, values: differences,
+                                                dotColor: { $0 >= 0 ? Theme.incomeChart : Theme.expenseChart }),
+                                MonthLineSeries(name: "Average", color: Theme.slate,
+                                                values: differences.map { _ in average }, isPlan: true)],
+                       legend: [(Theme.incomeChart, "More in"), (Theme.expenseChart, "More out"), (Theme.slate, "Average")],
+                       showsZeroLine: true,
+                       accessibilityLabel: "Income minus expenses for the last 12 months, \(Money.format(total, showSign: true)) in all, \(Money.format(average, showSign: true)) a month on average",
+                       includeGiving: $includeGiving) {
+            // "TOTAL +kr 128 288 · AVERAGE +kr 10 691" for the 12 months.
+            HStack(spacing: 6) {
+                Text("TOTAL")
+                    .tracking(Tracking.caps)
+                    .foregroundStyle(.secondary)
+                Text(Money.format(total, showSign: true))
+                    .foregroundStyle(total >= 0 ? Theme.okText : Theme.warningText)
+                Text("·")
+                    .foregroundStyle(.secondary)
+                Text("AVERAGE")
+                    .tracking(Tracking.caps)
+                    .foregroundStyle(.secondary)
+                Text(Money.format(average, showSign: true))
+                    .foregroundStyle(average >= 0 ? Theme.okText : Theme.warningText)
+            }
+            .font(.subheadline.monospacedDigit())
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, Spacing.screen)
+            .padding(.top, Spacing.xs)
+        }
+    }
+}
+
+// MARK: - Page 2: Last 12 months
+
+/// Income and expenses per month as two lines. When there are budgets, an orange dashed line
+/// shows what you plan to spend each month, to compare expenses against.
+struct TrendPage: View {
+    let points: [MonthPoint]
+    /// All budgets together, per month (see `Stats.monthlyBudget`); 0 hides the line.
+    var monthlyBudget: Int = 0
+    /// Whether income and expenses count giving; the switch under the chart.
+    @Binding var includeGiving: Bool
+
+    var body: some View {
+        var series = [MonthLineSeries(name: "Income", color: Theme.incomeChart, values: points.map(\.income)),
+                      MonthLineSeries(name: "Expenses", color: Theme.expenseChart, values: points.map(\.expenses))]
+        var legend: [(color: Color, text: String)] = [(Theme.incomeChart, "Income"), (Theme.expenseChart, "Expenses")]
+        if monthlyBudget > 0 {
+            series.append(MonthLineSeries(name: "Budget", color: Theme.budgetChart,
+                                          values: points.map { _ in monthlyBudget }, isPlan: true))
+            legend.append((Theme.budgetChart, "Budget"))
+        }
+        return MonthChartPage(title: "Last 12 months",
+                              months: points.map(\.monthStart),
+                              series: series,
+                              legend: legend,
+                              accessibilityLabel: monthlyBudget > 0
+                                  ? "Income and expenses for the last 12 months, with your monthly budget of \(Money.format(monthlyBudget))"
+                                  : "Income and expenses for the last 12 months",
+                              includeGiving: $includeGiving)
     }
 }
 
@@ -264,6 +486,8 @@ struct CategoryPage: View {
     let slices: [CategorySlice]
     /// Whether giving categories are counted; the switch under the list.
     @Binding var includeGiving: Bool
+    /// The month's expenses, for the list under the pie.
+    var expenses: [MoneyTransaction] = []
     /// The sub-category slices of a top-level slice that has sub-categories.
     var breakdown: (CategorySlice) -> [CategorySlice]
 
@@ -271,6 +495,8 @@ struct CategoryPage: View {
     @State private var opened: CategorySlice?
     /// A tapped slice, shown with its name and share; the others are dimmed.
     @State private var highlightedID: String?
+    /// A transaction in the list, opened to change it.
+    @State private var editing: MoneyTransaction?
 
     private let legendHeight: CGFloat = 160
 
@@ -279,6 +505,8 @@ struct CategoryPage: View {
 
     var body: some View {
         let items = shown
+        let openable = openableIDs(items)
+        let listed = listedSlice(items)
 
         VStack(spacing: 0) {
             MonthTitle(month: $month)
@@ -286,7 +514,10 @@ struct CategoryPage: View {
 
             GeometryReader { geo in
                 // The pie grows to fill the space above the list (up to `Size.pieMax`).
+                // The page scrolls when a slice's transactions are listed under it.
                 let pieSize = max(min(geo.size.width - 2 * 56, geo.size.height - legendHeight - 28 - 2 * Spacing.l, Size.pieMax), 140)
+                ScrollViewReader { proxy in
+                ScrollView {
                 VStack(spacing: Spacing.l) {
                     header(items)
                         .frame(height: 28)
@@ -307,17 +538,43 @@ struct CategoryPage: View {
             .frame(width: pieSize, height: pieSize)
 
             ZStack(alignment: .top) {
-                legend(items)
+                legend(items, openable: openable)
                     .id(opened?.id ?? "all")
                     .transition(.legendSwap)
             }
-            .frame(height: legendHeight, alignment: .top)
             .padding(.horizontal, 22)
+
+                    if let listed {
+                        // A marker at the top of the list, to scroll to.
+                        Color.clear.frame(height: 0).id("list")
+                        transactionList(listed)
+                            .padding(.horizontal, Spacing.screen)
+                            .padding(.top, -Spacing.l)
+                            .transition(.opacity)
+                    }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, Spacing.m)
+                }
+                .scrollIndicators(.hidden)
+                .onChange(of: highlightedID) { _, id in
+                    // A tapped slice brings its list up into view, keeping the lower part of the pie and the
+                    // names above it (a moment later, once the list is on the page). Opening a category doesn't
+                    // scroll, so its new pie stays in view with its transactions below.
+                    guard id != nil else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        withAnimation(.easeInOut(duration: 0.4)) {
+                            proxy.scrollTo("list", anchor: UnitPoint(x: 0.5, y: 0.55))
+                        }
+                    }
+                }
+                }
             }
 
             IncludeGivingSwitch(isOn: $includeGiving)
+        }
+        .sheet(item: $editing) { t in
+            TransactionEditor(existing: t)
         }
         .onChange(of: month) { highlightedID = nil }
         .onChange(of: slices.map(\.id)) { _, ids in
@@ -385,7 +642,7 @@ struct CategoryPage: View {
                     .contentShape(Rectangle())
                     .onTapGesture { location in
                         if let slice = slice(at: location, in: geo.size, items: items) {
-                            select(slice)
+                            select(slice, in: items)
                         } else {
                             withAnimation(.easeInOut(duration: 0.2)) { highlightedID = nil }
                         }
@@ -407,29 +664,24 @@ struct CategoryPage: View {
         }
     }
 
-    /// Every slice, two per row. Scrolls when there are too many to fit.
-    private func legend(_ items: [CategorySlice]) -> some View {
+    /// Every slice, two per row.
+    private func legend(_ items: [CategorySlice], openable: Set<String>) -> some View {
         let grid = LazyVGrid(columns: [GridItem(.flexible(), spacing: 20, alignment: .top),
                                        GridItem(.flexible(), alignment: .top)],
                              alignment: .leading, spacing: 6) {
             ForEach(items) { slice in
                 Button {
-                    select(slice)
+                    select(slice, in: items)
                 } label: {
-                    legendRow(slice)
+                    legendRow(slice, canOpen: openable.contains(slice.id))
                 }
                 .buttonStyle(.plain)
             }
         }
-        return ViewThatFits(in: .vertical) {
-            grid
-            ScrollView { grid }
-                .scrollIndicators(.visible)
-        }
+        return grid
     }
 
-    private func legendRow(_ slice: CategorySlice) -> some View {
-        let canOpen = opened == nil && slice.hasChildren
+    private func legendRow(_ slice: CategorySlice, canOpen: Bool) -> some View {
         return HStack(spacing: 6) {
             Circle()
                 .fill(Color(hex: slice.colorHex))
@@ -460,9 +712,16 @@ struct CategoryPage: View {
 
     // MARK: Behaviour
 
-    /// A category with sub-categories opens them; any other slice is highlighted (tap again to clear).
-    private func select(_ slice: CategorySlice) {
-        if opened == nil && slice.hasChildren {
+    /// The top-level slices worth opening: those whose spending this month is spread over
+    /// more than one sub-category. Opening the others would only show the same slice again.
+    private func openableIDs(_ items: [CategorySlice]) -> Set<String> {
+        guard opened == nil else { return [] }
+        return Set(items.filter { $0.hasChildren && breakdown($0).count > 1 }.map(\.id))
+    }
+
+    /// A category spread over sub-categories opens them; any other slice is highlighted (tap again to clear).
+    private func select(_ slice: CategorySlice, in items: [CategorySlice]) {
+        if openableIDs(items).contains(slice.id) {
             withAnimation {
                 highlightedID = nil
                 opened = slice
@@ -488,6 +747,72 @@ struct CategoryPage: View {
             if target <= running { return slice }
         }
         return items.last
+    }
+
+    // MARK: Transactions under the pie
+
+    /// Whose transactions to list: the highlighted slice, else the opened category as a whole.
+    private func listedSlice(_ items: [CategorySlice]) -> CategorySlice? {
+        items.first { $0.id == highlightedID } ?? opened
+    }
+
+    /// Whether a part of an expense belongs to the slice. Top-level slices take whole categories
+    /// with their sub-categories; inside an opened category, a slice is one sub-category, and
+    /// "Other" is what was put on the opened category itself.
+    private func belongs(_ category: MoneyCategory?, to slice: CategorySlice) -> Bool {
+        let isTopLevel = opened == nil || slice.id == opened?.id
+        if isTopLevel {
+            if slice.categoryID == nil { return category == nil }    // Uncategorized
+            return category?.root.id == slice.categoryID
+        }
+        if slice.categoryID == nil { return category?.id == opened?.categoryID }   // Other
+        return category?.id == slice.categoryID
+    }
+
+    /// The month's expenses in the slice, newest first, each with its part (all of it unless split).
+    private func entries(for slice: CategorySlice) -> [(transaction: MoneyTransaction, amount: Int)] {
+        expenses.compactMap { t in
+            let amount = t.categoryParts
+                .filter { belongs($0.category, to: slice) && (includeGiving || !Giving.isGiving($0.category)) }
+                .reduce(0) { $0 + $1.amountMinor }
+            return amount > 0 ? (t, amount) : nil
+        }
+        .sorted { $0.transaction.date > $1.transaction.date }
+    }
+
+    /// "TRANSPORT · 4", then the transactions in a white card. Tap one to change it.
+    private func transactionList(_ slice: CategorySlice) -> some View {
+        let rows = entries(for: slice)
+        return VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack {
+                Text(slice.name.uppercased())
+                    .tracking(Tracking.caps)
+                Spacer()
+                Text(rows.count == 1 ? "1 transaction" : "\(rows.count) transactions")
+                    .foregroundStyle(.secondary)
+            }
+            .font(AppFont.caption)
+            .foregroundStyle(Theme.ink.opacity(0.7))
+            .padding(.horizontal, Spacing.xxs)
+
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.transaction.id) { index, row in
+                    if index > 0 {
+                        Divider().padding(.leading, 56)
+                    }
+                    Button {
+                        editing = row.transaction
+                    } label: {
+                        TransactionRow(transaction: row.transaction, partAmount: row.amount)
+                            .padding(.horizontal, Spacing.s)
+                            .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .background(.white, in: RoundedRectangle(cornerRadius: Radius.box - 4, style: .continuous))
+        }
+        .foregroundStyle(Theme.ink)
     }
 
     private func percent(_ slice: CategorySlice) -> String {
