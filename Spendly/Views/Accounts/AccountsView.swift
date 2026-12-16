@@ -153,11 +153,12 @@ struct AccountsView: View {
     /// Tap to see the bucket's history.
     private var summary: some View {
         let bucket = Giving.summary(transactions)
+        let thisYear = Giving.summary(transactions, in: Stats.year(containing: .now))
 
         return Button {
             sheet = .giving
         } label: {
-            StatBox(label: "Gift bucket", value: Money.format(bucket.left))
+            GiftBucketCard(left: bucket.left, setAsideThisYear: thisYear.setAside, givenThisYear: thisYear.given)
         }
         .buttonStyle(PressableStyle())
         .accessibilityHint("Shows the gift bucket")

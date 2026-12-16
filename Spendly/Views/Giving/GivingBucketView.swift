@@ -15,11 +15,27 @@ struct GivingBucketView: View {
         NavigationStack {
             List {
                 Section {
-                    HeadlineValue(label: "Left to give", value: Money.format(Giving.summary(transactions).left))
-                    HStack(spacing: Spacing.m) {
-                        StatBox(label: "In this year", value: Money.format(thisYear.setAside))
-                        StatBox(label: "Given this year", value: Money.format(thisYear.given))
+                    let left = Giving.summary(transactions).left
+                    VStack(spacing: Spacing.m) {
+                        GiftBucket(fill: GiftBucketLevel.fill(left: left, givenThisYear: thisYear.given), height: 170)
+                            .padding(.top, Spacing.l)
+                        VStack(spacing: 2) {
+                            Text(Money.format(left))
+                                .font(AppFont.display)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            Text("left to give")
+                                .font(AppFont.body)
+                                .foregroundStyle(Theme.ink.opacity(0.6))
+                        }
+                        HStack(spacing: Spacing.m) {
+                            StatBox(label: "In this year", value: Money.format(thisYear.setAside), tint: Color(hex: "F3E2E6"))
+                            StatBox(label: "Given this year", value: Money.format(thisYear.given), tint: Color(hex: "E9AFBA").opacity(0.55))
+                        }
                     }
+                    .frame(maxWidth: .infinity)
+                    .foregroundStyle(Theme.ink)
                 } footer: {
                     Text("Each income puts its give-away share in the bucket; the whole income still goes into its account. An expense in the Giving category is taken from the bucket and from the account you pay with.")
                 }
@@ -36,6 +52,8 @@ struct GivingBucketView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Gift bucket")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
