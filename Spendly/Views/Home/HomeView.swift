@@ -17,6 +17,7 @@ struct HomeView: View {
     @Query(sort: \MoneyTransaction.date) private var transactions: [MoneyTransaction]
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
     @Query private var bills: [RecurringBill]
+    @Query private var budgets: [Budget]
 
     @State private var page = 1          // start on "This month", like the prototype
     /// A page asked for with the dots; the scroll view scrolls there.
@@ -130,7 +131,7 @@ extension HomeView {
                               givingCategory: MoneyCategory?) -> some View {
         switch index {
         case 0:
-            TrendPage(points: Stats.lastMonths(12, transactions))
+            TrendPage(points: Stats.lastMonths(12, transactions), monthlyBudget: Stats.monthlyBudget(budgets))
         case 1:
             MonthPage(month: $shownMonth, income: totals.income, expenses: totals.expenses,
                       billsDue: overdueBills.count,

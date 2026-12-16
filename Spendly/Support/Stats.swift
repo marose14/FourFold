@@ -147,6 +147,26 @@ enum Stats {
         return spent(in: category, transactions, during: year(containing: now))
     }
 
+    /// What you plan to spend in a month: all budgets that aren't archived, yearly ones as a twelfth.
+    /// A budget inside another budget's category (e.g. Groceries under a Food budget) is left out,
+    /// since the bigger budget already covers it. 0 when there are no budgets.
+    static func monthlyBudget(_ budgets: [Budget]) -> Int {
+        let active = budgets.filter { !$0.isArchived && $0.category != nil }
+        let budgeted = Set(active.compactMap { $0.category?.id })
+        var total = 0
+        for budget in active {
+            var ancestor = budget.category?.parent
+            var covered = false
+            while let parent = ancestor {
+                if budgeted.contains(parent.id) { covered = true; break }
+                ancestor = parent.parent
+            }
+            if covered { continue }
+            total += budget.period == .monthly ? budget.amountMinor : budget.amountMinor / 12
+        }
+        return total
+    }
+
     /// The budget amount for a whole year (a monthly budget × 12).
     static func yearlyAmount(of budget: Budget) -> Int {
         budget.period == .monthly ? budget.amountMinor * 12 : budget.amountMinor

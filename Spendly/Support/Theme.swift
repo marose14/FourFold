@@ -42,6 +42,8 @@ enum Theme {
     /// Lines in the "Last 12 months" chart: the same colours as the arcs.
     static var incomeChart: Color { incomeArc }
     static var expenseChart: Color { expenseArc }
+    /// [Orange] The budget line in the "Last 12 months" chart: a soft orange that sits with the dusty pink and sage.
+    static let budgetChart = Color(hex: "E39A5B")
 
     static var background: LinearGradient {
         LinearGradient(colors: [Color(hex: "FFFCFA"), Color(hex: "FBF1F3"), Color(hex: "F2EEF4")],

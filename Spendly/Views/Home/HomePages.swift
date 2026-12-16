@@ -4,9 +4,12 @@ import Charts
 // MARK: - Page 1: Last 12 months
 
 /// Income and expenses per month as two lines (standard Swift Charts look),
-/// with month letters along the bottom and amounts on the left.
+/// with month letters along the bottom and amounts on the left. When there are budgets,
+/// an orange dashed line shows what you plan to spend each month, to compare expenses against.
 struct TrendPage: View {
     let points: [MonthPoint]
+    /// All budgets together, per month (see `Stats.monthlyBudget`); 0 hides the line.
+    var monthlyBudget: Int = 0
 
     /// One point on a line: a month's income or expenses. `month` is a unique key per month ("2026-01"),
     /// so the months are evenly spaced categories; the axis shows just the month's letter.
@@ -29,11 +32,15 @@ struct TrendPage: View {
 
     private static let income = "Income"
     private static let expenses = "Expenses"
+    private static let budget = "Budget"
 
     private var chartPoints: [Point] {
         points.flatMap { point in
             [Point(month: Self.key(point.monthStart), type: Self.income, amount: Double(point.income) / 100),
              Point(month: Self.key(point.monthStart), type: Self.expenses, amount: Double(point.expenses) / 100)]
+            + (monthlyBudget > 0
+               ? [Point(month: Self.key(point.monthStart), type: Self.budget, amount: Double(monthlyBudget) / 100)]
+               : [])
         }
     }
 
@@ -51,6 +58,9 @@ struct TrendPage: View {
                     HStack(spacing: 20) {
                         LegendItem(color: Theme.incomeChart, text: Self.income)
                         LegendItem(color: Theme.expenseChart, text: Self.expenses)
+                        if monthlyBudget > 0 {
+                            LegendItem(color: Theme.budgetChart, text: Self.budget)
+                        }
                     }
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -67,12 +77,16 @@ struct TrendPage: View {
                      y: .value("Amount", point.amount))
                 .foregroundStyle(by: .value("Type", point.type))
                 .interpolationMethod(.monotone)
-                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                // The budget is a plan, not money that moved: dashed, without dots.
+                .lineStyle(point.type == Self.budget
+                           ? StrokeStyle(lineWidth: 2, lineCap: .round, dash: [6, 5])
+                           : StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 .symbol(by: .value("Type", point.type))
-                .symbolSize(30)
+                .symbolSize(point.type == Self.budget ? 0 : 30)
         }
-        .chartForegroundStyleScale([Self.income: Theme.incomeChart, Self.expenses: Theme.expenseChart])
-        .chartSymbolScale([Self.income: .circle, Self.expenses: .circle])
+        .chartForegroundStyleScale([Self.income: Theme.incomeChart, Self.expenses: Theme.expenseChart,
+                                    Self.budget: Theme.budgetChart])
+        .chartSymbolScale([Self.income: .circle, Self.expenses: .circle, Self.budget: .circle])
         .chartLegend(.hidden)
         .chartXAxis {
             AxisMarks { value in
@@ -91,7 +105,9 @@ struct TrendPage: View {
                 }
             }
         }
-        .accessibilityLabel("Income and expenses for the last 12 months")
+        .accessibilityLabel(monthlyBudget > 0
+                            ? "Income and expenses for the last 12 months, with your monthly budget of \(Money.format(monthlyBudget))"
+                            : "Income and expenses for the last 12 months")
     }
 }
 
