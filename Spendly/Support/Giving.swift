@@ -77,6 +77,8 @@ enum Preferences {
     /// The account used for the last expense / income, so the next one starts there.
     static let lastExpenseAccountKey = "lastExpenseAccountID"
     static let lastIncomeAccountKey = "lastIncomeAccountID"
+    /// The This month gauge counts giving (set-aside shares and gifts); off leaves it out.
+    static let homeIncludesGivingKey = "homeIncludesGiving"
 
     static var givePercent: Double {
         UserDefaults.standard.object(forKey: defaultGivePercentKey) as? Double ?? defaultGivePercent

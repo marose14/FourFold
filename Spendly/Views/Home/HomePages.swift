@@ -10,6 +10,8 @@ struct TrendPage: View {
     let points: [MonthPoint]
     /// All budgets together, per month (see `Stats.monthlyBudget`); 0 hides the line.
     var monthlyBudget: Int = 0
+    /// Whether income and expenses count giving; the switch under the chart.
+    @Binding var includeGiving: Bool
 
     /// One point on a line: a month's income or expenses. `month` is a unique key per month ("2026-01"),
     /// so the months are evenly spaced categories; the axis shows just the month's letter.
@@ -68,6 +70,8 @@ struct TrendPage: View {
                 .padding(.horizontal, Spacing.screen)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+
+            IncludeGivingSwitch(isOn: $includeGiving)
         }
     }
 
@@ -120,6 +124,29 @@ extension View {
     }
 }
 
+/// INCLUDE GIVING, with a switch, at the bottom of the home pages that count money.
+/// Off: incomes without the share set aside for giving, and no gifts among the expenses.
+/// One setting for all the pages (`Preferences.homeIncludesGivingKey`).
+struct IncludeGivingSwitch: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn.animation(.easeInOut(duration: 0.3))) {
+            Text("Include giving".uppercased())
+                .font(AppFont.caption)
+                .tracking(Tracking.caps)
+                .foregroundStyle(Theme.ink.opacity(0.7))
+        }
+        .toggleStyle(.switch)
+        .tint(Theme.slate)
+        .fixedSize()
+        .sensoryFeedback(.selection, trigger: isOn)
+        .accessibilityHint("Off leaves out what is set aside for giving and what you have given")
+        .padding(.top, Spacing.m)
+        .padding(.bottom, Spacing.xs)
+    }
+}
+
 struct LegendItem: View {
     let color: Color
     let text: String
@@ -139,6 +166,8 @@ struct MonthPage: View {
     @Binding var month: Date
     let income: Int
     let expenses: Int
+    /// Whether the amounts count giving; the switch under the gauge.
+    @Binding var includeGiving: Bool
     /// Unpaid bills; when there are any, a warning sits above the gauge.
     var billsDue = 0
     var onBillsDue: () -> Void = {}
@@ -171,6 +200,8 @@ struct MonthPage: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Spent \(Money.format(expenses)), income \(Money.format(income))")
+
+            IncludeGivingSwitch(isOn: $includeGiving)
         }
     }
 }
@@ -231,6 +262,8 @@ struct CategoryPage: View {
     @Binding var month: Date
     /// Top-level categories, largest first.
     let slices: [CategorySlice]
+    /// Whether giving categories are counted; the switch under the list.
+    @Binding var includeGiving: Bool
     /// The sub-category slices of a top-level slice that has sub-categories.
     var breakdown: (CategorySlice) -> [CategorySlice]
 
@@ -283,8 +316,17 @@ struct CategoryPage: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+
+            IncludeGivingSwitch(isOn: $includeGiving)
         }
         .onChange(of: month) { highlightedID = nil }
+        .onChange(of: slices.map(\.id)) { _, ids in
+            // An opened category that is no longer in the pie (e.g. Giving, switched off) closes.
+            if let opened, !ids.contains(opened.id) {
+                withAnimation { self.opened = nil }
+            }
+            if let highlightedID, !ids.contains(highlightedID), opened == nil { self.highlightedID = nil }
+        }
     }
 
     // MARK: Parts

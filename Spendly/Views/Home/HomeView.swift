@@ -18,6 +18,8 @@ struct HomeView: View {
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
     @Query private var bills: [RecurringBill]
     @Query private var budgets: [Budget]
+    /// The This month gauge: count giving or leave it out (see `Stats.totals`).
+    @AppStorage(Preferences.homeIncludesGivingKey) private var includeGiving = true
 
     @State private var page = 1          // start on "This month", like the prototype
     /// A page asked for with the dots; the scroll view scrolls there.
@@ -37,7 +39,7 @@ struct HomeView: View {
 
     var body: some View {
         let monthInterval = Stats.month(containing: shownMonth)
-        let totals = Stats.totals(transactions, in: monthInterval)
+        let totals = Stats.totals(transactions, in: monthInterval, includeGiving: includeGiving)
         let givingSummary: Giving.Summary = {
             switch shownYear {
             case .allTime:
@@ -131,17 +133,20 @@ extension HomeView {
                               givingCategory: MoneyCategory?) -> some View {
         switch index {
         case 0:
-            TrendPage(points: Stats.lastMonths(12, transactions), monthlyBudget: Stats.monthlyBudget(budgets))
+            TrendPage(points: Stats.lastMonths(12, transactions, includeGiving: includeGiving),
+                      monthlyBudget: Stats.monthlyBudget(budgets), includeGiving: $includeGiving)
         case 1:
             MonthPage(month: $shownMonth, income: totals.income, expenses: totals.expenses,
+                      includeGiving: $includeGiving,
                       billsDue: overdueBills.count,
                       onBillsDue: { billsStartDay = overdueBills.first.map { BillsStartDay(date: $0.date) } }) {
                 newTransaction = NewTransactionRequest()
             }
         case 2:
             CategoryPage(month: $shownMonth,
-                         slices: Stats.expensesByCategory(transactions, in: monthInterval)) { parent in
-                Stats.expensesBySubcategory(of: parent, transactions, in: monthInterval)
+                         slices: Stats.expensesByCategory(transactions, in: monthInterval, includeGiving: includeGiving),
+                         includeGiving: $includeGiving) { parent in
+                Stats.expensesBySubcategory(of: parent, transactions, in: monthInterval, includeGiving: includeGiving)
             }
         default:
             GivingPage(choice: $shownYear, summary: givingSummary) {

@@ -35,13 +35,19 @@ enum Stats {
         date >= interval.start && date < interval.end
     }
 
-    static func totals(_ transactions: [MoneyTransaction], in interval: DateInterval) -> (income: Int, expenses: Int) {
+    /// Income and expenses in the interval.
+    /// - Parameter includeGiving: false leaves giving out on both sides: each income counts without
+    ///   the share set aside for giving, and spending in giving categories doesn't count as an expense.
+    static func totals(_ transactions: [MoneyTransaction], in interval: DateInterval,
+                       includeGiving: Bool = true) -> (income: Int, expenses: Int) {
         var income = 0
         var expenses = 0
         for t in transactions where isInside(t.date, interval) {
+            // + the share set aside from an income, − the giving part of an expense.
+            let giving = includeGiving ? 0 : Giving.change(by: t)
             switch t.kind {
-            case .income: income += t.amountMinor
-            case .expense: expenses += t.amountMinor
+            case .income: income += t.amountMinor - giving
+            case .expense: expenses += t.amountMinor + giving
             case .transfer: break
             }
         }
@@ -49,12 +55,13 @@ enum Stats {
     }
 
     /// Income and expenses for each of the last `count` months, oldest first.
-    static func lastMonths(_ count: Int, _ transactions: [MoneyTransaction], now: Date = .now) -> [MonthPoint] {
+    static func lastMonths(_ count: Int, _ transactions: [MoneyTransaction], now: Date = .now,
+                           includeGiving: Bool = true) -> [MonthPoint] {
         let currentStart = month(containing: now).start
         var points: [MonthPoint] = []
         for offset in stride(from: count - 1, through: 0, by: -1) {
             guard let start = calendar.date(byAdding: .month, value: -offset, to: currentStart) else { continue }
-            let t = totals(transactions, in: month(containing: start))
+            let t = totals(transactions, in: month(containing: start), includeGiving: includeGiving)
             points.append(MonthPoint(monthStart: start, income: t.income, expenses: t.expenses))
         }
         return points
@@ -62,10 +69,12 @@ enum Stats {
 
     /// Expenses in the interval grouped by top-level category, largest first.
     /// A split transaction counts each part in its own category.
-    static func expensesByCategory(_ transactions: [MoneyTransaction], in interval: DateInterval) -> [CategorySlice] {
+    /// - Parameter includeGiving: false leaves out giving categories (see `Giving.isGiving`).
+    static func expensesByCategory(_ transactions: [MoneyTransaction], in interval: DateInterval,
+                                   includeGiving: Bool = true) -> [CategorySlice] {
         var sums: [String: CategorySlice] = [:]
         for t in transactions where t.kind == .expense && isInside(t.date, interval) {
-            for part in t.categoryParts {
+            for part in t.categoryParts where includeGiving || !Giving.isGiving(part.category) {
                 let key = part.category?.root.id.uuidString ?? "uncategorized"
                 let amount = (sums[key]?.amountMinor ?? 0) + part.amountMinor
                 if let root = part.category?.root {
@@ -84,11 +93,12 @@ enum Stats {
     /// Sub-categories usually share their parent's colour, so the slices get lighter and darker shades of it.
     static func expensesBySubcategory(of parent: CategorySlice,
                                       _ transactions: [MoneyTransaction],
-                                      in interval: DateInterval) -> [CategorySlice] {
+                                      in interval: DateInterval,
+                                      includeGiving: Bool = true) -> [CategorySlice] {
         guard let parentID = parent.categoryID else { return [] }
         var sums: [String: (name: String, id: UUID?, amount: Int)] = [:]
         for t in transactions where t.kind == .expense && isInside(t.date, interval) {
-            for part in t.categoryParts {
+            for part in t.categoryParts where includeGiving || !Giving.isGiving(part.category) {
                 guard let category = part.category, category.root.id == parentID else { continue }
                 let isParent = category.parent == nil
                 let key = isParent ? "other" : category.id.uuidString
