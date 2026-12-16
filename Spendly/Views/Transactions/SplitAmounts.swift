@@ -12,16 +12,10 @@ struct SplitAmounts {
     /// Each category's box, as typed. A box can hold a sum, e.g. "25 + 12,50 + 8".
     var partTexts: [UUID: String]
 
-    /// "25 + 12,50" → 3750 (minor units). Empty → 0. nil when a piece is not a number.
+    /// "25 + 12,50" → 3750 (minor units); any calculator sum works. Empty → 0. nil when not a number.
     static func evaluate(_ text: String) -> Int? {
-        var total = 0
-        for piece in text.split(separator: "+", omittingEmptySubsequences: false) {
-            let trimmed = piece.trimmingCharacters(in: .whitespaces)
-            if trimmed.isEmpty { continue }
-            guard let value = Money.parse(trimmed) else { return nil }
-            total += value
-        }
-        return total
+        if text.trimmingCharacters(in: .whitespaces).isEmpty { return 0 }
+        return Money.parse(text)
     }
 
     func text(for category: MoneyCategory) -> String { partTexts[category.id] ?? "" }
@@ -92,7 +86,7 @@ struct SplitAmountsEditor: View {
         case part(UUID)
     }
 
-    @FocusState private var focus: Field?
+    @State private var focus: Field?
 
     private var split: SplitAmounts {
         SplitAmounts(categories: categories, totalText: totalText, partTexts: partTexts)
@@ -158,13 +152,10 @@ struct SplitAmountsEditor: View {
             Spacer(minLength: Spacing.s)
             VStack(spacing: Spacing.xxs) {
                 // With no total typed, the parts added up show as a hint.
-                TextField(split.partsTotal > 0 ? Money.editableString(split.partsTotal) : "0", text: $totalText)
-                    .font(AppFont.largeValue)
-                    .monospacedDigit()
-                    .multilineTextAlignment(.trailing)
-                    .keyboardType(.decimalPad)
-                    .focused($focus, equals: .total)
-                    .foregroundStyle(Theme.ink)
+                CalculatorField(placeholder: split.partsTotal > 0 ? Money.editableString(split.partsTotal) : "0",
+                                text: $totalText, font: AppFont.uiFont(size: 28, weight: .semibold),
+                                alignment: .right, currencySymbol: symbol,
+                                isFocused: focusBinding(.total), shrinksToFit: true)
                 Rectangle()
                     .fill(Theme.ink.opacity(focus == .total ? 0.8 : 0.3))
                     .frame(height: 1)
@@ -232,14 +223,11 @@ struct SplitAmountsEditor: View {
             .layoutPriority(1)
             Spacer(minLength: Spacing.xs)
             VStack(alignment: .trailing, spacing: 1) {
-                TextField("0", text: binding(for: category))
-                    .font(AppFont.value)
-                    .monospacedDigit()
-                    .multilineTextAlignment(.trailing)
-                    .keyboardType(.decimalPad)
-                    .focused($focus, equals: .part(category.id))
+                CalculatorField(text: binding(for: category), font: AppFont.uiFont(size: 20),
+                                alignment: .right, currencySymbol: symbol,
+                                isFocused: focusBinding(.part(category.id)), shrinksToFit: true)
                 // A box holding a sum shows what it comes to.
-                if text.contains("+") {
+                if Calculator.isExpression(text) {
                     Text(value.map { "= \(Money.format($0, currency: currency, decimals: true))" } ?? "Not a number")
                         .font(AppFont.tileSubtitle)
                         .monospacedDigit()
@@ -263,6 +251,14 @@ struct SplitAmountsEditor: View {
         .onTapGesture { focus = .part(category.id) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(category.name), \(Money.format(value ?? 0, currency: currency, decimals: true))")
+    }
+
+    /// Open / closed state of one box's calculator, kept in `focus`.
+    private func focusBinding(_ field: Field) -> Binding<Bool> {
+        Binding(get: { focus == field },
+                set: { isOn in
+                    if isOn { focus = field } else if focus == field { focus = nil }
+                })
     }
 
     private func binding(for category: MoneyCategory) -> Binding<String> {

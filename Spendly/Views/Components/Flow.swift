@@ -142,36 +142,6 @@ struct BigButton: View {
 
 // MARK: - Inputs
 
-/// A big amount input on a line, with the currency after it ("____ kr").
-struct AmountField: View {
-    @Binding var text: String
-    var currencySymbol: String = "kr"
-    var focused: FocusState<Bool>.Binding
-
-    var body: some View {
-        HStack(alignment: .lastTextBaseline, spacing: Spacing.xs) {
-            VStack(spacing: Spacing.xxs) {
-                TextField("0", text: $text)
-                    .font(AppFont.display)
-                    .monospacedDigit()
-                    .multilineTextAlignment(.center)
-                    .keyboardType(.decimalPad)
-                    .focused(focused)
-                    .foregroundStyle(Theme.ink)
-                Rectangle()
-                    .fill(Theme.ink.opacity(0.6))
-                    .frame(height: 1)
-            }
-            Text(currencySymbol)
-                .font(AppFont.title)
-                .foregroundStyle(Theme.ink)
-        }
-        .frame(maxWidth: 260)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Amount in \(currencySymbol)")
-    }
-}
-
 /// A white rounded card, e.g. around the calendar.
 struct Card<Content: View>: View {
     @ViewBuilder var content: () -> Content

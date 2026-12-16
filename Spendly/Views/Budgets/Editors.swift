@@ -205,8 +205,7 @@ struct BudgetEditor: View {
                         }
                     }
                     TextField("Name (defaults to category)", text: $name)
-                    TextField("Amount", text: $amountText)
-                        .keyboardType(.decimalPad)
+                    CalculatorField(placeholder: "Amount", text: $amountText)
                     Picker("Period", selection: $period) {
                         ForEach(BudgetPeriod.allCases) { p in
                             Text(p.title).tag(p)

@@ -60,18 +60,10 @@ enum Money {
         return f.string(from: NSDecimalNumber(decimal: value)) ?? ""
     }
 
-    /// Parses "1 234,50", "1234.5", "-250000" into minor units.
+    /// Parses "1 234,50", "1234.5", "-250000" into minor units. A sum from the calculator
+    /// works too: "120 + 45,50 × 2" → 21100 (see `Calculator.evaluate`).
     static func parse(_ text: String) -> Int? {
-        var cleaned = text
-            .replacingOccurrences(of: " ", with: "")
-            .replacingOccurrences(of: "\u{00A0}", with: "")
-            .replacingOccurrences(of: "kr", with: "")
-            .replacingOccurrences(of: ",", with: ".")
-            .replacingOccurrences(of: "−", with: "-")
-        cleaned = cleaned.trimmingCharacters(in: .whitespaces)
-        guard !cleaned.isEmpty, let decimal = Decimal(string: cleaned, locale: Locale(identifier: "en_US_POSIX")) else {
-            return nil
-        }
+        guard let decimal = Calculator.evaluate(text) else { return nil }
         var scaled = decimal * 100
         var rounded = Decimal()
         NSDecimalRound(&rounded, &scaled, 0, .plain)

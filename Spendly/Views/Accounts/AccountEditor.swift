@@ -56,8 +56,8 @@ struct AccountEditor: View {
                 }
 
                 Section {
-                    TextField("Balance", text: $openingBalanceText)
-                        .keyboardType(.numbersAndPunctuation)
+                    CalculatorField(placeholder: "Balance", text: $openingBalanceText,
+                                    currencySymbol: Money.symbol(for: currencyCode))
                     DatePicker("On date", selection: $openingDate, displayedComponents: .date)
                     TextField("Currency", text: $currencyCode)
                         .textInputAutocapitalization(.characters)
@@ -72,8 +72,8 @@ struct AccountEditor: View {
 
                 if type == .creditCard {
                     Section("Credit card") {
-                        TextField("Credit limit", text: $creditLimitText)
-                            .keyboardType(.decimalPad)
+                        CalculatorField(placeholder: "Credit limit", text: $creditLimitText,
+                                        currencySymbol: Money.symbol(for: currencyCode))
                     }
                 }
 

@@ -1,7 +1,8 @@
 import Foundation
 import SwiftData
 
-/// Version 6 (current): adds `RecurringBill.monthPricesRaw` (a planned price for single months).
+/// Version 7 (current): adds `RecurringBill.toAccountID` (recurring transfers).
+/// Version 6 (frozen in `SchemaV6.swift`): adds `RecurringBill.monthPricesRaw` (a planned price for single months).
 /// Version 5 (frozen in `SchemaV5.swift`): adds `RecurringBill`, and `MoneyTransaction.billID` / `billDueDate`
 /// (which bill and which month a payment was for).
 /// Version 4 (frozen in `SchemaV4.swift`): adds `CategorySplit`, so one transaction can be divided across categories.
@@ -12,10 +13,10 @@ import SwiftData
 /// (`MoneyTransaction.givePercent` and `MoneyCategory.isGiving`; see `Giving`).
 ///
 /// When you change the models again: copy the live model classes, frozen, into a new
-/// `SchemaV6.swift` (nested, like `SchemaV5.swift`), add `SchemaV7` pointing to the live classes
-/// here, and add a stage from V6 to V7 to `SpendlyMigrationPlan`.
-enum SchemaV6: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(6, 0, 0) }
+/// `SchemaV7.swift` (nested, like `SchemaV6.swift`), add `SchemaV8` pointing to the live classes
+/// here, and add a stage from V7 to V8 to `SpendlyMigrationPlan`.
+enum SchemaV7: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(7, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [Account.self, MoneyCategory.self, MoneyTransaction.self, CategorySplit.self, Budget.self,
@@ -25,9 +26,9 @@ enum SchemaV6: VersionedSchema {
 
 enum SpendlyMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self]
     }
-    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6] }
+    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7] }
 
     /// Only adds a field with a default value (budgets start as not archived).
     static let v1ToV2 = MigrationStage.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)
@@ -39,11 +40,13 @@ enum SpendlyMigrationPlan: SchemaMigrationPlan {
     static let v4ToV5 = MigrationStage.lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self)
     /// Only adds a field with a default value (no month has a planned price yet).
     static let v5ToV6 = MigrationStage.lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self)
+    /// Only adds an optional field (existing bills are not transfers).
+    static let v6ToV7 = MigrationStage.lightweight(fromVersion: SchemaV6.self, toVersion: SchemaV7.self)
 }
 
 enum Persistence {
     static func makeContainer(inMemory: Bool = false) -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV6.self)
+        let schema = Schema(versionedSchema: SchemaV7.self)
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
         do {
             return try ModelContainer(for: schema,

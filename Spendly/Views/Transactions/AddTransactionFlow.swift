@@ -15,6 +15,8 @@ import SwiftData
 /// The same steps set up a recurring bill (`Purpose.newBill` / `.editBill`): the date is the
 /// starting date, the price can be fixed or vary, and the summary asks for a name. Paying a bill
 /// (`.payBill`) opens the flow filled in from the bill, on the summary (or on the price when it varies).
+/// A bill can also be a transfer (e.g. monthly saving): it skips the categories and asks for the
+/// account the money leaves (FROM) and the one it goes to (TO), as two steps.
 struct AddTransactionFlow: View {
     enum Purpose {
         case transaction
@@ -25,7 +27,7 @@ struct AddTransactionFlow: View {
     }
 
     enum Step: Int, Comparable {
-        case kind, category, amount, date, account, summary
+        case kind, category, amount, date, account, toAccount, summary
 
         static func < (a: Step, b: Step) -> Bool { a.rawValue < b.rawValue }
     }
@@ -57,6 +59,9 @@ struct AddTransactionFlow: View {
     @State private var partTexts: [UUID: String] = [:]
     @State private var date = Date.now
     @State private var account: Account?
+    /// Transfer bills: money moves from `account` to `toAccount`, and no categories are used.
+    @State private var isTransfer = false
+    @State private var toAccount: Account?
     /// True when the account came from the caller or was picked here, so it is not replaced
     /// by the remembered account when switching between expense and income.
     @State private var accountIsFixed: Bool
@@ -65,7 +70,8 @@ struct AddTransactionFlow: View {
     @State private var editingGivePercent = false
     @State private var givePercentText = ""
     @State private var addingCategory: NewCategoryRequest?
-    @FocusState private var amountFocused: Bool
+    /// The calculator is open on the amount.
+    @State private var amountFocused = false
     /// Optional description, typed on the summary page (stored as the transaction's note).
     @State private var note = ""
     @FocusState private var noteFocused: Bool
@@ -112,6 +118,7 @@ struct AddTransactionFlow: View {
             }
         }()
         _kind = State(initialValue: bill?.categoryKind ?? .expense)
+        _isTransfer = State(initialValue: bill?.isTransfer ?? false)
         _hasChosenKind = State(initialValue: bill != nil)
         _chosen = State(initialValue: [])
         _account = State(initialValue: nil)
@@ -132,7 +139,7 @@ struct AddTransactionFlow: View {
     // MARK: Derived values
 
     /// SAVE button colour: pink for expenses, beige for income (as in Figma).
-    private var saveTint: Color { kind == .income ? Theme.beige : Theme.liabilityTile }
+    private var saveTint: Color { kind == .income || isTransfer ? Theme.beige : Theme.liabilityTile }
 
     private var giveAmount: Int { Giving.share(of: amountMinor ?? 0, percent: givePercent) }
     private var keepAmount: Int { (amountMinor ?? 0) - giveAmount }
@@ -165,11 +172,37 @@ struct AddTransactionFlow: View {
         categories.filter { $0.kind == kind && $0.parent == nil && !$0.isArchived }
     }
 
-    /// Progress bar: category ¼, amount ½, date ¾, account full. Hidden on the first and last screen.
+    /// The steps this flow goes through: categories for expenses and income,
+    /// FROM and TO accounts instead for transfers.
+    private func isUsed(_ step: Step) -> Bool {
+        switch step {
+        case .category: return !isTransfer
+        case .toAccount: return isTransfer
+        default: return true
+        }
+    }
+
+    private func step(after current: Step) -> Step? {
+        var next = Step(rawValue: current.rawValue + 1)
+        while let candidate = next, !isUsed(candidate) { next = Step(rawValue: candidate.rawValue + 1) }
+        return next
+    }
+
+    private func step(before current: Step) -> Step? {
+        var previous = Step(rawValue: current.rawValue - 1)
+        while let candidate = previous, !isUsed(candidate) { previous = Step(rawValue: candidate.rawValue - 1) }
+        return previous
+    }
+
+    /// Progress bar: filled a quarter more by each of the four middle steps.
+    /// Hidden on the first and last screen.
     private var progress: Double? {
         switch step {
         case .kind, .summary: return nil
-        default: return Double(step.rawValue) / 4
+        default:
+            let middle = [Step.category, .amount, .date, .account, .toAccount].filter(isUsed)
+            guard let index = middle.firstIndex(of: step) else { return nil }
+            return Double(index + 1) / Double(middle.count)
         }
     }
 
@@ -181,6 +214,7 @@ struct AddTransactionFlow: View {
         case .amount: return amountMinor != nil || leavesPriceOpen
         case .date: return true
         case .account: return account != nil
+        case .toAccount: return toAccount != nil && toAccount?.id != account?.id
         case .summary: return false
         }
     }
@@ -240,8 +274,10 @@ struct AddTransactionFlow: View {
             date = min(due, Calendar.current.startOfDay(for: .now)) == due ? due : .now
         }
         kind = bill.categoryKind
-        chosen = bill.categories(in: categories)
+        isTransfer = bill.isTransfer
+        chosen = isTransfer ? [] : bill.categories(in: categories)
         account = activeAccounts.first { $0.id == bill.accountID }
+        toAccount = bill.isTransfer ? activeAccounts.first { $0.id == bill.toAccountID } : nil
         givePercent = bill.givePercent
         // Bills made before the name field was removed keep their name as the description.
         note = bill.note.isEmpty ? bill.name : bill.note
@@ -268,6 +304,7 @@ struct AddTransactionFlow: View {
         case .amount: amountStep
         case .date: dateStep
         case .account: accountStep
+        case .toAccount: toAccountStep
         case .summary: summaryStep
         }
     }
@@ -276,14 +313,22 @@ struct AddTransactionFlow: View {
 
     private var kindStep: some View {
         StepScreen(title: nil, progress: progress, bottomAction: next, onBack: back) {
-            VStack(spacing: Spacing.xl * 2) {
+            VStack(spacing: isBillSetup ? Spacing.xl : Spacing.xl * 2) {
                 BigButton(title: "Expense", tint: Theme.liabilityTile, height: Size.choiceButtonHeight,
-                          isSelected: hasChosenKind && kind == .expense) {
+                          isSelected: hasChosenKind && !isTransfer && kind == .expense) {
                     choose(.expense)
                 }
                 BigButton(title: "Income", tint: Theme.assetTile, height: Size.choiceButtonHeight,
-                          isSelected: hasChosenKind && kind == .income) {
+                          isSelected: hasChosenKind && !isTransfer && kind == .income) {
                     choose(.income)
+                }
+                // Recurring transfers, e.g. a monthly saving (only bills; a one-off transfer is
+                // added from the accounts page).
+                if isBillSetup {
+                    BigButton(title: "Transfer", tint: Theme.beige, height: Size.choiceButtonHeight,
+                              isSelected: hasChosenKind && isTransfer) {
+                        chooseTransfer()
+                    }
                 }
             }
             .padding(.horizontal, Spacing.xl)
@@ -329,7 +374,7 @@ struct AddTransactionFlow: View {
 
     private var amountStep: some View {
         // When dividing, the TOTAL row takes the title's place, leaving room for the category boxes.
-        StepScreen(title: isDividing && !leavesPriceOpen ? nil : (kind == .income ? "Amount" : "Price"),
+        StepScreen(title: isDividing && !leavesPriceOpen ? nil : (kind == .income || isTransfer ? "Amount" : "Price"),
                    progress: progress, bottomAction: next, onBack: back) {
             VStack(spacing: Spacing.s) {
                 if isBillSetup {
@@ -345,7 +390,7 @@ struct AddTransactionFlow: View {
                 }
             }
         } accessory: {
-            if kind == .income {
+            if kind == .income && !isTransfer {
                 givePercentButton
             }
         }
@@ -355,7 +400,7 @@ struct AddTransactionFlow: View {
     /// Bills: FIXED PRICE or VARIES, side by side.
     private var priceTypePicker: some View {
         HStack(spacing: Spacing.xxs) {
-            priceTypeButton("Fixed price", isOn: !priceVaries) { priceVaries = false }
+            priceTypeButton(isTransfer || kind == .income ? "Fixed amount" : "Fixed price", isOn: !priceVaries) { priceVaries = false }
             priceTypeButton("Varies", isOn: priceVaries) {
                 priceVaries = true
                 amountFocused = false
@@ -390,7 +435,8 @@ struct AddTransactionFlow: View {
             Image(systemName: "pencil.and.list.clipboard")
                 .font(AppFont.icon(34, weight: .regular))
                 .foregroundStyle(Theme.slate)
-            Text("You type in the price each month when you pay it.")
+            Text(isTransfer ? "You type in the amount each month, or plan it ahead in the bills calendar."
+                            : "You type in the price each month, or plan it ahead in the bills calendar.")
                 .font(AppFont.body)
                 .foregroundStyle(Theme.ink.opacity(0.7))
                 .multilineTextAlignment(.center)
@@ -406,7 +452,7 @@ struct AddTransactionFlow: View {
                 AmountField(text: $amountText,
                             currencySymbol: Money.symbol(for: currency),
                             focused: $amountFocused)
-                if kind == .income {
+                if kind == .income && !isTransfer {
                     givingSplit
                 }
                 Spacer()
@@ -464,28 +510,52 @@ struct AddTransactionFlow: View {
     }
 
     private var accountStep: some View {
-        StepScreen(title: "Choose account", progress: progress, bottomAction: next, onBack: back) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.l) {
-                    ForEach(AccountGroup.allCases) { group in
-                        let items = activeAccounts.filter { $0.type.group == group }
-                        if !items.isEmpty {
-                            TileSection(title: group.title, items: items) { item in
-                                Button {
-                                    account = item
-                                    accountIsFixed = true
-                                    go(to: .summary)
-                                } label: {
-                                    AccountTile(account: item, isSelected: item.id == account?.id)
-                                }
-                                .buttonStyle(PressableStyle())
+        StepScreen(title: isTransfer ? "From account" : "Choose account", progress: progress,
+                   bottomAction: next, onBack: back) {
+            accountGrid(selected: account?.id) { item in
+                account = item
+                accountIsFixed = true
+                if isTransfer {
+                    if toAccount?.id == item.id { toAccount = nil }
+                    go(to: .toAccount)
+                } else {
+                    go(to: .summary)
+                }
+            }
+        }
+    }
+
+    /// Transfers: where the money goes. The FROM account can't be picked again.
+    private var toAccountStep: some View {
+        StepScreen(title: "To account", progress: progress, bottomAction: next, onBack: back) {
+            accountGrid(selected: toAccount?.id, excluding: account?.id) { item in
+                toAccount = item
+                go(to: .summary)
+            }
+        }
+    }
+
+    /// The active accounts in their groups (debit, savings, credit) as tiles.
+    private func accountGrid(selected: UUID?, excluding excluded: UUID? = nil,
+                             onPick: @escaping (Account) -> Void) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.l) {
+                ForEach(AccountGroup.allCases) { group in
+                    let items = activeAccounts.filter { $0.type.group == group && $0.id != excluded }
+                    if !items.isEmpty {
+                        TileSection(title: group.title, items: items) { item in
+                            Button {
+                                onPick(item)
+                            } label: {
+                                AccountTile(account: item, isSelected: item.id == selected)
                             }
+                            .buttonStyle(PressableStyle())
                         }
                     }
                 }
-                .padding(Spacing.screen)
-                .padding(.top, Spacing.l)
             }
+            .padding(Spacing.screen)
+            .padding(.top, Spacing.l)
         }
     }
 
@@ -494,7 +564,8 @@ struct AddTransactionFlow: View {
         StepScreen(title: nil, progress: progress,
                    bottomAction: StepAction(title: isBillSetup ? "Save bill" : "Save", tint: saveTint,
                                             font: AppFont.primaryButton,
-                                            isEnabled: (amountMinor != nil || leavesPriceOpen) && account != nil,
+                                            isEnabled: (amountMinor != nil || leavesPriceOpen) && account != nil
+                                                && (!isTransfer || (toAccount != nil && toAccount?.id != account?.id)),
                                             action: save),
                    onBack: back) {
             ScrollViewReader { proxy in
@@ -509,7 +580,9 @@ struct AddTransactionFlow: View {
                                 .foregroundStyle(Theme.ink.opacity(0.6))
                         }
                     }
-                    if isDividing {
+                    if isTransfer {
+                        summaryAmount
+                    } else if isDividing {
                         summaryParts
                         summaryAmount
                         if kind == .income { summaryGiving }
@@ -544,7 +617,11 @@ struct AddTransactionFlow: View {
                         summaryAmount
                     }
                     summaryDate
-                    summaryAccount
+                    if isTransfer {
+                        summaryTransferAccounts
+                    } else {
+                        summaryAccount
+                    }
                     noteField
                 }
                 .foregroundStyle(Theme.ink)
@@ -633,7 +710,8 @@ struct AddTransactionFlow: View {
 
     /// "Add a description" box, e.g. "Birthday present for Anna". Grows to a few lines.
     private var noteField: some View {
-        TextField(isBillSetup ? "Add a description, e.g. \(kind == .income ? "Salary" : "Netflix")" : "Add a description",
+        TextField(isBillSetup ? "Add a description, e.g. \(isTransfer ? "Savings" : kind == .income ? "Salary" : "Netflix")"
+                              : "Add a description",
                   text: $note, axis: .vertical)
             .font(AppFont.body)
             .lineLimit(1...4)
@@ -702,6 +780,40 @@ struct AddTransactionFlow: View {
         }
     }
 
+    /// Transfers: FROM → TO, each tile tappable to change it.
+    private var summaryTransferAccounts: some View {
+        HStack(alignment: .bottom, spacing: Spacing.s) {
+            transferTile(label: "From", account: account, step: .account)
+            Image(systemName: "arrow.right")
+                .font(AppFont.icon(22, weight: .regular))
+                .foregroundStyle(Theme.slate)
+                .padding(.bottom, 40)
+                .accessibilityHidden(true)
+            transferTile(label: "To", account: toAccount, step: .toAccount)
+        }
+    }
+
+    @ViewBuilder
+    private func transferTile(label: String, account: Account?, step target: Step) -> some View {
+        VStack(spacing: Spacing.xs) {
+            SectionHeader(text: label)
+            Button { go(to: target) } label: {
+                if let account {
+                    AccountTile(account: account)
+                        .frame(width: 120)
+                } else {
+                    Text("Choose")
+                        .font(AppFont.body)
+                        .frame(width: 120, height: Size.tileHeight)
+                        .background(Theme.beige, in: RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
+                }
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityLabel("\(label) \(account?.name ?? "account")")
+            .accessibilityHint("Change account")
+        }
+    }
+
     // MARK: Navigation
 
     private var swipe: some Gesture {
@@ -726,7 +838,7 @@ struct AddTransactionFlow: View {
     }
 
     private func forward() {
-        guard canGoForward, let next = Step(rawValue: step.rawValue + 1) else { return }
+        guard canGoForward, let next = step(after: step) else { return }
         go(to: next)
     }
 
@@ -735,7 +847,7 @@ struct AddTransactionFlow: View {
             withAnimation { openedParent = nil }
             return
         }
-        guard step != firstStep, let previous = Step(rawValue: step.rawValue - 1) else {
+        guard step != firstStep, let previous = step(before: step) else {
             dismiss()
             return
         }
@@ -748,10 +860,24 @@ struct AddTransactionFlow: View {
             partTexts = [:]
             openedParent = nil
         }
+        isTransfer = false
+        toAccount = nil
         kind = newKind
         hasChosenKind = true
         if !accountIsFixed { account = startAccount(for: newKind) }
         go(to: .category)
+    }
+
+    /// A transfer has no categories; its money leaves the everyday account by default.
+    private func chooseTransfer() {
+        chosen = []
+        partTexts = [:]
+        openedParent = nil
+        kind = .expense
+        isTransfer = true
+        hasChosenKind = true
+        if !accountIsFixed { account = startAccount(for: .expense) }
+        go(to: .amount)
     }
 
     /// The account used for the last expense / income, else the everyday account.
@@ -801,19 +927,23 @@ struct AddTransactionFlow: View {
         guard let account else { return }
         let total = leavesPriceOpen ? nil : amountMinor
         if total == nil && !leavesPriceOpen { return }
+        if isTransfer && (toAccount == nil || toAccount?.id == account.id) { return }
         bill.name = ""   // the description is the title now
-        bill.kind = kind == .income ? .income : .expense
+        bill.kind = isTransfer ? .transfer : (kind == .income ? .income : .expense)
         bill.amountMinor = total
         bill.startDate = Calendar.current.startOfDay(for: date)
         bill.accountID = account.id
-        if isDividing && !leavesPriceOpen {
+        bill.toAccountID = isTransfer ? toAccount?.id : nil
+        if isTransfer {
+            bill.parts = []
+        } else if isDividing && !leavesPriceOpen {
             bill.parts = split.parts.compactMap { part in
                 part.category.map { RecurringBill.Part(categoryID: $0.id, amountMinor: part.amountMinor) }
             }
         } else {
             bill.parts = chosen.map { RecurringBill.Part(categoryID: $0.id, amountMinor: total ?? 0) }
         }
-        bill.givePercent = kind == .income ? givePercent : 0
+        bill.givePercent = kind == .income && !isTransfer ? givePercent : 0
         bill.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         try? context.save()
         dismiss()
@@ -821,15 +951,19 @@ struct AddTransactionFlow: View {
 
     private func saveTransaction(paying bill: RecurringBill?, due: Date?) {
         guard let amountMinor, let account else { return }
-        let t = MoneyTransaction(date: date, amountMinor: amountMinor, kind: kind == .income ? .income : .expense)
+        if isTransfer && (toAccount == nil || toAccount?.id == account.id) { return }
+        let t = MoneyTransaction(date: date, amountMinor: amountMinor,
+                                 kind: isTransfer ? .transfer : (kind == .income ? .income : .expense))
         context.insert(t)
         t.account = account
-        if isDividing {
+        if isTransfer {
+            t.toAccount = toAccount
+        } else if isDividing {
             t.setCategoryParts(split.parts, in: context)
         } else {
             t.category = chosen.first
         }
-        t.givePercent = kind == .income ? givePercent : 0
+        t.givePercent = kind == .income && !isTransfer ? givePercent : 0
         t.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         if let bill, let due {
             t.billID = bill.id

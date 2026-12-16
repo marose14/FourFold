@@ -4,7 +4,7 @@ import SwiftData
 // MARK: - Recurring bill
 
 /// Something paid (or received) every month, e.g. rent, Netflix or salary: a ready-made
-/// expense or income that is due each month on the day of `startDate`.
+/// expense, income or transfer (e.g. monthly saving) that is due each month on the day of `startDate`.
 ///
 /// Paying it creates an ordinary `MoneyTransaction` with `billID` / `billDueDate` set, so a month
 /// counts as paid as long as that transaction exists. A month can also be marked as paid without a
@@ -17,14 +17,17 @@ final class RecurringBill {
     var id: UUID = UUID()
     /// No longer set: the description (`note`) is the bill's title. Kept for bills made before that.
     var name: String = ""
-    /// `TransactionKind.expense` or `.income`.
+    /// `TransactionKind.expense`, `.income` or `.transfer`.
     var kindRaw: String = TransactionKind.expense.rawValue
     /// The price each month, in minor units. nil when the price varies (typed in when paying).
     var amountMinor: Int? = nil
     /// The first due date. It is then due every month on the same day
     /// (on the last day of shorter months, for the 29th–31st).
     var startDate: Date = Date()
+    /// The account money leaves (expense, transfer) or arrives in (income).
     var accountID: UUID? = nil
+    /// Transfers only: the account the money goes to.
+    var toAccountID: UUID? = nil
     /// The categories, in order, with each one's part of the price when the bill is divided:
     /// "<category id>=<amount in minor units>;…". Amounts are 0 when the price varies.
     var categoryPartsRaw: String = ""
@@ -54,6 +57,8 @@ final class RecurringBill {
     }
 
     var categoryKind: CategoryKind { kind == .income ? .income : .expense }
+
+    var isTransfer: Bool { kind == .transfer }
 
     var hasFixedPrice: Bool { amountMinor != nil }
 
@@ -96,12 +101,21 @@ final class RecurringBill {
         }
     }
 
-    /// The title in the bills list: the description ("Netflix"), else the categories.
+    /// The title in the bills list: the description ("Netflix"), else the categories
+    /// (for a transfer: "Transfer").
     /// (`name` is only set on bills made before the description became the title.)
     func displayName(in all: [MoneyCategory]) -> String {
         let description = note.split(separator: "\n").first.map(String.init) ?? ""
         if !description.isEmpty { return description }
-        return name.isEmpty ? categoryTitle(in: all) : name
+        if !name.isEmpty { return name }
+        return isTransfer ? TransactionKind.transfer.title : categoryTitle(in: all)
+    }
+
+    /// Transfers: "Everyday → Savings".
+    func transferRoute(in accounts: [Account]) -> String {
+        let from = accounts.first { $0.id == accountID }?.name ?? "?"
+        let to = accounts.first { $0.id == toAccountID }?.name ?? "?"
+        return "\(from) → \(to)"
     }
 
     // MARK: Price per month

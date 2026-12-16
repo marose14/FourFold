@@ -93,25 +93,15 @@ struct BillsView: View {
         .fullScreenCover(item: $flow) { request in
             AddTransactionFlow(purpose: request.purpose)
         }
-        .alert(pricing.map { "Price for \($0.due.formatted(.dateTime.month(.wide).year()))" } ?? "Price",
-               isPresented: Binding(get: { pricing != nil }, set: { if !$0 { pricing = nil } })) {
-            TextField("Amount", text: $priceText)
-                .keyboardType(.decimalPad)
-            Button("Cancel", role: .cancel) { pricing = nil }
-            if let pricing, pricing.bill.plannedPrice(for: pricing.due) != nil {
-                Button(pricing.bill.hasFixedPrice ? "Use the usual price" : "Clear price", role: .destructive) {
-                    pricing.bill.setPlannedPrice(nil, for: pricing.due)
-                    try? context.save()
-                    self.pricing = nil
-                }
-            }
-            Button("Save") { savePrice() }
-        } message: {
-            if let pricing {
-                Text(pricing.bill.hasFixedPrice
-                     ? "A different price for this month only. The usual price is \(Money.format(pricing.bill.amountMinor ?? 0))."
-                     : "What you expect to pay this month. You can still change it when you pay.")
-            }
+        .sheet(item: $pricing) { edit in
+            MonthPriceSheet(edit: edit, text: $priceText,
+                            currency: accounts.first { $0.id == edit.bill.accountID }?.currencyCode ?? "NOK",
+                            onSave: savePrice,
+                            onClear: {
+                                edit.bill.setPlannedPrice(nil, for: edit.due)
+                                try? context.save()
+                                pricing = nil
+                            })
         }
         .confirmationDialog("Delete \(deleting.map { $0.displayName(in: categories) } ?? "bill")?",
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -135,7 +125,7 @@ struct BillsView: View {
                 .foregroundStyle(Theme.slate)
             Text("No recurring bills yet")
                 .font(AppFont.title)
-            Text("Add rent, subscriptions, salary and other things that come every month. Spendly reminds you when one is due.")
+            Text("Add rent, subscriptions, salary, savings transfers and other things that come every month. Spendly reminds you when one is due.")
                 .font(AppFont.body)
                 .foregroundStyle(Theme.ink.opacity(0.65))
                 .multilineTextAlignment(.center)
@@ -180,15 +170,17 @@ struct BillsView: View {
         let first = bill.categories(in: categories).first
         let account = accounts.first { $0.id == bill.accountID }
         let paid = status == .paid
+        // A transfer shows its route ("Everyday → Savings") instead of a category and account.
         let subtitle = [showsDate ? "Due \(due.formatted(.dateTime.day().month(.wide)))" : nil,
-                        bill.categoryTitle(in: categories),
-                        account?.name]
+                        bill.isTransfer ? nil : bill.categoryTitle(in: categories),
+                        bill.isTransfer ? bill.transferRoute(in: accounts) : account?.name]
             .compactMap { $0 }
             .joined(separator: " · ")
 
         return HStack(spacing: Spacing.s) {
-            SymbolBadge(symbol: bill.parts.count > 1 ? "square.split.2x2.fill" : (first?.symbol ?? "repeat"),
-                        colorHex: first?.colorHex ?? Theme.beigeHex, size: 38)
+            SymbolBadge(symbol: bill.isTransfer ? "arrow.left.arrow.right"
+                                : bill.parts.count > 1 ? "square.split.2x2.fill" : (first?.symbol ?? "repeat"),
+                        colorHex: bill.isTransfer ? "8A9EA8" : (first?.colorHex ?? Theme.beigeHex), size: 38)
             VStack(alignment: .leading, spacing: 2) {
                 Text(bill.displayName(in: categories))
                     .font(AppFont.body)
@@ -209,7 +201,7 @@ struct BillsView: View {
                     Button {
                         flow = BillFlowRequest(purpose: .payBill(bill, due: due))
                     } label: {
-                        Text((bill.kind == .income ? "Add" : "Pay").uppercased())
+                        Text(payTitle(bill).uppercased())
                             .font(AppFont.caption)
                             .tracking(Tracking.caps)
                             .foregroundStyle(Theme.ink)
@@ -217,7 +209,8 @@ struct BillsView: View {
                             .background(status == .due ? Theme.pink : Theme.beige, in: Capsule())
                     }
                     .buttonStyle(PressableStyle())
-                    .accessibilityLabel(bill.kind == .income ? "Add this income" : "Pay this bill")
+                    .accessibilityLabel(bill.kind == .income ? "Add this income"
+                                        : bill.isTransfer ? "Add this transfer" : "Pay this bill")
                 }
             }
         }
@@ -301,9 +294,23 @@ struct BillsView: View {
         }
     }
 
+    /// "- kr 79" for expenses, "+ kr 30 000" for income, "kr 3 000" for transfers (money only moves).
     private func signed(_ amount: Int, _ bill: RecurringBill, _ currency: String) -> String {
         let text = Money.format(amount, currency: currency)
-        return bill.kind == .income ? "+ \(text)" : "- \(text)"
+        switch bill.kind {
+        case .income: return "+ \(text)"
+        case .transfer: return text
+        case .expense: return "- \(text)"
+        }
+    }
+
+    /// PAY for expenses, ADD for income, MOVE for transfers.
+    private func payTitle(_ bill: RecurringBill) -> String {
+        switch bill.kind {
+        case .income: return "Add"
+        case .transfer: return "Move"
+        case .expense: return "Pay"
+        }
     }
 
     private func startPricing(_ bill: RecurringBill, due: Date) {
@@ -554,4 +561,55 @@ struct BillsDueBanner: View {
         BillsView()
     }
     .modelContainer(Persistence.preview)
+}
+
+/// Setting one month's price of a bill, typed on the calculator.
+struct MonthPriceSheet: View {
+    let edit: BillsView.PriceEdit
+    @Binding var text: String
+    let currency: String
+    let onSave: () -> Void
+    let onClear: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var focused = true
+
+    private var bill: RecurringBill { edit.bill }
+
+    var body: some View {
+        VStack(spacing: Spacing.m) {
+            HStack {
+                Button("Cancel") { dismiss() }
+                    .foregroundStyle(Theme.slate)
+                Spacer()
+                Button("Save", action: onSave)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.slate)
+            }
+            VStack(spacing: Spacing.xxs) {
+                Text("Price for \(edit.due.formatted(.dateTime.month(.wide).year()))")
+                    .font(AppFont.title)
+                Text(bill.hasFixedPrice
+                     ? "A different price for this month only. The usual price is \(Money.format(bill.amountMinor ?? 0, currency: currency))."
+                     : "What you expect to pay this month. You can still change it when you pay.")
+                    .font(AppFont.body)
+                    .foregroundStyle(Theme.ink.opacity(0.65))
+                    .multilineTextAlignment(.center)
+            }
+            AmountField(text: $text, currencySymbol: Money.symbol(for: currency), focused: $focused)
+                .padding(.top, Spacing.xs)
+            if bill.plannedPrice(for: edit.due) != nil {
+                Button(bill.hasFixedPrice ? "Use the usual price" : "Clear price", role: .destructive, action: onClear)
+                    .font(AppFont.body)
+                    .foregroundStyle(Theme.warningText)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(Spacing.screen)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background.ignoresSafeArea())
+        .presentationDetents([.height(330)])
+        .presentationDragIndicator(.visible)
+    }
 }

@@ -92,6 +92,8 @@ struct BillDTO: Codable {
     var markedPaid: String
     /// Planned prices for single months, "2026-12=85000;…".
     var monthPrices: String? = nil
+    /// Transfers only: the receiving account.
+    var toAccountID: UUID? = nil
 }
 
 /// One category's share of a split transaction.
@@ -183,7 +185,8 @@ enum BackupService {
             BillDTO(id: $0.id, name: $0.name, kind: $0.kindRaw, amountMinor: $0.amountMinor,
                     startDate: $0.startDate, accountID: $0.accountID, categoryParts: $0.categoryPartsRaw,
                     givePercent: $0.givePercent, note: $0.note, createdAt: $0.createdAt,
-                    markedPaid: $0.markedPaidRaw, monthPrices: $0.monthPricesRaw)
+                    markedPaid: $0.markedPaidRaw, monthPrices: $0.monthPricesRaw,
+                    toAccountID: $0.toAccountID)
         }
         return file
     }
@@ -403,6 +406,7 @@ enum BackupService {
             b.createdAt = dto.createdAt
             b.markedPaidRaw = dto.markedPaid
             b.monthPricesRaw = dto.monthPrices ?? ""
+            b.toAccountID = dto.toAccountID
             summary.bills += 1
         }
 

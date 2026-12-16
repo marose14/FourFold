@@ -25,7 +25,7 @@ struct TransactionEditor: View {
     @State private var note: String
     @State private var givePercentText: String
     @State private var confirmDelete = false
-    @FocusState private var amountFocused: Bool
+    @State private var amountFocused = false
 
     init(existing: MoneyTransaction? = nil,
          presetKind: TransactionKind = .expense,
@@ -111,10 +111,9 @@ struct TransactionEditor: View {
                         Text(Money.symbol(for: account?.currencyCode ?? "NOK"))
                             .font(.system(size: 34, weight: .regular))
                             .foregroundStyle(.secondary)
-                        TextField("0", text: $amountText)
-                            .font(.system(size: 44, weight: .semibold))
-                            .keyboardType(.decimalPad)
-                            .focused($amountFocused)
+                        CalculatorField(text: $amountText, font: AppFont.uiFont(size: 44, weight: .semibold),
+                                        currencySymbol: Money.symbol(for: account?.currencyCode ?? "NOK"),
+                                        isFocused: $amountFocused, shrinksToFit: true)
                     }
                     .padding(.vertical, 6)
                 }
@@ -228,10 +227,8 @@ struct TransactionEditor: View {
                     categoryPicker("Category", selection: $part.category, fullNames: true)
                         .labelsHidden()
                     Spacer(minLength: 8)
-                    TextField("0", text: $part.amountText)
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .monospacedDigit()
+                    CalculatorField(text: $part.amountText, alignment: .right,
+                                    currencySymbol: Money.symbol(for: account?.currencyCode ?? "NOK"), shrinksToFit: true)
                         .frame(maxWidth: 130)
                 }
             }
