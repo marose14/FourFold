@@ -38,7 +38,7 @@ enum Stats {
     /// Income and expenses in the interval.
     /// - Parameter includeGiving: false leaves giving out on both sides: each income counts without
     ///   the share set aside for giving, and spending in giving categories doesn't count as an expense.
-    static func totals(_ transactions: [MoneyTransaction], in interval: DateInterval,
+    static func totals(_ transactions: some Collection<MoneyTransaction>, in interval: DateInterval,
                        includeGiving: Bool = true) -> (income: Int, expenses: Int) {
         var income = 0
         var expenses = 0
@@ -54,14 +54,32 @@ enum Stats {
         return (income, expenses)
     }
 
+    /// The transactions inside `interval`, found by binary search.
+    /// - Parameter sorted: must be sorted by date, oldest first (as the home screen's query is).
+    static func within(_ sorted: [MoneyTransaction], _ interval: DateInterval) -> ArraySlice<MoneyTransaction> {
+        func firstIndex(notBefore date: Date) -> Int {
+            var low = 0, high = sorted.count
+            while low < high {
+                let mid = (low + high) / 2
+                if sorted[mid].date < date { low = mid + 1 } else { high = mid }
+            }
+            return low
+        }
+        let start = firstIndex(notBefore: interval.start)
+        let end = max(firstIndex(notBefore: interval.end), start)
+        return sorted[start..<end]
+    }
+
     /// Income and expenses for each of the last `count` months, oldest first.
-    static func lastMonths(_ count: Int, _ transactions: [MoneyTransaction], now: Date = .now,
+    /// - Parameter sorted: must be sorted by date, oldest first; only each month's own transactions are read.
+    static func lastMonths(_ count: Int, sorted transactions: [MoneyTransaction], now: Date = .now,
                            includeGiving: Bool = true) -> [MonthPoint] {
         let currentStart = month(containing: now).start
         var points: [MonthPoint] = []
         for offset in stride(from: count - 1, through: 0, by: -1) {
             guard let start = calendar.date(byAdding: .month, value: -offset, to: currentStart) else { continue }
-            let t = totals(transactions, in: month(containing: start), includeGiving: includeGiving)
+            let interval = month(containing: start)
+            let t = totals(within(transactions, interval), in: interval, includeGiving: includeGiving)
             points.append(MonthPoint(monthStart: start, income: t.income, expenses: t.expenses))
         }
         return points
@@ -70,7 +88,7 @@ enum Stats {
     /// Expenses in the interval grouped by top-level category, largest first.
     /// A split transaction counts each part in its own category.
     /// - Parameter includeGiving: false leaves out giving categories (see `Giving.isGiving`).
-    static func expensesByCategory(_ transactions: [MoneyTransaction], in interval: DateInterval,
+    static func expensesByCategory(_ transactions: some Collection<MoneyTransaction>, in interval: DateInterval,
                                    includeGiving: Bool = true) -> [CategorySlice] {
         var sums: [String: CategorySlice] = [:]
         for t in transactions where t.kind == .expense && isInside(t.date, interval) {
@@ -92,7 +110,7 @@ enum Stats {
     /// Expenses put on the top-level category itself become "Other".
     /// Sub-categories usually share their parent's colour, so the slices get lighter and darker shades of it.
     static func expensesBySubcategory(of parent: CategorySlice,
-                                      _ transactions: [MoneyTransaction],
+                                      _ transactions: some Collection<MoneyTransaction>,
                                       in interval: DateInterval,
                                       includeGiving: Bool = true) -> [CategorySlice] {
         guard let parentID = parent.categoryID else { return [] }

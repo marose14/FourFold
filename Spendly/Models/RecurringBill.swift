@@ -233,9 +233,17 @@ enum Bills {
     /// Unpaid bills due today or earlier, oldest first.
     static func overdue(_ bills: [RecurringBill], transactions: [MoneyTransaction], today: Date = .now) -> [Due] {
         let end = calendar.startOfDay(for: today)
+        guard !bills.isEmpty else { return [] }
+        // Every (bill, due day) that has a payment, found in one pass: checking each due date
+        // against all transactions was slow with many bills and transactions.
+        var paid = Set<String>()
+        for t in transactions {
+            guard let billID = t.billID, let due = t.billDueDate else { continue }
+            paid.insert("\(billID.uuidString)-\(key(due))")
+        }
         return bills.flatMap { bill in
             dueDates(of: bill, from: trackedFrom(bill), through: end)
-                .filter { !isPaid(bill, due: $0, in: transactions) }
+                .filter { !bill.isMarkedPaid($0) && !paid.contains("\(bill.id.uuidString)-\(key($0))") }
                 .map { Due(bill: bill, date: $0) }
         }
         .sorted { ($0.date, $0.bill.name) < ($1.date, $1.bill.name) }

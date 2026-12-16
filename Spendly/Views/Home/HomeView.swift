@@ -13,6 +13,25 @@ struct BillsStartDay: Identifiable {
     let date: Date
 }
 
+/// Which home page is shown (and which one the dots asked for).
+@Observable
+final class HomePager {
+    var page = 2          // start on "This month", like the prototype
+    var requestedPage: Int?
+}
+
+/// The dots under the home pages. Only this view reads the current page.
+private struct HomePageDots: View {
+    let pager: HomePager
+    let count: Int
+
+    var body: some View {
+        PageDots(count: count, selection: Binding(
+            get: { pager.page },
+            set: { pager.requestedPage = $0 }))
+    }
+}
+
 struct HomeView: View {
     @Query(sort: \MoneyTransaction.date) private var transactions: [MoneyTransaction]
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
@@ -21,9 +40,9 @@ struct HomeView: View {
     /// The This month gauge: count giving or leave it out (see `Stats.totals`).
     @AppStorage(Preferences.homeIncludesGivingKey) private var includeGiving = true
 
-    @State private var page = 2          // start on "This month", like the prototype
-    /// A page asked for with the dots; the scroll view scrolls there.
-    @State private var requestedPage: Int?
+    /// The page shown and the page asked for with the dots. Kept outside the view's own state so that
+    /// turning a page redraws only the dots, not every page (which would recalculate their numbers).
+    @State private var pager = HomePager()
     /// False until the pages have been scrolled to "This month" on appear.
     @State private var didScrollToStart = false
     /// First day of the month shown on the "This month" pages; the title lets you pick another.
@@ -38,20 +57,6 @@ struct HomeView: View {
     private let pageCount = 5
 
     var body: some View {
-        let monthInterval = Stats.month(containing: shownMonth)
-        let totals = Stats.totals(transactions, in: monthInterval, includeGiving: includeGiving)
-        let givingSummary: Giving.Summary = {
-            switch shownYear {
-            case .allTime:
-                return Giving.summary(transactions)
-            case .year(let year):
-                let start = Calendar.current.date(from: DateComponents(year: year)) ?? .now
-                return Giving.summary(transactions, in: Stats.year(containing: start))
-            }
-        }()
-        let givingCategory = categories.first { $0.isGiving && $0.parent == nil && !$0.isArchived }
-        let overdueBills = Bills.overdue(bills, transactions: transactions)
-
         // The pages fill the screen; each page's title sits in the top row, level with the ☰ button.
         ZStack(alignment: .topLeading) {
             VStack(spacing: 0) {
@@ -63,12 +68,7 @@ struct HomeView: View {
                         ScrollView(.horizontal) {
                             LazyHStack(spacing: 0) {
                                 ForEach(0..<pageCount, id: \.self) { index in
-                                    pageView(index,
-                                             overdueBills: overdueBills,
-                                             monthInterval: monthInterval,
-                                             totals: totals,
-                                             givingSummary: givingSummary,
-                                             givingCategory: givingCategory)
+                                    pageView(index)
                                         .containerRelativeFrame([.horizontal, .vertical])
                                         .id(index)
                                 }
@@ -79,7 +79,7 @@ struct HomeView: View {
                                 let offset = -proxy.frame(in: .scrollView(axis: .horizontal)).minX
                                 return min(max(Int((offset / width).rounded()), 0), pageCount - 1)
                             } action: { visible in
-                                if didScrollToStart { page = visible }
+                                if didScrollToStart { pager.page = visible }
                             }
                         }
                         .scrollTargetBehavior(.paging)
@@ -88,19 +88,17 @@ struct HomeView: View {
                     .frame(maxHeight: .infinity)
                     .onAppear {
                         // Open on "This month" without an animation.
-                        scroller.scrollTo(page, anchor: .leading)
+                        scroller.scrollTo(pager.page, anchor: .leading)
                         DispatchQueue.main.async { didScrollToStart = true }
                     }
-                    .onChange(of: requestedPage) {
-                        guard let requestedPage else { return }
-                        withAnimation { scroller.scrollTo(requestedPage, anchor: .leading) }
-                        self.requestedPage = nil
+                    .onChange(of: pager.requestedPage) {
+                        guard let requested = pager.requestedPage else { return }
+                        withAnimation { scroller.scrollTo(requested, anchor: .leading) }
+                        pager.requestedPage = nil
                     }
                 }
 
-                PageDots(count: pageCount, selection: Binding(
-                    get: { page },
-                    set: { requestedPage = $0 }))
+                HomePageDots(pager: pager, count: pageCount)
                     .padding(.bottom, Spacing.xs)
             }
 
@@ -124,21 +122,22 @@ struct HomeView: View {
 }
 
 extension HomeView {
+    // Each page works out its own numbers, so only the pages on (or next to) the screen do any work,
+    // and each reads just the transactions in its own period (`transactions` is sorted by date).
     @ViewBuilder
-    fileprivate func pageView(_ index: Int,
-                              overdueBills: [Bills.Due],
-                              monthInterval: DateInterval,
-                              totals: (income: Int, expenses: Int),
-                              givingSummary: Giving.Summary,
-                              givingCategory: MoneyCategory?) -> some View {
+    fileprivate func pageView(_ index: Int) -> some View {
         switch index {
         case 0:
-            DifferencePage(points: Stats.lastMonths(12, transactions, includeGiving: includeGiving),
+            DifferencePage(points: Stats.lastMonths(12, sorted: transactions, includeGiving: includeGiving),
                            includeGiving: $includeGiving)
         case 1:
-            TrendPage(points: Stats.lastMonths(12, transactions, includeGiving: includeGiving),
+            TrendPage(points: Stats.lastMonths(12, sorted: transactions, includeGiving: includeGiving),
                       monthlyBudget: Stats.monthlyBudget(budgets), includeGiving: $includeGiving)
         case 2:
+            let monthInterval = Stats.month(containing: shownMonth)
+            let totals = Stats.totals(Stats.within(transactions, monthInterval), in: monthInterval,
+                                      includeGiving: includeGiving)
+            let overdueBills = Bills.overdue(bills, transactions: transactions)
             MonthPage(month: $shownMonth, income: totals.income, expenses: totals.expenses,
                       includeGiving: $includeGiving,
                       billsDue: overdueBills.count,
@@ -146,16 +145,31 @@ extension HomeView {
                 newTransaction = NewTransactionRequest()
             }
         case 3:
+            let monthInterval = Stats.month(containing: shownMonth)
+            let monthTransactions = Stats.within(transactions, monthInterval)
+            let expenses = monthTransactions.filter { $0.kind == .expense }
             CategoryPage(month: $shownMonth,
-                         slices: Stats.expensesByCategory(transactions, in: monthInterval, includeGiving: includeGiving),
+                         slices: Stats.expensesByCategory(expenses, in: monthInterval, includeGiving: includeGiving),
                          includeGiving: $includeGiving,
-                         expenses: transactions.filter { $0.kind == .expense && Stats.isInside($0.date, monthInterval) }) { parent in
-                Stats.expensesBySubcategory(of: parent, transactions, in: monthInterval, includeGiving: includeGiving)
+                         expenses: expenses) { parent in
+                Stats.expensesBySubcategory(of: parent, expenses, in: monthInterval, includeGiving: includeGiving)
             }
         default:
             GivingPage(choice: $shownYear, summary: givingSummary) {
+                let givingCategory = categories.first { $0.isGiving && $0.parent == nil && !$0.isArchived }
                 newTransaction = NewTransactionRequest(category: givingCategory)
             }
+        }
+    }
+
+    private var givingSummary: Giving.Summary {
+        switch shownYear {
+        case .allTime:
+            return Giving.summary(transactions)
+        case .year(let year):
+            let start = Calendar.current.date(from: DateComponents(year: year)) ?? .now
+            let interval = Stats.year(containing: start)
+            return Giving.summary(Stats.within(transactions, interval), in: interval)
         }
     }
 }

@@ -46,7 +46,7 @@ enum Giving {
     }
 
     /// Totals for the bucket, optionally limited to an interval (e.g. this year).
-    static func summary(_ transactions: [MoneyTransaction], in interval: DateInterval? = nil) -> Summary {
+    static func summary(_ transactions: some Collection<MoneyTransaction>, in interval: DateInterval? = nil) -> Summary {
         var result = Summary()
         for t in transactions where interval.map({ Stats.isInside(t.date, $0) }) ?? true {
             let change = change(by: t)
