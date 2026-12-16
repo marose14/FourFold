@@ -16,6 +16,52 @@ struct CategoryTrendView: View {
     /// The tapped month, shown with its amount.
     @State private var selectedMonth: Date?
     @State private var editing: MoneyTransaction?
+    /// The category's expenses, read once from the data (nil while loading); every tap
+    /// (a bar, 12 months / All) works from this instead of reading all transactions again.
+    @State private var cache: TrendCache?
+
+    /// One expense in the category: its part, and how that part splits over the sub-categories.
+    struct Entry {
+        let transaction: MoneyTransaction
+        let date: Date
+        let amount: Int
+        let byChild: [UUID: Int]
+    }
+
+    struct TrendCache {
+        let entries: [Entry]
+        let years: [Int]
+    }
+
+    /// Changes when transactions are added, changed or removed.
+    private var dataVersion: Int {
+        var hasher = Hasher()
+        hasher.combine(categoryID)
+        hasher.combine(transactions.count)
+        for t in transactions { hasher.combine(t.updatedAt) }
+        return hasher.finalize()
+    }
+
+    private func makeCache(for category: MoneyCategory) -> TrendCache {
+        var entries: [Entry] = []
+        for t in transactions where t.kind == .expense {
+            var total = 0
+            var byChild: [UUID: Int] = [:]
+            for part in t.categoryParts {
+                guard let c = part.category else { continue }
+                if c.id == category.id {
+                    total += part.amountMinor
+                } else if c.parent?.id == category.id {
+                    total += part.amountMinor
+                    byChild[c.id, default: 0] += part.amountMinor
+                }
+            }
+            if total > 0 {
+                entries.append(Entry(transaction: t, date: t.date, amount: total, byChild: byChild))
+            }
+        }
+        return TrendCache(entries: entries, years: Insights.years(transactions))
+    }
 
     enum Range: String, CaseIterable, Identifiable {
         case year = "12 months"
@@ -32,28 +78,37 @@ struct CategoryTrendView: View {
     private var calendar: Calendar { Calendar.current }
     private var category: MoneyCategory? { categories.first { $0.id == categoryID } }
 
-    /// The part of an expense in this category or its sub-categories.
-    private func amount(in t: MoneyTransaction, for category: MoneyCategory) -> Int {
-        guard t.kind == .expense else { return 0 }
-        return t.categoryParts
-            .filter { $0.category?.id == category.id || $0.category?.parent?.id == category.id }
-            .reduce(0) { $0 + $1.amountMinor }
-    }
-
     var body: some View {
-        if let category {
-            content(category)
-        } else {
-            ContentUnavailableView("Category not found", systemImage: "questionmark.folder")
+        Group {
+            if let category, let cache {
+                content(category, cache: cache)
+            } else if category == nil {
+                ContentUnavailableView("Category not found", systemImage: "questionmark.folder")
+            } else {
+                VStack(spacing: Spacing.s) {
+                    ProgressView()
+                        .controlSize(.large)
+                        .tint(Theme.slate)
+                    Text("Reading your data…")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink.opacity(0.6))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Theme.background.ignoresSafeArea())
+            }
+        }
+        .navigationTitle("Trend")
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: dataVersion) {
+            guard let category else { return }
+            // Let the page slide in (and the spinner show) before reading the data.
+            if cache == nil { try? await Task.sleep(for: .milliseconds(250)) }
+            cache = makeCache(for: category)
         }
     }
 
-    private func content(_ category: MoneyCategory) -> some View {
-        // Every expense in the category, with its part.
-        let entries: [(transaction: MoneyTransaction, amount: Int)] = transactions.compactMap { t in
-            let a = amount(in: t, for: category)
-            return a > 0 ? (t, a) : nil
-        }
+    private func content(_ category: MoneyCategory, cache: TrendCache) -> some View {
+        let entries = cache.entries
         let months = monthAmounts(entries)
         let average = months.isEmpty ? 0 : months.reduce(0) { $0 + $1.amount } / months.count
         let color = Color(hex: category.colorHex)
@@ -95,7 +150,7 @@ struct CategoryTrendView: View {
                     }
                 }
 
-                yearsCard(entries)
+                yearsCard(entries, years: cache.years)
 
                 if category.parent == nil {
                     subcategoriesCard(category, entries: entries)
@@ -107,8 +162,6 @@ struct CategoryTrendView: View {
             .padding(Spacing.screen)
         }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("Trend")
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { t in
             TransactionEditor(existing: t)
         }
@@ -118,31 +171,36 @@ struct CategoryTrendView: View {
     // MARK: Months
 
     /// Each month in the period with what was spent (0 for months without anything).
-    private func monthAmounts(_ entries: [(transaction: MoneyTransaction, amount: Int)]) -> [MonthAmount] {
+    private func monthAmounts(_ entries: [Entry]) -> [MonthAmount] {
         guard let thisMonth = calendar.dateInterval(of: .month, for: .now)?.start else { return [] }
         let start: Date = {
             switch range {
             case .year:
                 return calendar.date(byAdding: .month, value: -11, to: thisMonth) ?? thisMonth
             case .all:
-                let first = entries.map(\.transaction.date).min() ?? .now
+                let first = entries.map(\.date).min() ?? .now
                 return calendar.dateInterval(of: .month, for: first)?.start ?? thisMonth
             }
         }()
+        // Add each expense to its month once, then list the months in order.
+        var sums: [Date: Int] = [:]
+        for entry in entries where entry.date >= start {
+            if let month = calendar.dateInterval(of: .month, for: entry.date)?.start {
+                sums[month, default: 0] += entry.amount
+            }
+        }
         var result: [MonthAmount] = []
         var month = start
         while month <= thisMonth, result.count < 1200 {
             guard let next = calendar.date(byAdding: .month, value: 1, to: month) else { break }
-            let sum = entries.filter { $0.transaction.date >= month && $0.transaction.date < next }
-                .reduce(0) { $0 + $1.amount }
-            result.append(MonthAmount(month: month, amount: sum))
+            result.append(MonthAmount(month: month, amount: sums[month] ?? 0))
             month = next
         }
         return result
     }
 
     /// THIS MONTH / AVERAGE / HIGHEST in the period.
-    private func summary(_ entries: [(transaction: MoneyTransaction, amount: Int)], months: [MonthAmount],
+    private func summary(_ entries: [Entry], months: [MonthAmount],
                          average: Int) -> some View {
         let thisMonth = months.last?.amount ?? 0
         let highest = months.max { $0.amount < $1.amount }
@@ -245,12 +303,10 @@ struct CategoryTrendView: View {
     // MARK: Years, sub-categories, latest
 
     /// Every year's total, its average month, and the change from the year before.
-    private func yearsCard(_ entries: [(transaction: MoneyTransaction, amount: Int)]) -> some View {
-        let years = Insights.years(transactions)
-        let totals = years.map { year -> (year: Int, total: Int) in
-            let interval = Insights.yearInterval(year)
-            return (year, entries.filter { Stats.isInside($0.transaction.date, interval) }.reduce(0) { $0 + $1.amount })
-        }
+    private func yearsCard(_ entries: [Entry], years: [Int]) -> some View {
+        var byYear: [Int: Int] = [:]
+        for entry in entries { byYear[calendar.component(.year, from: entry.date), default: 0] += entry.amount }
+        let totals = years.map { (year: $0, total: byYear[$0] ?? 0) }
         return card(title: "Every year", trailing: nil) {
             VStack(spacing: 0) {
                 HStack {
@@ -299,18 +355,15 @@ struct CategoryTrendView: View {
 
     /// A top-level category's sub-categories in the period, largest first; each opens its own trend.
     @ViewBuilder
-    private func subcategoriesCard(_ category: MoneyCategory,
-                                   entries: [(transaction: MoneyTransaction, amount: Int)]) -> some View {
+    private func subcategoriesCard(_ category: MoneyCategory, entries: [Entry]) -> some View {
         let children = categories.filter { $0.parent?.id == category.id && !$0.isArchived }
         if !children.isEmpty {
             let start = range == .year
                 ? calendar.date(byAdding: .month, value: -11, to: calendar.dateInterval(of: .month, for: .now)?.start ?? .now)
                 : nil
-            let inRange = transactions.filter { t in start.map { t.date >= $0 } ?? true }
-            let rows = children.map { child in
-                (child: child, amount: inRange.reduce(0) { $0 + amount(in: $1, for: child) })
-            }
-            .sorted { $0.amount > $1.amount }
+            let sums = childSums(entries, from: start)
+            let rows = children.map { (child: $0, amount: sums[$0.id] ?? 0) }
+                .sorted { $0.amount > $1.amount }
             card(title: "Sub-categories", trailing: nil) {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.child.id) { index, row in
@@ -338,9 +391,18 @@ struct CategoryTrendView: View {
         }
     }
 
+    /// What was spent in each sub-category since `start` (all time when nil).
+    private func childSums(_ entries: [Entry], from start: Date?) -> [UUID: Int] {
+        var sums: [UUID: Int] = [:]
+        for entry in entries where start.map({ entry.date >= $0 }) ?? true {
+            for (child, amount) in entry.byChild { sums[child, default: 0] += amount }
+        }
+        return sums
+    }
+
     /// The ten latest expenses in the category; tap one to open it.
-    private func latestCard(_ entries: [(transaction: MoneyTransaction, amount: Int)]) -> some View {
-        let latest = entries.sorted { $0.transaction.date > $1.transaction.date }.prefix(10)
+    private func latestCard(_ entries: [Entry]) -> some View {
+        let latest = entries.sorted { $0.date > $1.date }.prefix(10)
         return card(title: "Latest", trailing: nil) {
             VStack(spacing: 0) {
                 ForEach(Array(latest.enumerated()), id: \.element.transaction.id) { index, entry in

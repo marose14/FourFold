@@ -49,21 +49,10 @@ enum Insights {
         }
     }
 
-    /// True for an expense that comes back: a recurring bill payment, or about the same amount
-    /// (within 10 %) with the same title in the same category in 3 or more different months
-    /// (rent, a subscription, a loan payment). Flights from "Airline" at different prices are not.
-    static func isRepeating(_ t: MoneyTransaction, among expenses: [MoneyTransaction]) -> Bool {
-        if t.billID != nil { return true }
-        let title = t.displayTitle.lowercased()
-        let tolerance = Double(t.amountMinor) * 0.1
-        let months = Set(expenses.filter {
-            $0.displayTitle.lowercased() == title
-                && $0.category?.id == t.category?.id
-                && abs(Double($0.amountMinor - t.amountMinor)) <= tolerance
-        }
-        .map { calendar.component(.month, from: $0.date) })
-        return months.count >= 3
-    }
+    // An expense "repeats" (rent, a subscription, a loan payment) when it is a recurring bill payment,
+    // or about the same amount (within 10 %) with the same title in the same category in 3 or more
+    // different months of the year. Flights from "Airline" at different prices do not.
+    // Worked out in `InsightsSnapshot.make`.
 
     /// The categories left out of "Biggest one-off expenses", stored as "uuid,uuid".
     static let excludedKey = "insightsOneOffExcludedCategories"
@@ -74,14 +63,6 @@ enum Insights {
         Set(raw.split(separator: ",").compactMap { UUID(uuidString: String($0)) })
     }
 
-    /// True when the whole expense is in left-out categories (or their sub-categories).
-    static func isExcluded(_ t: MoneyTransaction, excluded: Set<UUID>) -> Bool {
-        guard !excluded.isEmpty else { return false }
-        return t.categoryParts.allSatisfy { part in
-            guard let category = part.category else { return false }
-            return excluded.contains(category.id) || category.parent.map { excluded.contains($0.id) } == true
-        }
-    }
 
     /// Months with data in the year so far: 12 for past years, up to this month for this year.
     static func monthsCounted(in year: Int, now: Date = .now) -> Int {
@@ -91,20 +72,12 @@ enum Insights {
         return calendar.component(.month, from: now)
     }
 
-    /// Net worth at the end of each month, from the first month with any account or transaction.
-    /// Uses the accounts counted in the total on the Accounts page.
-    static func netWorth(accounts: [Account], transactions: [MoneyTransaction], now: Date = .now) -> [NetWorthPoint] {
-        let counted = accounts.filter { $0.includeInTotals && !$0.isArchived }
-        guard !counted.isEmpty else { return [] }
-        let opening = counted.reduce(0) { $0 + $1.openingBalanceMinor }
-        // Every change to a counted account, oldest first.
-        let flows: [(date: Date, amount: Int)] = transactions.compactMap { t in
-            let amount = counted.reduce(0) { $0 + Mortgages.flow(t, account: $1) }
-            return amount == 0 ? nil : (t.date, amount)
-        }
-        .sorted { $0.date < $1.date }
-
-        let firstDate = (counted.map(\.openingDate) + flows.map(\.date)).min() ?? now
+    /// Net worth at the end of each month, from the first month with any account or transaction:
+    /// the counted accounts' opening balances plus every change to them (`flows`).
+    static func netWorth(opening: Int, firstDate openingDate: Date?, flows unsorted: [(date: Date, amount: Int)],
+                         now: Date = .now) -> [NetWorthPoint] {
+        let flows = unsorted.sorted { $0.date < $1.date }
+        let firstDate = ([openingDate].compactMap { $0 } + flows.map(\.date)).min() ?? now
         guard var month = calendar.dateInterval(of: .month, for: firstDate)?.start,
               let end = calendar.dateInterval(of: .month, for: now)?.start else { return [] }
         var points: [NetWorthPoint] = []
@@ -122,6 +95,168 @@ enum Insights {
             month = next
         }
         return points
+    }
+}
+
+// MARK: - Snapshot
+
+/// A plain copy of what the Insights page needs, made once when the data changes. Reading the
+/// database (each transaction's account, categories and splits) is the slow part, so it is done
+/// once here; everything on the page is then worked out from these simple values, which is quick
+/// enough to redo on every tap ("Show 5 more", a category in the gear, another year).
+struct InsightsSnapshot {
+    struct Part {
+        let categoryID: UUID?
+        let parentID: UUID?
+        let rootID: UUID?
+        let amount: Int
+        let isGiving: Bool
+    }
+
+    struct Row {
+        let id: UUID
+        let date: Date
+        let year: Int
+        let month: Int
+        let amount: Int
+        let kind: TransactionKind
+        let parts: [Part]
+        /// Incomes: the share set aside for giving.
+        let setAside: Int
+        /// Expenses: the part in giving categories.
+        var givingPart: Int { parts.filter(\.isGiving).reduce(0) { $0 + $1.amount } }
+    }
+
+    struct CategoryInfo {
+        let name: String
+        let colorHex: String
+        let hasChildren: Bool
+    }
+
+    let rows: [Row]
+    let years: [Int]
+    let categories: [UUID: CategoryInfo]
+    let netWorth: [NetWorthPoint]
+    /// Expenses that come back every month (see `Insights.isRepeating`).
+    let repeating: Set<UUID>
+    /// The real transactions, to show and open the few that are listed.
+    let byID: [UUID: MoneyTransaction]
+
+    @MainActor
+    static func make(transactions: [MoneyTransaction], accounts: [Account], categories: [MoneyCategory],
+                     now: Date = .now) -> InsightsSnapshot {
+        let calendar = Calendar.current
+        var rows: [Row] = []
+        var titles: [UUID: String] = [:]
+        var singleCategory: [UUID: UUID?] = [:]
+        var bills = Set<UUID>()
+        let counted = Set(accounts.filter { $0.includeInTotals && !$0.isArchived }.map(\.id))
+        var flows: [(date: Date, amount: Int)] = []
+        rows.reserveCapacity(transactions.count)
+
+        for t in transactions {
+            let comps = calendar.dateComponents([.year, .month], from: t.date)
+            let parts = t.kind == .expense ? t.categoryParts.map { part in
+                Part(categoryID: part.category?.id, parentID: part.category?.parent?.id,
+                     rootID: part.category?.root.id, amount: part.amountMinor,
+                     isGiving: Giving.isGiving(part.category))
+            } : []
+            let setAside = t.kind == .income ? Giving.share(of: t.amountMinor, percent: t.givePercent) : 0
+            rows.append(Row(id: t.id, date: t.date, year: comps.year ?? 0, month: comps.month ?? 0,
+                            amount: t.amountMinor, kind: t.kind, parts: parts, setAside: setAside))
+            if t.kind == .expense {
+                titles[t.id] = t.displayTitle.lowercased()
+                singleCategory[t.id] = t.category?.id
+                if t.billID != nil { bills.insert(t.id) }
+            }
+            // Net worth: money into or out of the accounts counted in the total.
+            var flow = 0
+            if let id = t.account?.id, counted.contains(id) {
+                flow += t.kind == .income ? t.amountMinor : -t.amountMinor
+            }
+            if t.kind == .transfer, let id = t.toAccount?.id, counted.contains(id) {
+                flow += t.amountMinor
+            }
+            if flow != 0 { flows.append((t.date, flow)) }
+        }
+
+        // Repeating expenses: grouped by year, title and category first, so each one is only
+        // compared with the few that look like it (not with every other expense).
+        var groups: [String: [Row]] = [:]
+        for row in rows where row.kind == .expense {
+            let key = "\(row.year)|\(titles[row.id] ?? "")|\(singleCategory[row.id].flatMap { $0?.uuidString } ?? "")"
+            groups[key, default: []].append(row)
+        }
+        var repeating = bills
+        for group in groups.values where group.count >= 3 {
+            for row in group {
+                let tolerance = Double(row.amount) * 0.1
+                let months = Set(group.filter { abs(Double($0.amount - row.amount)) <= tolerance }.map(\.month))
+                if months.count >= 3 { repeating.insert(row.id) }
+            }
+        }
+
+        var infos: [UUID: CategoryInfo] = [:]
+        for c in categories {
+            infos[c.id] = CategoryInfo(name: c.name, colorHex: c.colorHex,
+                                       hasChildren: categories.contains { $0.parent?.id == c.id })
+        }
+
+        let thisYear = calendar.component(.year, from: now)
+        let firstYear = rows.map(\.year).min() ?? thisYear
+        let netWorth = Insights.netWorth(opening: accounts.filter { counted.contains($0.id) }.reduce(0) { $0 + $1.openingBalanceMinor },
+                                         firstDate: accounts.filter { counted.contains($0.id) }.map(\.openingDate).min(),
+                                         flows: flows, now: now)
+
+        return InsightsSnapshot(rows: rows, years: Array(min(firstYear, thisYear)...thisYear), categories: infos,
+                                netWorth: counted.isEmpty ? [] : netWorth, repeating: repeating,
+                                byID: Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }))
+    }
+
+    func yearTotals(includeGiving: Bool) -> [YearTotals] {
+        var income: [Int: Int] = [:]
+        var expenses: [Int: Int] = [:]
+        for row in rows {
+            switch row.kind {
+            case .income: income[row.year, default: 0] += row.amount - (includeGiving ? 0 : row.setAside)
+            case .expense: expenses[row.year, default: 0] += row.amount - (includeGiving ? 0 : row.givingPart)
+            case .transfer: break
+            }
+        }
+        return years.map { YearTotals(year: $0, income: income[$0] ?? 0, expenses: expenses[$0] ?? 0) }
+    }
+
+    /// The year's expenses by top-level category, largest first (like `Stats.expensesByCategory`).
+    func slices(in year: Int, includeGiving: Bool) -> [CategorySlice] {
+        var sums: [String: (root: UUID?, amount: Int)] = [:]
+        for row in rows where row.kind == .expense && row.year == year {
+            for part in row.parts where includeGiving || !part.isGiving {
+                let key = part.rootID?.uuidString ?? "uncategorized"
+                sums[key, default: (part.rootID, 0)].amount += part.amount
+            }
+        }
+        return sums.map { key, value in
+            if let root = value.root, let info = categories[root] {
+                return CategorySlice(id: key, name: info.name, colorHex: info.colorHex, amountMinor: value.amount,
+                                     categoryID: root, hasChildren: info.hasChildren)
+            }
+            return CategorySlice(id: key, name: "Uncategorized", colorHex: "BFBFBF", amountMinor: value.amount)
+        }
+        .sorted { ($0.amountMinor, $1.name) > ($1.amountMinor, $0.name) }
+    }
+
+    /// The year's expenses for "Biggest one-off expenses", largest first.
+    func biggest(in year: Int, includeGiving: Bool, excluded: Set<UUID>, hidesRepeating: Bool) -> [Row] {
+        rows.filter { row in
+            guard row.kind == .expense, row.year == year else { return false }
+            if !includeGiving, !row.parts.isEmpty, row.parts.allSatisfy(\.isGiving) { return false }
+            if hidesRepeating, repeating.contains(row.id) { return false }
+            if !excluded.isEmpty, !row.parts.isEmpty, row.parts.allSatisfy({ part in
+                part.categoryID.map { excluded.contains($0) } == true || part.parentID.map { excluded.contains($0) } == true
+            }) { return false }
+            return true
+        }
+        .sorted { $0.amount > $1.amount }
     }
 }
 
@@ -143,16 +278,59 @@ struct InsightsView: View {
     /// How many of the biggest one-off expenses are shown; "Show 5 more" adds five.
     @State private var oneOffLimit = 5
 
+    @Query private var allCategories: [MoneyCategory]
+    /// Everything worked out from the data, made once (see `InsightsSnapshot`); nil while loading.
+    @State private var snapshot: InsightsSnapshot?
+
     private static let income = "Income"
     private static let expenses = "Expenses"
 
+    /// Changes whenever a transaction, account or category is added, changed or removed,
+    /// so the snapshot is made again.
+    private var dataVersion: Int {
+        var hasher = Hasher()
+        hasher.combine(transactions.count)
+        hasher.combine(accounts.count)
+        hasher.combine(allCategories.count)
+        for t in transactions { hasher.combine(t.updatedAt) }
+        for a in accounts { hasher.combine(a.includeInTotals); hasher.combine(a.isArchived); hasher.combine(a.openingBalanceMinor) }
+        return hasher.finalize()
+    }
+
     var body: some View {
-        let years = Insights.years(transactions)
-        let totals = Insights.yearTotals(transactions, years: years, includeGiving: includeGiving)
+        Group {
+            if let snapshot {
+                content(snapshot)
+            } else {
+                // First time: a spinner while the data is read.
+                VStack(spacing: Spacing.s) {
+                    ProgressView()
+                        .controlSize(.large)
+                        .tint(Theme.slate)
+                    Text("Reading your data…")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink.opacity(0.6))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle("Insights")
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: dataVersion) {
+            // Let the page slide in (and the spinner show) before reading the data.
+            if snapshot == nil { try? await Task.sleep(for: .milliseconds(250)) }
+            snapshot = InsightsSnapshot.make(transactions: transactions, accounts: accounts, categories: allCategories)
+        }
+    }
+
+    private func content(_ snapshot: InsightsSnapshot) -> some View {
+        let years = snapshot.years
+        let totals = snapshot.yearTotals(includeGiving: includeGiving)
         let year = totals.first { $0.year == selectedYear } ?? totals.last
         let previous = totals.first { $0.year == selectedYear - 1 }
 
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 if !includeGiving {
                     Label("Without giving", systemImage: "heart.slash")
@@ -175,18 +353,15 @@ struct InsightsView: View {
                     yearPicker(years)
                     yearSummary(year, previous: previous)
                     averageMonth(year)
-                    categories(for: year.year)
-                    biggestExpenses(in: year.year)
+                    categories(for: year.year, snapshot: snapshot)
+                    biggestExpenses(in: year.year, snapshot: snapshot)
                 }
 
-                netWorthCard
+                netWorthCard(snapshot)
             }
             .foregroundStyle(Theme.ink)
             .padding(Spacing.screen)
         }
-        .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("Insights")
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { t in
             TransactionEditor(existing: t)
         }
@@ -357,9 +532,9 @@ struct InsightsView: View {
     }
 
     /// Where the money went in the year, largest first, with the change from the year before.
-    private func categories(for year: Int) -> some View {
-        let slices = Stats.expensesByCategory(transactions, in: Insights.yearInterval(year), includeGiving: includeGiving)
-        let before = Stats.expensesByCategory(transactions, in: Insights.yearInterval(year - 1), includeGiving: includeGiving)
+    private func categories(for year: Int, snapshot: InsightsSnapshot) -> some View {
+        let slices = snapshot.slices(in: year, includeGiving: includeGiving)
+        let before = snapshot.slices(in: year - 1, includeGiving: includeGiving)
         let total = max(slices.reduce(0) { $0 + $1.amountMinor }, 1)
         // Compare only when the year before has anything to compare with.
         let compares = !before.isEmpty
@@ -442,18 +617,12 @@ struct InsightsView: View {
     /// The five largest one-off expenses of the year; tap one to open it. Anything that comes back
     /// month after month (rent, subscriptions, bills) is left out, so the list shows the purchases
     /// that stand out. The gear chooses categories to leave out too.
-    private func biggestExpenses(in year: Int) -> some View {
-        let interval = Insights.yearInterval(year)
+    private func biggestExpenses(in year: Int, snapshot: InsightsSnapshot) -> some View {
         let excluded = Insights.ids(from: excludedRaw)
-        let expenses = transactions
-            .filter { $0.kind == .expense && Stats.isInside($0.date, interval) }
-            .filter { t in includeGiving || !t.categoryParts.allSatisfy { Giving.isGiving($0.category) } }
-        let candidates = expenses
-            .filter { !Insights.isExcluded($0, excluded: excluded) }
-            .filter { !hidesRepeating || !Insights.isRepeating($0, among: expenses) }
-            .sorted { $0.amountMinor > $1.amountMinor }
-        let biggest = candidates.prefix(oneOffLimit)
-        let remaining = candidates.count - biggest.count
+        let candidates = snapshot.biggest(in: year, includeGiving: includeGiving, excluded: excluded,
+                                          hidesRepeating: hidesRepeating)
+        let biggest = candidates.prefix(oneOffLimit).compactMap { snapshot.byID[$0.id] }
+        let remaining = candidates.count - min(candidates.count, oneOffLimit)
         let hidden = excluded.count + (hidesRepeating ? 1 : 0)
         return card(title: hidesRepeating ? "Biggest one-off expenses" : "Biggest expenses",
                     accessory: AnyView(
@@ -506,8 +675,8 @@ struct InsightsView: View {
     // MARK: Net worth
 
     /// What you own minus what you owe at the end of each month, all time.
-    private var netWorthCard: some View {
-        let points = Insights.netWorth(accounts: accounts, transactions: transactions)
+    private func netWorthCard(_ snapshot: InsightsSnapshot) -> some View {
+        let points = snapshot.netWorth
         let now = points.last?.amount ?? 0
         let yearAgo = points.count > 12 ? points[points.count - 13].amount : points.first?.amount
         return card(title: "Net worth", trailing: Money.format(now)) {
