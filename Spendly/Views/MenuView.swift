@@ -30,6 +30,16 @@ struct MenuView: View {
             List {
                 Section {
                     NavigationLink {
+                        InsightsView()
+                    } label: {
+                        Label("Insights", systemImage: "chart.bar.xaxis")
+                    }
+                } footer: {
+                    Text("The big picture: every year's income and expenses, where the money went and your net worth over time.")
+                }
+
+                Section {
+                    NavigationLink {
                         BillsView()
                     } label: {
                         Label("Recurring bills", systemImage: "calendar.badge.clock")
