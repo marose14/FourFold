@@ -242,7 +242,7 @@ struct MonthChartPage<Header: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
-            IncludeGivingSwitch(isOn: $includeGiving)
+            GivingNote(includeGiving: includeGiving)
         }
     }
 }
@@ -346,24 +346,25 @@ extension View {
     }
 }
 
-/// INCLUDE GIVING, with a switch, at the bottom of the home pages that count money.
-/// Off: incomes without the share set aside for giving, and no gifts among the expenses.
-/// One setting for all the pages (`Preferences.homeIncludesGivingKey`).
-struct IncludeGivingSwitch: View {
-    @Binding var isOn: Bool
+/// At the bottom of the home pages that count money: nothing normally, and a small
+/// "WITHOUT GIVING" note when giving is left out (the Include giving switch in the ☰ menu),
+/// so the amounts are never mistaken for the full ones.
+struct GivingNote: View {
+    let includeGiving: Bool
 
     var body: some View {
-        Toggle(isOn: $isOn.animation(.easeInOut(duration: 0.3))) {
-            Text("Include giving".uppercased())
-                .font(AppFont.caption)
-                .tracking(Tracking.caps)
-                .foregroundStyle(Theme.ink.opacity(0.7))
+        Group {
+            if includeGiving {
+                Color.clear.frame(height: 0)
+            } else {
+                Label("Without giving", systemImage: "heart.slash")
+                    .font(AppFont.caption)
+                    .tracking(Tracking.caps)
+                    .textCase(.uppercase)
+                    .foregroundStyle(Theme.ink.opacity(0.55))
+                    .accessibilityLabel("Giving is left out. Change it in the menu.")
+            }
         }
-        .toggleStyle(.switch)
-        .tint(Theme.slate)
-        .fixedSize()
-        .sensoryFeedback(.selection, trigger: isOn)
-        .accessibilityHint("Off leaves out what is set aside for giving and what you have given")
         .padding(.top, Spacing.m)
         .padding(.bottom, Spacing.xs)
     }
@@ -423,7 +424,7 @@ struct MonthPage: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Spent \(Money.format(expenses)), income \(Money.format(income))")
 
-            IncludeGivingSwitch(isOn: $includeGiving)
+            GivingNote(includeGiving: includeGiving)
         }
     }
 }
@@ -571,7 +572,7 @@ struct CategoryPage: View {
                 }
             }
 
-            IncludeGivingSwitch(isOn: $includeGiving)
+            GivingNote(includeGiving: includeGiving)
         }
         .sheet(item: $editing) { t in
             TransactionEditor(existing: t)

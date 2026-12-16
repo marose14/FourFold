@@ -22,6 +22,8 @@ struct MenuView: View {
     @State private var showImportChoice = false
     @State private var confirmDeleteAll = false
     @State private var message: String?
+    /// Whether the home pages count giving (see `Stats.totals`).
+    @AppStorage(Preferences.homeIncludesGivingKey) private var includeGiving = true
 
     var body: some View {
         NavigationStack {
@@ -34,6 +36,15 @@ struct MenuView: View {
                     }
                 } footer: {
                     Text("Rent, subscriptions, salary: things that come every month. You get a warning on the home screen when one is due.")
+                }
+
+                Section {
+                    Toggle(isOn: $includeGiving) {
+                        Label("Include giving", systemImage: "heart")
+                    }
+                    .tint(Theme.slate)
+                } footer: {
+                    Text("For the home screen's graphs, the This month gauge and the pie. Off: incomes count without the share set aside for giving, and gifts don't count as expenses.")
                 }
 
                 Section {
