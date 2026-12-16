@@ -150,7 +150,7 @@ struct PageTitle: View {
     }
 }
 
-// MARK: - Bottom tab bar
+// MARK: - Bottom tabs (shown with Apple's tab bar, see RootView)
 
 enum AppTab: Int, CaseIterable, Identifiable {
     case home, accounts, budgets, transactions
@@ -174,28 +174,10 @@ enum AppTab: Int, CaseIterable, Identifiable {
         case .transactions: return "Transactions"
         }
     }
-}
 
-struct CustomTabBar: View {
-    @Binding var selection: AppTab
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(AppTab.allCases) { tab in
-                Button {
-                    selection = tab
-                } label: {
-                    Image(systemName: tab.symbol)
-                        .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 58)
-                        .background(selection == tab ? Theme.slate : Theme.slateLight)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tab.title)
-                .accessibilityAddTraits(selection == tab ? .isSelected : [])
-            }
-        }
+    /// The name under the icon in the tab bar.
+    var shortTitle: String {
+        self == .budgets ? "Budgets" : title
     }
 }
 

@@ -22,6 +22,8 @@ struct MortgageGroupEditor: View {
     @State private var name = ""
     @State private var accountID: UUID?
     @State private var categoryID: UUID?
+    /// Income categories that count against the mortgage (e.g. rent received).
+    @State private var incomeIDs: Set<UUID> = []
     @State private var didLoad = false
     @State private var confirmingDelete = false
 
@@ -33,6 +35,14 @@ struct MortgageGroupEditor: View {
     /// Expense categories, each top-level one followed by its sub-categories.
     private var expenseCategories: [MoneyCategory] {
         let usable = categories.filter { $0.kind == .expense && (!$0.isArchived || $0.id == categoryID) }
+        return usable.filter { $0.parent == nil }.flatMap { parent in
+            [parent] + usable.filter { $0.parent?.id == parent.id }
+        }
+    }
+
+    /// Income categories, each top-level one followed by its sub-categories.
+    private var incomeCategories: [MoneyCategory] {
+        let usable = categories.filter { $0.kind == .income && (!$0.isArchived || incomeIDs.contains($0.id)) }
         return usable.filter { $0.parent == nil }.flatMap { parent in
             [parent] + usable.filter { $0.parent?.id == parent.id }
         }
@@ -70,6 +80,34 @@ struct MortgageGroupEditor: View {
                     }
                 } footer: {
                     Text("Everything spent in this category counts as the interest (\"renter\") on the loan.")
+                }
+
+                Section {
+                    ForEach(incomeCategories) { category in
+                        let parentChosen = category.parent.map { incomeIDs.contains($0.id) } ?? false
+                        Button {
+                            if incomeIDs.contains(category.id) { incomeIDs.remove(category.id) }
+                            else { incomeIDs.insert(category.id) }
+                        } label: {
+                            HStack(spacing: Spacing.s) {
+                                SymbolBadge(symbol: category.symbol, colorHex: category.colorHex, size: 28)
+                                Text(category.name)
+                                    .foregroundStyle(Theme.ink.opacity(parentChosen ? 0.4 : 1))
+                                Spacer()
+                                if incomeIDs.contains(category.id) || parentChosen {
+                                    Image(systemName: "checkmark")
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(Theme.slate)
+                                }
+                            }
+                            .padding(.leading, category.parent == nil ? 0 : Spacing.l)
+                        }
+                        .disabled(parentChosen)
+                    }
+                } header: {
+                    Text("Income from the home (optional)")
+                } footer: {
+                    Text("For example rent while you let the place out. This income counts against the interest, so you see what the home really cost (net). Choosing a category includes its sub-categories.")
                 }
 
                 if existing != nil {
@@ -119,6 +157,7 @@ struct MortgageGroupEditor: View {
             name = existing.name
             accountID = existing.accountID
             categoryID = existing.categoryID
+            incomeIDs = existing.incomeCategoryIDs
         }
     }
 
@@ -130,8 +169,11 @@ struct MortgageGroupEditor: View {
             existing.name = finalName
             existing.accountID = accountID
             existing.categoryID = categoryID
+            existing.incomeCategoryIDs = incomeIDs
         } else {
-            context.insert(MortgageGroup(name: finalName, accountID: accountID, categoryID: categoryID))
+            let group = MortgageGroup(name: finalName, accountID: accountID, categoryID: categoryID)
+            group.incomeCategoryIDs = incomeIDs
+            context.insert(group)
         }
         try? context.save()
         dismiss()
@@ -241,7 +283,8 @@ struct MortgagesView: View {
     private func row(_ group: MortgageGroup) -> some View {
         let account = group.account(in: accounts)
         let category = group.category(in: categories)
-        let history = Mortgages.history(account: account, category: category, transactions: transactions)
+        let history = Mortgages.history(account: account, category: category,
+                                        incomeCategoryIDs: group.incomeCategoryIDs, transactions: transactions)
         let currency = account?.currencyCode ?? "NOK"
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(alignment: .firstTextBaseline) {
@@ -262,10 +305,14 @@ struct MortgagesView: View {
                     Text(Money.format(history.debtNow, currency: currency)).font(AppFont.value).monospacedDigit()
                 }
                 Spacer()
+                // With income from the home: what it cost after that income.
+                let hasIncome = !group.incomeCategoryIDs.isEmpty
+                let cost = hasIncome ? history.netCost : history.interest
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("INTEREST PAID").font(AppFont.caption).tracking(Tracking.caps).foregroundStyle(Theme.ink.opacity(0.55))
-                    Text(Money.format(history.interest, currency: currency)).font(AppFont.value).monospacedDigit()
-                        .foregroundStyle(Theme.expenseText)
+                    Text(hasIncome ? "NET COST" : "INTEREST PAID").font(AppFont.caption).tracking(Tracking.caps)
+                        .foregroundStyle(Theme.ink.opacity(0.55))
+                    Text(Money.format(cost, currency: currency)).font(AppFont.value).monospacedDigit()
+                        .foregroundStyle(cost > 0 ? Theme.expenseText : Theme.okText)
                 }
             }
             .padding(.top, Spacing.xxs)
@@ -305,6 +352,11 @@ struct MortgageDetailView: View {
 
     private static let paidBack = "Paid back"
     private static let interest = "Interest"
+    private static let income = "Income"
+    private static let net = "Net cost"
+
+    /// Income from the home is counted (some income categories are chosen).
+    private var hasIncome: Bool { !group.incomeCategoryIDs.isEmpty }
 
     var body: some View {
         let account = group.account(in: accounts)
@@ -312,7 +364,8 @@ struct MortgageDetailView: View {
         let from = range == .year
             ? Calendar.current.date(byAdding: .month, value: -11, to: .now)
             : nil
-        let history = Mortgages.history(account: account, category: category, transactions: transactions, from: from)
+        let history = Mortgages.history(account: account, category: category,
+                                        incomeCategoryIDs: group.incomeCategoryIDs, transactions: transactions, from: from)
         let currency = account?.currencyCode ?? "NOK"
 
         ScrollView {
@@ -329,19 +382,29 @@ struct MortgageDetailView: View {
 
                 summary(history, currency: currency)
 
+                if hasIncome {
+                    chartCard(title: "Net cost", total: Money.format(history.netCost, currency: currency)) {
+                        VStack(alignment: .leading, spacing: Spacing.s) {
+                            netChart(history)
+                            Text("Interest minus income from the home, each month. Above 0 the home cost you money; below 0 the income was more than the interest.")
+                                .font(.caption)
+                                .foregroundStyle(Theme.ink.opacity(0.55))
+                        }
+                    }
+                }
                 chartCard(title: "Owed", total: Money.format(history.debtNow, currency: currency)) {
                     debtChart(history)
                 }
                 chartCard(title: "Each month", total: nil) {
                     VStack(spacing: Spacing.s) {
                         monthlyChart(history)
-                        legend
+                        legend(withNet: false)
                     }
                 }
                 chartCard(title: "Added up", total: nil) {
                     VStack(spacing: Spacing.s) {
                         cumulativeChart(history)
-                        legend
+                        legend(withNet: hasIncome)
                     }
                 }
             }
@@ -370,6 +433,14 @@ struct MortgageDetailView: View {
                 stat("Owed", Money.format(history.debtNow, currency: currency), tint: Theme.pink)
                 stat("Paid back", Money.format(history.paidBack, currency: currency), tint: Theme.green)
                 stat("Interest", Money.format(history.interest, currency: currency), tint: Theme.beige)
+            }
+            if hasIncome {
+                // What the home really cost: the interest, minus what it brought in.
+                HStack(spacing: Spacing.s) {
+                    stat("Income", Money.format(history.income, currency: currency), tint: Theme.warningBox)
+                    stat("Net cost", Money.format(history.netCost, currency: currency),
+                         tint: history.netCost > 0 ? Theme.pink : Theme.green)
+                }
             }
             if let share = history.paidOffShare {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -421,13 +492,42 @@ struct MortgageDetailView: View {
         .background(.white, in: RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
     }
 
-    private var legend: some View {
-        HStack(spacing: 20) {
+    private func legend(withNet: Bool) -> some View {
+        HStack(spacing: 14) {
             LegendItem(color: Theme.incomeArc, text: Self.paidBack)
             LegendItem(color: Theme.expenseArc, text: Self.interest)
+            if hasIncome {
+                LegendItem(color: Theme.budgetChart, text: Self.income)
+            }
+            if withNet {
+                HStack(spacing: 6) {
+                    Rectangle().fill(Theme.slate).frame(width: 14, height: 2)
+                    Text(Self.net)
+                }
+            }
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+
+    /// Interest minus income for each month: pink above 0 (it cost you), green below (it paid).
+    private func netChart(_ history: MortgageHistory) -> some View {
+        Chart {
+            RuleMark(y: .value("Zero", 0))
+                .foregroundStyle(Theme.ink.opacity(0.3))
+            ForEach(history.months) { month in
+                BarMark(x: .value("Month", month.monthStart, unit: .month),
+                        y: .value("Net cost", Double(month.netCost) / 100))
+                    .foregroundStyle(month.netCost > 0 ? Theme.expenseArc : Theme.incomeArc)
+                    .cornerRadius(3)
+            }
+        }
+        .chartXAxis { monthAxis(history) }
+        .chartYAxis { amountAxis }
+        .frame(height: 190)
+        .accessibilityLabel("Net cost each month, \(Money.format(history.netCost)) in all")
     }
 
     /// What is owed at the end of each month: it should go down as the loan is paid back.
@@ -451,8 +551,13 @@ struct MortgageDetailView: View {
     }
 
     /// Repayment and interest for each month, stacked: together what the loan cost that month.
+    /// Income from the home hangs below 0, as money coming back.
     private func monthlyChart(_ history: MortgageHistory) -> some View {
         Chart {
+            if hasIncome {
+                RuleMark(y: .value("Zero", 0))
+                    .foregroundStyle(Theme.ink.opacity(0.3))
+            }
             ForEach(history.months) { month in
                 BarMark(x: .value("Month", month.monthStart, unit: .month),
                         y: .value("Amount", Double(month.paidBack) / 100))
@@ -460,9 +565,15 @@ struct MortgageDetailView: View {
                 BarMark(x: .value("Month", month.monthStart, unit: .month),
                         y: .value("Amount", Double(month.interest) / 100))
                     .foregroundStyle(by: .value("Type", Self.interest))
+                if hasIncome {
+                    BarMark(x: .value("Month", month.monthStart, unit: .month),
+                            y: .value("Amount", -Double(month.income) / 100))
+                        .foregroundStyle(by: .value("Type", Self.income))
+                }
             }
         }
-        .chartForegroundStyleScale([Self.paidBack: Theme.incomeArc, Self.interest: Theme.expenseArc])
+        .chartForegroundStyleScale([Self.paidBack: Theme.incomeArc, Self.interest: Theme.expenseArc,
+                                    Self.income: Theme.budgetChart])
         .chartLegend(.hidden)
         .chartXAxis { monthAxis(history) }
         .chartYAxis { amountAxis }
@@ -482,9 +593,22 @@ struct MortgageDetailView: View {
                          y: .value("Amount", Double(month.interestSoFar) / 100))
                     .foregroundStyle(by: .value("Type", Self.interest))
                     .interpolationMethod(.monotone)
+                if hasIncome {
+                    LineMark(x: .value("Month", month.monthStart, unit: .month),
+                             y: .value("Amount", Double(month.incomeSoFar) / 100))
+                        .foregroundStyle(by: .value("Type", Self.income))
+                        .interpolationMethod(.monotone)
+                    // What the home has cost so far, after the income: dashed.
+                    LineMark(x: .value("Month", month.monthStart, unit: .month),
+                             y: .value("Amount", Double(month.netCostSoFar) / 100))
+                        .foregroundStyle(by: .value("Type", Self.net))
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        .interpolationMethod(.monotone)
+                }
             }
         }
-        .chartForegroundStyleScale([Self.paidBack: Theme.incomeArc, Self.interest: Theme.expenseArc])
+        .chartForegroundStyleScale([Self.paidBack: Theme.incomeArc, Self.interest: Theme.expenseArc,
+                                    Self.income: Theme.budgetChart, Self.net: Theme.slate])
         .chartLegend(.hidden)
         .chartXAxis { monthAxis(history) }
         .chartYAxis { amountAxis }

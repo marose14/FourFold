@@ -19,19 +19,17 @@ struct RootView: View {
     @State private var tab: AppTab = .home
 
     var body: some View {
-        VStack(spacing: 0) {
-            Group {
-                switch tab {
-                case .home: HomeView()
-                case .accounts: AccountsView()
-                case .budgets: BudgetsView()
-                case .transactions: TransactionsView()
-                }
+        // Apple's own tab bar: on iOS 26 and later it floats over the page as Liquid Glass.
+        TabView(selection: $tab) {
+            ForEach(AppTab.allCases) { item in
+                page(for: item)
+                    // Each tab draws the app's soft background itself (the tab view would be white).
+                    .background(Theme.background.ignoresSafeArea())
+                    .tabItem { Label(item.shortTitle, systemImage: item.symbol) }
+                    .tag(item)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            CustomTabBar(selection: $tab)
         }
+        .tint(Theme.slate)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(.light)   // the design is light-only for now
@@ -40,6 +38,18 @@ struct RootView: View {
                 SeedData.insertDefaults(into: context)
                 hasSeededDefaults = true
             }
+        }
+    }
+}
+
+extension RootView {
+    @ViewBuilder
+    private func page(for tab: AppTab) -> some View {
+        switch tab {
+        case .home: HomeView()
+        case .accounts: AccountsView()
+        case .budgets: BudgetsView()
+        case .transactions: TransactionsView()
         }
     }
 }

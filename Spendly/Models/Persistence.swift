@@ -1,7 +1,8 @@
 import Foundation
 import SwiftData
 
-/// Version 8 (current): adds `MortgageGroup` (a loan account and its interest category, shown together).
+/// Version 9 (current): adds `MortgageGroup.incomeCategoryIDsRaw` (income that counts against a mortgage, e.g. rent received).
+/// Version 8 (frozen in `SchemaV8.swift`): adds `MortgageGroup` (a loan account and its interest category, shown together).
 /// Version 7 (frozen in `SchemaV7.swift`): adds `RecurringBill.toAccountID` (recurring transfers).
 /// Version 6 (frozen in `SchemaV6.swift`): adds `RecurringBill.monthPricesRaw` (a planned price for single months).
 /// Version 5 (frozen in `SchemaV5.swift`): adds `RecurringBill`, and `MoneyTransaction.billID` / `billDueDate`
@@ -14,10 +15,10 @@ import SwiftData
 /// (`MoneyTransaction.givePercent` and `MoneyCategory.isGiving`; see `Giving`).
 ///
 /// When you change the models again: copy the live model classes, frozen, into a new
-/// `SchemaV8.swift` (nested, like `SchemaV7.swift`), add `SchemaV9` pointing to the live classes
-/// here, and add a stage from V8 to V9 to `SpendlyMigrationPlan`.
-enum SchemaV8: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(8, 0, 0) }
+/// `SchemaV9.swift` (nested, like `SchemaV8.swift`), add `SchemaV10` pointing to the live classes
+/// here, and add a stage from V9 to V10 to `SpendlyMigrationPlan`.
+enum SchemaV9: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(9, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [Account.self, MoneyCategory.self, MoneyTransaction.self, CategorySplit.self, Budget.self,
@@ -27,9 +28,9 @@ enum SchemaV8: VersionedSchema {
 
 enum SpendlyMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self, SchemaV9.self]
     }
-    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8] }
+    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8, v8ToV9] }
 
     /// Only adds a field with a default value (budgets start as not archived).
     static let v1ToV2 = MigrationStage.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)
@@ -45,11 +46,13 @@ enum SpendlyMigrationPlan: SchemaMigrationPlan {
     static let v6ToV7 = MigrationStage.lightweight(fromVersion: SchemaV6.self, toVersion: SchemaV7.self)
     /// Only adds a new table (no mortgage groups yet).
     static let v7ToV8 = MigrationStage.lightweight(fromVersion: SchemaV7.self, toVersion: SchemaV8.self)
+    /// Only adds a field with a default value (no income counted against a mortgage yet).
+    static let v8ToV9 = MigrationStage.lightweight(fromVersion: SchemaV8.self, toVersion: SchemaV9.self)
 }
 
 enum Persistence {
     static func makeContainer(inMemory: Bool = false) -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV8.self)
+        let schema = Schema(versionedSchema: SchemaV9.self)
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
         do {
             return try ModelContainer(for: schema,

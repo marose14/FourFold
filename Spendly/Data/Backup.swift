@@ -105,6 +105,8 @@ struct MortgageDTO: Codable {
     var accountID: UUID?
     var categoryID: UUID?
     var createdAt: Date
+    /// Income categories counted against the mortgage, "uuid,uuid".
+    var incomeCategoryIDs: String? = nil
 }
 
 /// One category's share of a split transaction.
@@ -203,7 +205,7 @@ enum BackupService {
         }
         file.mortgages = mortgages.map {
             MortgageDTO(id: $0.id, name: $0.name, accountID: $0.accountID, categoryID: $0.categoryID,
-                        createdAt: $0.createdAt)
+                        createdAt: $0.createdAt, incomeCategoryIDs: $0.incomeCategoryIDsRaw)
         }
         return file
     }
@@ -443,6 +445,7 @@ enum BackupService {
             m.accountID = dto.accountID
             m.categoryID = dto.categoryID
             m.createdAt = dto.createdAt
+            m.incomeCategoryIDsRaw = dto.incomeCategoryIDs ?? ""
             summary.mortgages += 1
         }
 
