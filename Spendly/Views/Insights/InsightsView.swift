@@ -141,10 +141,14 @@ struct InsightsSnapshot {
     let repeating: Set<UUID>
     /// The real transactions, to show and open the few that are listed.
     let byID: [UUID: MoneyTransaction]
+    /// Per year: money moved into mortgage and loan accounts (minus any taken back out).
+    let paidDown: [Int: Int]
+    /// Per year: money moved into investment accounts (minus any taken back out).
+    let invested: [Int: Int]
 
     @MainActor
     static func make(transactions: [MoneyTransaction], accounts: [Account], categories: [MoneyCategory],
-                     now: Date = .now) -> InsightsSnapshot {
+                     mortgageAccountIDs: Set<UUID> = [], now: Date = .now) -> InsightsSnapshot {
         let calendar = Calendar.current
         var rows: [Row] = []
         var titles: [UUID: String] = [:]
@@ -152,6 +156,11 @@ struct InsightsSnapshot {
         var bills = Set<UUID>()
         let counted = Set(accounts.filter { $0.includeInTotals && !$0.isArchived }.map(\.id))
         var flows: [(date: Date, amount: Int)] = []
+        // Where the money left over went: loans (mortgage groups and loan accounts) and investments.
+        let loans = mortgageAccountIDs.union(accounts.filter { $0.type == .loan }.map(\.id))
+        let investments = Set(accounts.filter { $0.type == .investment }.map(\.id))
+        var paidDown: [Int: Int] = [:]
+        var invested: [Int: Int] = [:]
         rows.reserveCapacity(transactions.count)
 
         for t in transactions {
@@ -178,6 +187,13 @@ struct InsightsSnapshot {
                 flow += t.amountMinor
             }
             if flow != 0 { flows.append((t.date, flow)) }
+            // Transfers between a loan or investment account and the rest; moves inside the group don't count.
+            if t.kind == .transfer, let from = t.account?.id, let to = t.toAccount?.id, let year = comps.year {
+                for (group, into) in [(loans, true), (investments, false)] where group.contains(from) != group.contains(to) {
+                    let amount = group.contains(to) ? t.amountMinor : -t.amountMinor
+                    if into { paidDown[year, default: 0] += amount } else { invested[year, default: 0] += amount }
+                }
+            }
         }
 
         // Repeating expenses: grouped by year, title and category first, so each one is only
@@ -210,7 +226,8 @@ struct InsightsSnapshot {
 
         return InsightsSnapshot(rows: rows, years: Array(min(firstYear, thisYear)...thisYear), categories: infos,
                                 netWorth: counted.isEmpty ? [] : netWorth, repeating: repeating,
-                                byID: Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }))
+                                byID: Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }),
+                                paidDown: paidDown, invested: invested)
     }
 
     func yearTotals(includeGiving: Bool) -> [YearTotals] {
@@ -265,6 +282,7 @@ struct InsightsSnapshot {
 struct InsightsView: View {
     @Query(sort: \MoneyTransaction.date) private var transactions: [MoneyTransaction]
     @Query private var accounts: [Account]
+    @Query private var mortgages: [MortgageGroup]
     @AppStorage(Preferences.homeIncludesGivingKey) private var includeGiving = true
 
     /// "Biggest one-off expenses": left-out categories and whether repeating expenses are hidden.
@@ -293,7 +311,8 @@ struct InsightsView: View {
         hasher.combine(accounts.count)
         hasher.combine(allCategories.count)
         for t in transactions { hasher.combine(t.updatedAt) }
-        for a in accounts { hasher.combine(a.includeInTotals); hasher.combine(a.isArchived); hasher.combine(a.openingBalanceMinor) }
+        for a in accounts { hasher.combine(a.includeInTotals); hasher.combine(a.isArchived); hasher.combine(a.openingBalanceMinor); hasher.combine(a.typeRaw) }
+        for m in mortgages { hasher.combine(m.accountID) }
         return hasher.finalize()
     }
 
@@ -320,7 +339,8 @@ struct InsightsView: View {
         .task(id: dataVersion) {
             // Let the page slide in (and the spinner show) before reading the data.
             if snapshot == nil { try? await Task.sleep(for: .milliseconds(250)) }
-            snapshot = InsightsSnapshot.make(transactions: transactions, accounts: accounts, categories: allCategories)
+            snapshot = InsightsSnapshot.make(transactions: transactions, accounts: accounts, categories: allCategories,
+                                             mortgageAccountIDs: Set(mortgages.compactMap(\.accountID)))
         }
     }
 
@@ -351,7 +371,8 @@ struct InsightsView: View {
 
                 if let year {
                     yearPicker(years)
-                    yearSummary(year, previous: previous)
+                    yearSummary(year, previous: previous,
+                                paidDown: snapshot.paidDown[year.year] ?? 0, invested: snapshot.invested[year.year] ?? 0)
                     averageMonth(year)
                     categories(for: year.year, snapshot: snapshot)
                     biggestExpenses(in: year.year, snapshot: snapshot)
@@ -476,12 +497,15 @@ struct InsightsView: View {
     }
 
     /// IN / OUT / LEFT for the year, the share of income kept, and how it compares with the year before.
-    private func yearSummary(_ year: YearTotals, previous: YearTotals?) -> some View {
+    private func yearSummary(_ year: YearTotals, previous: YearTotals?, paidDown: Int, invested: Int) -> some View {
         VStack(spacing: Spacing.m) {
-            HStack(spacing: Spacing.s) {
-                stat("In", Money.format(year.income), tint: Theme.green)
-                stat("Out", Money.format(year.expenses), tint: Theme.pink)
-                stat("Left", Money.format(year.leftOver, showSign: true), tint: Theme.beige)
+            VStack(spacing: 0) {
+                HStack(spacing: Spacing.s) {
+                    stat("In", Money.format(year.income), tint: Theme.green)
+                    stat("Out", Money.format(year.expenses), tint: Theme.pink)
+                    stat("Left", Money.format(year.leftOver, showSign: true), tint: Theme.beige)
+                }
+                leftOverSplit(year.leftOver, paidDown: paidDown, invested: invested)
             }
             if let rate = year.savingsRate {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -500,6 +524,54 @@ struct InsightsView: View {
                 }
             }
         }
+    }
+
+    /// Under LEFT: where what was left went. A beige panel joined to the LEFT box by a tab, split in
+    /// three: paid down on loans, put into investments, and the rest.
+    private func leftOverSplit(_ leftOver: Int, paidDown: Int, invested: Int) -> some View {
+        let rest = leftOver - paidDown - invested
+        return VStack(spacing: 0) {
+            // The tab: as wide as the LEFT box, under it, so the panel hangs from it.
+            GeometryReader { proxy in
+                let boxWidth = (proxy.size.width - Spacing.s * 2) / 3
+                Rectangle()
+                    .fill(Theme.beige)
+                    .frame(width: boxWidth * 0.5)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.trailing, boxWidth * 0.25)
+            }
+            .frame(height: Spacing.xs)
+            HStack(spacing: Spacing.xs) {
+                splitPart("Loans", paidDown, symbol: "house")
+                splitPart("Stocks", invested, symbol: "chart.line.uptrend.xyaxis")
+                splitPart("Rest", rest, symbol: "banknote", showSign: true)
+            }
+            .padding(Spacing.xs)
+            .background(Theme.beige, in: RoundedRectangle(cornerRadius: Radius.box - 6, style: .continuous))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Of what was left: \(Money.format(paidDown)) paid down on loans, \(Money.format(invested)) put into investments, \(Money.format(rest, showSign: true)) left after that")
+    }
+
+    private func splitPart(_ label: String, _ amount: Int, symbol: String, showSign: Bool = false) -> some View {
+        VStack(spacing: Spacing.xxs) {
+            Label(label.uppercased(), systemImage: symbol)
+                .font(AppFont.caption)
+                .tracking(Tracking.caps)
+                .labelStyle(.titleAndIcon)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(Theme.ink.opacity(0.7))
+            Text(Money.format(amount, showSign: showSign))
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(amount < 0 ? Theme.warningText : Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.s)
+        .padding(.horizontal, Spacing.xxs)
+        .background(.white.opacity(0.55), in: RoundedRectangle(cornerRadius: Radius.box - 10, style: .continuous))
     }
 
     /// Income and expenses in an average month of the year (this year: the months so far).
