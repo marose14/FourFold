@@ -110,6 +110,69 @@ enum Mortgages {
         return amount
     }
 
+    /// Mortgage payments over some months, split into the usual monthly repayment and extra payments.
+    struct Payments {
+        /// Per month: the part that counts as a regular repayment.
+        let regular: [Int]
+        /// Everything paid on top of the usual repayment in these months.
+        let extra: Int
+        /// The usual monthly repayment (0 when nothing was paid).
+        let usual: Int
+        var regularTotal: Int { regular.reduce(0, +) }
+    }
+
+    /// A month counts as regular when it is at most this much above the usual repayment
+    /// (so a slightly bigger month is not called an extra payment).
+    static let extraTolerance = 1.25
+
+    /// Splits each month's payments into the regular repayment and extra payments.
+    /// The usual repayment is the median of the months with a payment, so a few big extra
+    /// payments don't change it. A month up to 25 % above it counts in full; in a bigger month
+    /// only the usual amount counts, and the rest is an extra payment.
+    static func split(_ totals: [Int]) -> Payments {
+        let paid = totals.filter { $0 > 0 }.sorted()
+        guard !paid.isEmpty else { return Payments(regular: totals.map { _ in 0 }, extra: 0, usual: 0) }
+        let middle = paid.count / 2
+        let usual = paid.count % 2 == 1 ? paid[middle] : (paid[middle - 1] + paid[middle]) / 2
+        var extra = 0
+        let regular = totals.map { total -> Int in
+            guard total > 0 else { return 0 }
+            if Double(total) <= Double(usual) * extraTolerance { return total }
+            extra += total - usual
+            return usual
+        }
+        return Payments(regular: regular, extra: extra, usual: usual)
+    }
+
+    /// Money paid into the mortgage accounts in each month of `months` (first day of each month):
+    /// transfers into them and income straight into them. A transfer from one mortgage account to
+    /// another doesn't count (the money stays with the mortgages).
+    static func repaymentsByMonth(groups: [MortgageGroup], transactions: [MoneyTransaction],
+                                  months: [Date]) -> [Int] {
+        let loanIDs = Set(groups.compactMap(\.accountID))
+        guard !loanIDs.isEmpty, let first = months.first else { return months.map { _ in 0 } }
+        let calendar = Calendar.current
+        var byMonth: [Date: Int] = [:]
+        for t in transactions where t.date >= first {
+            let amount: Int
+            switch t.kind {
+            case .transfer:
+                guard let to = t.toAccount?.id, loanIDs.contains(to),
+                      !(t.account.map { loanIDs.contains($0.id) } ?? false) else { continue }
+                amount = t.amountMinor
+            case .income:
+                guard let account = t.account?.id, loanIDs.contains(account) else { continue }
+                amount = t.amountMinor
+            case .expense:
+                continue
+            }
+            if let month = calendar.dateInterval(of: .month, for: t.date)?.start {
+                byMonth[month, default: 0] += amount
+            }
+        }
+        return months.map { byMonth[$0] ?? 0 }
+    }
+
     /// The part of an expense booked in the interest category (or one of its sub-categories).
     static func interest(in t: MoneyTransaction, category: MoneyCategory) -> Int {
         guard t.kind == .expense else { return 0 }

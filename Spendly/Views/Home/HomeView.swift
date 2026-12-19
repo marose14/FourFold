@@ -37,6 +37,9 @@ struct HomeView: View {
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
     @Query private var bills: [RecurringBill]
     @Query private var budgets: [Budget]
+    @Query private var mortgages: [MortgageGroup]
+    /// The Difference page counts money paid into mortgages as money spent (its switch).
+    @AppStorage("differenceCountsMortgagePayments") private var countsMortgagePayments = true
     /// The This month gauge: count giving or leave it out (see `Stats.totals`).
     @AppStorage(Preferences.homeIncludesGivingKey) private var includeGiving = true
 
@@ -128,7 +131,12 @@ extension HomeView {
     fileprivate func pageView(_ index: Int) -> some View {
         switch index {
         case 0:
-            DifferencePage(points: Stats.lastMonths(12, sorted: transactions, includeGiving: includeGiving),
+            let points = Stats.lastMonths(12, sorted: transactions, includeGiving: includeGiving)
+            DifferencePage(points: points,
+                           repayments: mortgages.isEmpty ? nil
+                               : Mortgages.split(Mortgages.repaymentsByMonth(groups: mortgages, transactions: transactions,
+                                                                             months: points.map(\.monthStart))),
+                           countsRepayments: $countsMortgagePayments,
                            includeGiving: $includeGiving)
         case 1:
             TrendPage(points: Stats.lastMonths(12, sorted: transactions, includeGiving: includeGiving),

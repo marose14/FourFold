@@ -262,9 +262,22 @@ extension MonthChartPage where Header == EmptyView {
 /// 12 months are shown on top; the average is also a dashed line.
 struct DifferencePage: View {
     let points: [MonthPoint]
+    /// Money paid into mortgage accounts, split into the regular repayment and extra payments
+    /// (nil without mortgage groups).
+    var repayments: Mortgages.Payments? = nil
+    /// Count the regular repayments as money spent here: what is paid down every month isn't left
+    /// over to use. Extra payments (well above the usual repayment) are not counted: they are money
+    /// that was left over and put into the home, like saving. Only this page does this; everywhere
+    /// else a repayment is a transfer.
+    @Binding var countsRepayments: Bool
     @Binding var includeGiving: Bool
 
-    private var differences: [Int] { points.map { $0.income - $0.expenses } }
+    private var differences: [Int] {
+        points.indices.map { i in
+            let paid = countsRepayments ? (repayments?.regular[safe: i] ?? 0) : 0
+            return points[i].income - points[i].expenses - paid
+        }
+    }
     private var total: Int { differences.reduce(0, +) }
     /// The 12 months' average, this month included.
     private var average: Int {
@@ -302,7 +315,44 @@ struct DifferencePage: View {
             .minimumScaleFactor(0.7)
             .padding(.horizontal, Spacing.screen)
             .padding(.top, Spacing.xs)
+
+            // With mortgages: a switch that says whether their payments count as spent here.
+            if let repayments {
+                let paid = repayments.regularTotal
+                Toggle(isOn: $countsRepayments.animation(.easeInOut(duration: 0.3))) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Mortgage payments count as spent")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.ink.opacity(0.75))
+                        Text(countsRepayments
+                             ? "\(Money.format(paid)) taken off (about \(Money.format(repayments.usual)) a month)"
+                             : "Not counted: \(Money.format(paid)) paid down in 12 months")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(Theme.ink.opacity(0.5))
+                        if repayments.extra > 0 {
+                            Text("\(Money.format(repayments.extra)) in extra payments never counted")
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(Theme.ink.opacity(0.5))
+                        }
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                }
+                .toggleStyle(.switch)
+                .tint(Theme.slate)
+                .controlSize(.mini)
+                .padding(.horizontal, Spacing.screen + Spacing.s)
+                .padding(.top, Spacing.xs)
+                .sensoryFeedback(.selection, trigger: countsRepayments)
+            }
         }
+    }
+}
+
+extension Array {
+    /// The element at `index`, or nil when it is out of range.
+    subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
     }
 }
 
