@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+
+# Xcode: per-user state (window layout, breakpoints, personal schemes)
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# Xcode: build output
+build/
+DerivedData/
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcarchive
+
+# Swift Package Manager
+.build/
+.swiftpm/
+/Packages/
+
+# Editors / tools
+*.swp
+*~
+.vscode/
+.idea/
+
+# Claude Code: personal settings
+.claude/settings.local.json
