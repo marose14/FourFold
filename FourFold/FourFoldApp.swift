@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct SpendlyApp: App {
+struct FourFoldApp: App {
     let container = Persistence.makeContainer()
 
     var body: some Scene {

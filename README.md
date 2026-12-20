@@ -1,19 +1,19 @@
-# Spendly
+# FourFold
 
 A personal money tracker for iPhone, built with SwiftUI, SwiftData and Swift Charts.
 Requires iOS 17 or later and Xcode 16 or later.
 
 ## Run it on your iPhone
 
-1. **Open the project.** Double-click `Spendly.xcodeproj`.
+1. **Open the project.** Double-click `FourFold.xcodeproj`.
 2. **Sign in to Xcode with your Apple ID** (a free one works): *Xcode → Settings → Accounts → +*.
-3. **Set up signing.** Click the blue *Spendly* project at the top of the left sidebar → target *Spendly* → *Signing & Capabilities*:
+3. **Set up signing.** Click the blue *FourFold* project at the top of the left sidebar → target *FourFold* → *Signing & Capabilities*:
    - *Team*: choose your name (Personal Team).
-   - *Bundle Identifier*: change `com.CHANGE-ME.spendly` to something unique, e.g. `no.yourname.spendly`.
+   - *Bundle Identifier*: change `com.CHANGE-ME.spendly` to something unique, e.g. `no.yourname.fourfold`. (Already have the app on your phone? Keep the bundle identifier you used before, or it starts with an empty database.)
 4. **Connect your iPhone** with a cable, unlock it and tap *Trust This Computer*.
 5. **Turn on Developer Mode** on the iPhone (shows up after step 4): *Settings → Privacy & Security → Developer Mode → On*, then restart the phone.
 6. **Run.** In the Xcode toolbar, pick your iPhone as the run destination and press **⌘R**.
-7. **Trust the app the first time.** If the phone says "Untrusted Developer": *Settings → General → VPN & Device Management → your Apple ID → Trust*. Then open Spendly again.
+7. **Trust the app the first time.** If the phone says "Untrusted Developer": *Settings → General → VPN & Device Management → your Apple ID → Trust*. Then open FourFold again.
 
 Tip: first try it in the simulator (pick e.g. "iPhone 16" as destination, ⌘R). There, the ☰ menu → *Add sample data* fills 12 months of fake data so the charts come alive.
 
@@ -52,8 +52,8 @@ Rules:
 ## Project layout
 
 ```
-Spendly/
-  SpendlyApp.swift          app entry + root view with the tab bar
+FourFold/
+  FourFoldApp.swift          app entry + root view with the tab bar
   Models/                   SwiftData models, schema version, seed/sample data
   Data/Backup.swift         JSON backup format, import/export, CSV
   Support/                  money formatting, statistics, theme colours
@@ -64,4 +64,4 @@ Spendly/
   Views/MenuView.swift      ☰ menu: export, import, sample data
 ```
 
-New `.swift` files you add inside the `Spendly` folder are picked up by Xcode automatically.
+New `.swift` files you add inside the `FourFold` folder are picked up by Xcode automatically.

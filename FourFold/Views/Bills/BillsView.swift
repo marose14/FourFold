@@ -125,7 +125,7 @@ struct BillsView: View {
                 .foregroundStyle(Theme.slate)
             Text("No recurring bills yet")
                 .font(AppFont.title)
-            Text("Add rent, subscriptions, salary, savings transfers and other things that come every month. Spendly reminds you when one is due.")
+            Text("Add rent, subscriptions, salary, savings transfers and other things that come every month. FourFold reminds you when one is due.")
                 .font(AppFont.body)
                 .foregroundStyle(Theme.ink.opacity(0.65))
                 .multilineTextAlignment(.center)

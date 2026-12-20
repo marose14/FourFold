@@ -7,13 +7,13 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		5D0A00000000000000000001 /* Spendly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Spendly.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5D0A00000000000000000001 /* FourFold.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FourFold.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		5D0A00000000000000000002 /* Spendly */ = {
+		5D0A00000000000000000002 /* FourFold */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Spendly;
+			path = FourFold;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -32,7 +32,7 @@
 		5D0A00000000000000000004 = {
 			isa = PBXGroup;
 			children = (
-				5D0A00000000000000000002 /* Spendly */,
+				5D0A00000000000000000002 /* FourFold */,
 				5D0A00000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -40,7 +40,7 @@
 		5D0A00000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				5D0A00000000000000000001 /* Spendly.app */,
+				5D0A00000000000000000001 /* FourFold.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,9 +48,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		5D0A00000000000000000006 /* Spendly */ = {
+		5D0A00000000000000000006 /* FourFold */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 5D0A0000000000000000000A /* Build configuration list for PBXNativeTarget "Spendly" */;
+			buildConfigurationList = 5D0A0000000000000000000A /* Build configuration list for PBXNativeTarget "FourFold" */;
 			buildPhases = (
 				5D0A00000000000000000007 /* Sources */,
 				5D0A00000000000000000003 /* Frameworks */,
@@ -61,13 +61,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				5D0A00000000000000000002 /* Spendly */,
+				5D0A00000000000000000002 /* FourFold */,
 			);
-			name = Spendly;
+			name = FourFold;
 			packageProductDependencies = (
 			);
-			productName = Spendly;
-			productReference = 5D0A00000000000000000001 /* Spendly.app */;
+			productName = FourFold;
+			productReference = 5D0A00000000000000000001 /* FourFold.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -85,7 +85,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 5D0A0000000000000000000B /* Build configuration list for PBXProject "Spendly" */;
+			buildConfigurationList = 5D0A0000000000000000000B /* Build configuration list for PBXProject "FourFold" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -99,7 +99,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				5D0A00000000000000000006 /* Spendly */,
+				5D0A00000000000000000006 /* FourFold */,
 			);
 		};
 /* End PBXProject section */
@@ -251,7 +251,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Spendly;
+				INFOPLIST_KEY_CFBundleDisplayName = FourFold;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -284,7 +284,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Spendly;
+				INFOPLIST_KEY_CFBundleDisplayName = FourFold;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -311,7 +311,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		5D0A0000000000000000000A /* Build configuration list for PBXNativeTarget "Spendly" */ = {
+		5D0A0000000000000000000A /* Build configuration list for PBXNativeTarget "FourFold" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				5D0A0000000000000000000E /* Debug */,
@@ -320,7 +320,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		5D0A0000000000000000000B /* Build configuration list for PBXProject "Spendly" */ = {
+		5D0A0000000000000000000B /* Build configuration list for PBXProject "FourFold" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				5D0A0000000000000000000C /* Debug */,

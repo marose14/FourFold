@@ -130,7 +130,7 @@ struct MenuView: View {
             } message: {
                 Text("This cannot be undone. Export a backup first if you want to keep anything. Default categories and an everyday account will be recreated.")
             }
-            .alert("Spendly", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            .alert("FourFold", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) { message = nil }
             } message: {
                 Text(message ?? "")
@@ -154,7 +154,7 @@ struct MenuView: View {
             let data = try BackupService.encode(try BackupService.makeBackup(from: context))
             exportDocument = ExportDocument(data: data)
             exportType = .json
-            exportName = "Spendly-backup-\(dateStamp).json"
+            exportName = "FourFold-backup-\(dateStamp).json"
             isExporting = true
         } catch {
             message = "Could not create backup: \(error.localizedDescription)"
@@ -165,7 +165,7 @@ struct MenuView: View {
         do {
             exportDocument = ExportDocument(data: try BackupService.transactionsCSV(from: context))
             exportType = .commaSeparatedText
-            exportName = "Spendly-transactions-\(dateStamp).csv"
+            exportName = "FourFold-transactions-\(dateStamp).csv"
             isExporting = true
         } catch {
             message = "Could not create CSV: \(error.localizedDescription)"

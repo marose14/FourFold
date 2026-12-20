@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 // Amounts are in minor units (øre): 12345 = kr 123,45.
 
 struct BackupFile: Codable {
-    var format: String = "spendly-backup"
+    var format: String = "fourfold-backup"
     /// 2 added the giving fields (`isGiving`, `givePercent`); 3 added `splits` on transactions;
     /// 4 added `bills` and the bill fields on transactions.
     /// Older backups still import (the newer fields are optional).
@@ -146,7 +146,7 @@ enum BackupError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notABackup: return "This file is not a Spendly backup."
+        case .notABackup: return "This file is not a FourFold backup."
         case .newerVersion(let v): return "This backup was made by a newer version of the app (format \(v)). Update the app first."
         }
     }
@@ -221,7 +221,7 @@ enum BackupService {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let backup = try? decoder.decode(BackupFile.self, from: data),
-              backup.format == "spendly-backup" else {
+              ["fourfold-backup", "spendly-backup"].contains(backup.format) else {
             throw BackupError.notABackup
         }
         if backup.schemaVersion > 4 { throw BackupError.newerVersion(backup.schemaVersion) }

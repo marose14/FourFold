@@ -16,7 +16,7 @@ import SwiftData
 ///
 /// When you change the models again: copy the live model classes, frozen, into a new
 /// `SchemaV9.swift` (nested, like `SchemaV8.swift`), add `SchemaV10` pointing to the live classes
-/// here, and add a stage from V9 to V10 to `SpendlyMigrationPlan`.
+/// here, and add a stage from V9 to V10 to `FourFoldMigrationPlan`.
 enum SchemaV9: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(9, 0, 0) }
 
@@ -26,7 +26,7 @@ enum SchemaV9: VersionedSchema {
     }
 }
 
-enum SpendlyMigrationPlan: SchemaMigrationPlan {
+enum FourFoldMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
         [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self, SchemaV9.self]
     }
@@ -56,7 +56,7 @@ enum Persistence {
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
         do {
             return try ModelContainer(for: schema,
-                                      migrationPlan: SpendlyMigrationPlan.self,
+                                      migrationPlan: FourFoldMigrationPlan.self,
                                       configurations: [configuration])
         } catch {
             fatalError("Could not open the database: \(error)")
