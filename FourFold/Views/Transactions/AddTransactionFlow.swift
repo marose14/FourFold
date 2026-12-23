@@ -532,18 +532,27 @@ struct AddTransactionFlow: View {
         }
     }
 
+    /// The gaps shrink when the calculator is open. On a phone too small for all of it, this part scrolls,
+    /// so that the top of the page is never pushed up under the clock.
     private var singleAmount: some View {
-            VStack(spacing: Spacing.xl) {
-                Spacer()
-                AmountField(text: $amountText,
-                            currencySymbol: Money.symbol(for: currency),
-                            focused: $amountFocused)
-                if kind == .income && !isTransfer {
-                    givingSplit
+        GeometryReader { space in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer(minLength: Spacing.xs)
+                    AmountField(text: $amountText,
+                                currencySymbol: Money.symbol(for: currency),
+                                focused: $amountFocused)
+                    if kind == .income && !isTransfer {
+                        givingSplit
+                            .padding(.top, Spacing.l)
+                    }
+                    Spacer(minLength: Spacing.xs)
+                    Spacer(minLength: 0)
                 }
-                Spacer()
-                Spacer()
+                .frame(maxWidth: .infinity, minHeight: space.size.height)
             }
+            .scrollBounceBehavior(.basedOnSize)
+        }
     }
 
     /// GIVE AWAY 10% ✎, tap to change the percent for this income.
