@@ -52,7 +52,7 @@ struct BudgetsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .navigationTitle("Budgets")
+            .navigationTitle(L("Budgets"))   // L: an open page's heading follows a change of language
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     HamburgerMenu {

@@ -149,7 +149,7 @@ struct TransactionsView: View {
             }
             .onChange(of: sort) { monthsShown = Self.firstMonths }
             .onChange(of: flipped) { monthsShown = Self.firstMonths }
-            .navigationTitle("Transactions")
+            .navigationTitle(L("Transactions"))   // L: an open page's heading follows a change of language
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     sortMenu

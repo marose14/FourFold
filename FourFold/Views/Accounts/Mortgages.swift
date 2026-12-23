@@ -54,7 +54,7 @@ struct MortgageGroupEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Name, e.g. House mortgage", text: $name)
+                    TextField("Name, e.g. Student loan", text: $name)
                 }
 
                 Section {
@@ -105,14 +105,14 @@ struct MortgageGroupEditor: View {
                         .disabled(parentChosen)
                     }
                 } header: {
-                    Text("Income from the home (optional)")
+                    Text("Income that covers the interest (optional)")
                 } footer: {
-                    Text("For example rent while you let the place out. This income counts against the interest, so you see what the home really cost (net). Choosing a category includes its sub-categories.")
+                    Text("For example rent, if the loan is for a home you let out. This income counts against the interest, so you see what the loan really cost (net). Choosing a category includes its sub-categories.")
                 }
 
                 if existing != nil {
                     Section {
-                        Button("Delete mortgage group", role: .destructive) { confirmingDelete = true }
+                        Button("Delete loan", role: .destructive) { confirmingDelete = true }
                     } footer: {
                         Text("The account, the category and their transactions are kept.")
                     }
@@ -120,7 +120,7 @@ struct MortgageGroupEditor: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle(existing == nil ? "Set mortgage group" : "Change mortgage group")
+            .navigationTitle(existing == nil ? "Set up loan" : "Change loan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -131,7 +131,7 @@ struct MortgageGroupEditor: View {
                         .disabled(!canSave)
                 }
             }
-            .confirmationDialog(L("Delete \(existing?.name ?? L("mortgage group"))?"), isPresented: $confirmingDelete,
+            .confirmationDialog(L("Delete \(existing?.name ?? L("loan"))?"), isPresented: $confirmingDelete,
                                 titleVisibility: .visible) {
                 Button(L("Delete"), role: .destructive) {
                     if let existing { context.delete(existing) }
@@ -165,7 +165,7 @@ struct MortgageGroupEditor: View {
     private func save() {
         guard let accountID, let categoryID else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let finalName = trimmed.isEmpty ? (accounts.first { $0.id == accountID }?.name ?? L("Mortgage")) : trimmed
+        let finalName = trimmed.isEmpty ? (accounts.first { $0.id == accountID }?.name ?? L("Loan")) : trimmed
         if let existing {
             existing.name = finalName
             existing.accountID = accountID
@@ -181,9 +181,9 @@ struct MortgageGroupEditor: View {
     }
 }
 
-// MARK: - The Mortgages tab
+// MARK: - The Loans tab
 
-/// Tab 3: the saved mortgage groups (tap one to see its graphs) and a button to set up another.
+/// Tab 3: the saved loans (mortgages, student loans and so on) (tap one to see its graphs) and a button to set up another.
 struct MortgagesView: View {
     @Environment(\.modelContext) private var context
 
@@ -221,7 +221,7 @@ struct MortgagesView: View {
                 .padding(Spacing.screen)
             }
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("Mortgages")
+            .navigationTitle(L("Loans"))   // L: an open page's heading follows a change of language
             .sheet(item: $editing) { request in
                 MortgageGroupEditor(existing: request.group)
             }
@@ -232,7 +232,7 @@ struct MortgagesView: View {
         Button {
             editing = MortgageEditRequest(group: nil)
         } label: {
-            Label(L("Set mortgage group").uppercased(), systemImage: "plus")
+            Label(L("Set up loan").uppercased(), systemImage: "plus")
                 .font(AppFont.caption)
                 .tracking(Tracking.caps)
                 .foregroundStyle(Theme.ink)
@@ -246,10 +246,10 @@ struct MortgagesView: View {
 
     private var emptyState: some View {
         VStack(spacing: Spacing.s) {
-            Image(systemName: "house")
+            Image(systemName: "percent")
                 .font(AppFont.icon(34, weight: .regular))
                 .foregroundStyle(Theme.slate)
-            Text("No mortgages yet")
+            Text("No loans yet")
                 .font(AppFont.title)
             Text("Put a loan account and its interest category together to follow how the loan is paid back and what the interest costs.")
                 .font(AppFont.body)
@@ -286,7 +286,7 @@ struct MortgagesView: View {
                     Text(Money.format(history.debtNow, currency: currency)).font(AppFont.value).monospacedDigit()
                 }
                 Spacer()
-                // With income from the home: what it cost after that income.
+                // With income that covers the interest: what it cost after that income.
                 let hasIncome = !group.incomeCategoryIDs.isEmpty
                 let cost = hasIncome ? history.netCost : history.interest
                 VStack(alignment: .trailing, spacing: 2) {
@@ -312,9 +312,9 @@ struct MortgageEditRequest: Identifiable {
     let group: MortgageGroup?
 }
 
-// MARK: - One mortgage
+// MARK: - One loan
 
-/// The page of one mortgage. Goes back to the list when the mortgage is deleted from here.
+/// The page of one loan. Goes back to the list when the loan is deleted from here.
 private struct MortgagePage: View {
     let id: UUID
 
@@ -389,7 +389,7 @@ struct MortgageDetailView: View {
                     chartCard(title: L("Net cost"), total: Money.format(history.netCost, currency: currency)) {
                         VStack(alignment: .leading, spacing: Spacing.s) {
                             netChart(history)
-                            Text("Interest minus income from the home, each month. Above 0 the home cost you money; below 0 the income was more than the interest.")
+                            Text("Interest minus the income that covers it, each month. Above 0 the loan cost you money; below 0 the income was more than the interest.")
                                 .font(.caption)
                                 .foregroundStyle(Theme.ink.opacity(0.55))
                         }

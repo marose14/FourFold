@@ -321,7 +321,7 @@ struct DifferencePage: View {
                 let paid = repayments.regularTotal
                 Toggle(isOn: $countsRepayments.animation(.easeInOut(duration: 0.3))) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Mortgage payments count as spent")
+                        Text("Loan payments count as spent")
                             .font(.footnote)
                             .foregroundStyle(Theme.ink.opacity(0.75))
                         Text(countsRepayments

@@ -295,16 +295,6 @@
         }
       }
     },
-    "%lld transactions, %lld accounts, %lld categories, %lld budgets, %lld recurring bills and %lld mortgages imported." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld transaksjoner, %lld kontoer, %lld kategorier, %lld budsjetter, %lld faste regninger og %lld boliglån importert."
-          }
-        }
-      }
-    },
     "%lld unchecked" : {
       "localizations" : {
         "nb" : {
@@ -1124,12 +1114,12 @@
         }
       }
     },
-    "Change mortgage group" : {
+    "Change loan" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Endre boliglånsgruppe"
+            "value" : "Endre lån"
           }
         }
       }
@@ -1610,12 +1600,12 @@
         }
       }
     },
-    "Delete mortgage group" : {
+    "Delete loan" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slett boliglånsgruppe"
+            "value" : "Slett lån"
           }
         }
       }
@@ -2040,16 +2030,6 @@
         }
       }
     },
-    "For example rent while you let the place out. This income counts against the interest, so you see what the home really cost (net). Choosing a category includes its sub-categories." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For eksempel leieinntekter mens du leier ut boligen. Inntekten trekkes fra rentene, så du ser hva boligen egentlig kostet (netto). Velger du en kategori, er underkategoriene med."
-          }
-        }
-      }
-    },
     "For the home screen's graphs, the This month gauge and the pie. Off: incomes count without the share set aside for giving, and gifts don't count as expenses." : {
       "localizations" : {
         "nb" : {
@@ -2373,12 +2353,12 @@
         }
       }
     },
-    "Income from the home (optional)" : {
+    "Income that covers the interest (optional)" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inntekt fra boligen (valgfritt)"
+            "value" : "Inntekt som dekker rentene (valgfritt)"
           }
         }
       }
@@ -2445,16 +2425,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rentekategori"
-          }
-        }
-      }
-    },
-    "Interest minus income from the home, each month. Above 0 the home cost you money; below 0 the income was more than the interest." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renter minus inntekt fra boligen, hver måned. Over 0 kostet boligen deg penger. Under 0 var inntekten høyere enn rentene."
           }
         }
       }
@@ -2839,42 +2809,22 @@
         }
       }
     },
-    "Mortgage" : {
+    "loan" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boliglån"
+            "value" : "lån"
           }
         }
       }
     },
-    "mortgage group" : {
+    "Loan payments count as spent" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boliglånsgruppe"
-          }
-        }
-      }
-    },
-    "Mortgage payments count as spent" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boliglånsbetalinger regnes som brukt"
-          }
-        }
-      }
-    },
-    "Mortgages" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boliglån"
+            "value" : "Nedbetaling av lån regnes som brukt"
           }
         }
       }
@@ -2949,12 +2899,12 @@
         }
       }
     },
-    "Name, e.g. House mortgage" : {
+    "Name, e.g. Student loan" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Navn, f.eks. Huslån"
+            "value" : "Navn, f.eks. Studielån"
           }
         }
       }
@@ -3179,12 +3129,12 @@
         }
       }
     },
-    "No mortgages yet" : {
+    "No loans yet" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingen boliglån ennå"
+            "value" : "Ingen lån ennå"
           }
         }
       }
@@ -3899,12 +3849,12 @@
         }
       }
     },
-    "Set mortgage group" : {
+    "Set up loan" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lag boliglånsgruppe"
+            "value" : "Sett opp lån"
           }
         }
       }
@@ -4955,6 +4905,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Null"
+          }
+        }
+      }
+    },
+    "%lld transactions, %lld accounts, %lld categories, %lld budgets, %lld recurring bills and %lld loans imported." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transaksjoner, %lld kontoer, %lld kategorier, %lld budsjetter, %lld faste regninger og %lld lån importert."
+          }
+        }
+      }
+    },
+    "For example rent, if the loan is for a home you let out. This income counts against the interest, so you see what the loan really cost (net). Choosing a category includes its sub-categories." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For eksempel leieinntekter, hvis lånet gjelder en bolig du leier ut. Inntekten trekkes fra rentene, så du ser hva lånet egentlig kostet (netto). Velger du en kategori, er underkategoriene med."
+          }
+        }
+      }
+    },
+    "Interest minus the income that covers it, each month. Above 0 the loan cost you money; below 0 the income was more than the interest." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renter minus inntekten som dekker dem, hver måned. Over 0 kostet lånet deg penger. Under 0 var inntekten høyere enn rentene."
           }
         }
       }

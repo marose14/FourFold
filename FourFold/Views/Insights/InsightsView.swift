@@ -543,7 +543,7 @@ struct InsightsView: View {
             }
             .frame(height: Spacing.xs)
             HStack(spacing: Spacing.xs) {
-                splitPart(L("Loans"), paidDown, symbol: "house")
+                splitPart(L("Loans"), paidDown, symbol: "percent")
                 splitPart(L("Stocks"), invested, symbol: "chart.line.uptrend.xyaxis")
                 splitPart(L("Rest"), rest, symbol: "banknote", showSign: true)
             }

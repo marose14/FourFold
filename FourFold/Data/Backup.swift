@@ -150,7 +150,7 @@ struct ImportSummary {
     var mortgages = 0
 
     var description: String {
-        L("\(transactions) transactions, \(accounts) accounts, \(categories) categories, \(budgets) budgets, \(bills) recurring bills and \(mortgages) mortgages imported.")
+        L("\(transactions) transactions, \(accounts) accounts, \(categories) categories, \(budgets) budgets, \(bills) recurring bills and \(mortgages) loans imported.")
     }
 }
 

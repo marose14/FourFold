@@ -161,7 +161,7 @@ enum AppTab: Int, CaseIterable, Identifiable {
         switch self {
         case .home: return "house.fill"
         case .accounts: return "building.columns.fill"
-        case .mortgages: return "key.fill"      // Home already has the house
+        case .mortgages: return "percent"
         case .budgets: return "chart.pie.fill"
         case .transactions: return "list.bullet.rectangle.portrait.fill"
         }
@@ -171,7 +171,7 @@ enum AppTab: Int, CaseIterable, Identifiable {
         switch self {
         case .home: return L("Home")
         case .accounts: return L("Accounts")
-        case .mortgages: return L("Mortgages")
+        case .mortgages: return L("Loans")
         case .budgets: return L("Budgets & categories")
         case .transactions: return L("Transactions")
         }
