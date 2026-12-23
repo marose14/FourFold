@@ -81,6 +81,42 @@ enum Calculator {
     }
 }
 
+// MARK: - Spaces in big numbers
+
+/// Amount fields show "1 000 + 2 500,50" while their text stays "1000 + 2500,50".
+enum AmountGrouping {
+    private static let space: Character = "\u{00A0}"   // the same as in `Money.format`; never breaks a line
+
+    static func grouped(_ text: String) -> String {
+        var result = "", digits = ""
+        var isDecimals = false
+        func flush() {
+            for (i, digit) in digits.enumerated() {
+                if !isDecimals, i > 0, (digits.count - i).isMultiple(of: 3) { result.append(space) }
+                result.append(digit)
+            }
+            digits = ""
+        }
+        for ch in text {
+            if ch.isNumber {
+                digits.append(ch)
+            } else {
+                flush()
+                isDecimals = ch == "," || ch == "."
+                result.append(ch)
+            }
+        }
+        flush()
+        return result
+    }
+
+    /// Takes away spaces inside numbers, also in pasted text. The ones around + − × ÷ stay.
+    static func ungrouped(_ text: String) -> String {
+        text.replacingOccurrences(of: "(?<=[0-9])[ \\u00A0\\u202F]+(?=[0-9])", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "[\\u00A0\\u202F]", with: "", options: .regularExpression)
+    }
+}
+
 // MARK: - Keys
 
 enum CalculatorKey: Hashable {
@@ -188,7 +224,7 @@ struct CalculatorKeypad: View {
             Spacer()
             if Calculator.isExpression(model.text) {
                 if let value = Money.parse(model.text) {
-                    Text("= \(Money.editableString(value)) \(model.currencySymbol)")
+                    Text("= \(AmountGrouping.grouped(Money.editableString(value))) \(model.currencySymbol)")
                         .foregroundStyle(Theme.slate)
                 } else {
                     Text("Not a number")
@@ -294,8 +330,8 @@ struct CalculatorField: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextField {
         let field = CalculatorTextField()
         field.delegate = context.coordinator
-        field.placeholder = placeholder
-        field.text = text
+        field.placeholder = AmountGrouping.grouped(placeholder)
+        field.text = AmountGrouping.grouped(text)
         field.font = font
         field.textAlignment = alignment
         field.textColor = UIColor(Theme.ink)
@@ -312,10 +348,11 @@ struct CalculatorField: UIViewRepresentable {
 
     func updateUIView(_ field: UITextField, context: Context) {
         context.coordinator.parent = self
-        if field.text != text { field.text = text }
+        let shown = AmountGrouping.grouped(text)
+        if field.text != shown { field.text = shown }
         context.coordinator.model.text = text
         context.coordinator.model.currencySymbol = currencySymbol
-        field.placeholder = placeholder
+        field.placeholder = AmountGrouping.grouped(placeholder)
         if field.font != font { field.font = font }
         field.textAlignment = alignment
         if let isFocused {
@@ -363,7 +400,7 @@ struct CalculatorField: UIViewRepresentable {
 
         func press(_ key: CalculatorKey) {
             UIDevice.current.playInputClick()
-            let new = CalculatorEditing.apply(key, to: field?.text ?? parent.text)
+            let new = CalculatorEditing.apply(key, to: field?.text.map(AmountGrouping.ungrouped) ?? parent.text)
             setText(new)
             if key == .done {
                 // Closed in the screen's state first, or the next update would open it again.
@@ -373,13 +410,22 @@ struct CalculatorField: UIViewRepresentable {
         }
 
         private func setText(_ new: String) {
-            field?.text = new
+            field?.text = AmountGrouping.grouped(new)
             model.text = new
             if parent.text != new { parent.text = new }
         }
 
+        /// Pasted, or typed on a real keyboard.
         @objc func editingChanged(_ field: UITextField) {
-            let new = field.text ?? ""
+            let new = AmountGrouping.ungrouped(field.text ?? "")
+            let shown = AmountGrouping.grouped(new)
+            if field.text != shown {
+                // The cursor stays the same distance from the end when the spaces move.
+                let fromEnd = field.selectedTextRange.map { field.offset(from: field.endOfDocument, to: $0.end) } ?? 0
+                field.text = shown
+                let place = field.position(from: field.endOfDocument, offset: fromEnd) ?? field.endOfDocument
+                field.selectedTextRange = field.textRange(from: place, to: place)
+            }
             model.text = new
             if parent.text != new { parent.text = new }
         }
