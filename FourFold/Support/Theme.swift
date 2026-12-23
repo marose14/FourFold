@@ -57,14 +57,18 @@ enum Theme {
         "E3A59B", "C9C08F", "9DB4D3", "D6A6C4", "56656F", "BFAE9F"
     ]
 
-    /// Commonly useful SF Symbols for categories.
+    /// The app's own symbol, drawn in Assets: Apple has no toilet roll.
+    static let toiletRollSymbol = "toiletroll.fill"
+
+    /// Commonly useful symbols for categories.
     static let categorySymbols: [String] = [
         "house.fill", "cart.fill", "fork.knife", "car.fill", "bus.fill", "fuelpump.fill",
         "bolt.fill", "wifi", "iphone", "cross.case.fill", "pills.fill", "bag.fill",
         "tshirt.fill", "gift.fill", "heart.fill", "pawprint.fill", "figure.run", "gamecontroller.fill",
         "film.fill", "music.note", "book.fill", "graduationcap.fill", "airplane", "bed.double.fill",
         "wrench.and.screwdriver.fill", "doc.text.fill", "percent", "briefcase.fill", "banknote.fill", "plus.circle.fill",
-        "arrow.uturn.backward.circle.fill", "ellipsis.circle.fill", "tag.fill", "leaf.fill", "cup.and.saucer.fill", "sparkles"
+        "arrow.uturn.backward.circle.fill", "ellipsis.circle.fill", "tag.fill", "leaf.fill", "cup.and.saucer.fill", "sparkles",
+        "carrot.fill", "popcorn.fill", toiletRollSymbol, "sofa.fill", "key.fill", "questionmark.circle.fill"
     ]
 }
 

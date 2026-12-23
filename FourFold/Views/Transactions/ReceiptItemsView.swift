@@ -316,7 +316,7 @@ struct ReceiptItemsView: View {
             if let category = options.first(where: { $0.id == id }) { onMove(moving, category) }
         })) {
             ForEach(options) { category in
-                Label(category.fullName, systemImage: category.symbol).tag(Optional(category.id))
+                Label { Text(category.fullName) } icon: { Image(symbol: category.symbol) }.tag(Optional(category.id))
             }
         }
         .pickerStyle(.inline)
@@ -414,7 +414,7 @@ struct ReceiptItemsView: View {
     private func choice(_ title: String, symbol: String, isOn: Bool = false, _ run: @escaping () -> Void) -> some View {
         Button { choose(run) } label: {
             HStack(spacing: Spacing.s) {
-                Image(systemName: symbol)
+                Image(symbol: symbol)
                     .font(AppFont.icon(16, weight: .regular))
                     .foregroundStyle(Theme.slate)
                     .frame(width: 26)

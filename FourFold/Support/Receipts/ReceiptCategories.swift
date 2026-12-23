@@ -131,7 +131,10 @@ enum ReceiptCategories {
     private static func named(for topic: ReceiptTopic, among usable: [MoneyCategory]) -> MoneyCategory? {
         let names = usable.map { (category: $0, name: ReceiptParser.plain($0.name)) }
         for word in topic.categoryWords {
-            if let match = names.first(where: { ReceiptParser.contains(word, in: $0.name) }) { return match.category }
+            guard let match = names.first(where: { ReceiptParser.contains(word, in: $0.name) }) else { continue }
+            // Its sub-category when that has the exact name: food goes in Groceries › Food.
+            return names.first { $0.category.parent?.id == match.category.id && topic.categoryWords.contains($0.name) }?.category
+                ?? match.category
         }
         return nil
     }
@@ -149,7 +152,7 @@ enum ReceiptCategories {
         guard let schema = try? GenerationSchema(root: answer, dependencies: []) else { return nil }
         let session = LanguageModelSession(instructions: """
             You sort receipts into spending categories. Look at the shop and at what was bought, and pick the one \
-            category that fits best. Prefer a specific category ("Food › Groceries") to a general one ("Food"). \
+            category that fits best. Prefer a specific category ("Groceries › Food") to a general one ("Groceries"). \
             Answer "\(none)" when no category fits.
             """)
         let text = info.lines.joined(separator: "\n").prefix(1500)

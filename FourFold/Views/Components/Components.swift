@@ -185,7 +185,14 @@ enum AppTab: Int, CaseIterable, Identifiable {
 
 // MARK: - Small helpers
 
-/// A coloured circle with an SF Symbol, used in lists.
+extension Image {
+    /// A category's symbol: one of Apple's, or the app's own.
+    init(symbol: String) {
+        if symbol == Theme.toiletRollSymbol { self.init(symbol) } else { self.init(systemName: symbol) }
+    }
+}
+
+/// A coloured circle with a symbol, used in lists.
 struct SymbolBadge: View {
     let symbol: String
     let colorHex: String
@@ -194,7 +201,7 @@ struct SymbolBadge: View {
     var body: some View {
         ZStack {
             Circle().fill(Color(hex: colorHex))
-            Image(systemName: symbol)
+            Image(symbol: symbol)
                 .font(.system(size: size * 0.45, weight: .semibold))
                 .foregroundStyle(.white)
         }

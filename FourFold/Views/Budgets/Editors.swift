@@ -75,7 +75,7 @@ struct CategoryEditor: View {
                 Section("Icon") {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
                         ForEach(Theme.categorySymbols, id: \.self) { s in
-                            Image(systemName: s)
+                            Image(symbol: s)
                                 .font(.system(size: 18))
                                 .frame(width: 40, height: 40)
                                 .background(s == symbol ? Color(hex: colorHex).opacity(0.35) : Color.clear)

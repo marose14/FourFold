@@ -19,19 +19,20 @@ enum ReceiptTopic: CaseIterable {
         case .electronics: return ["electronics", "elektronikk", "shopping"]
         case .home: return ["home", "hjem", "interior", "interior design", "furniture", "mobler", "household", "husholdning",
                             "maintenance", "vedlikehold", "oppussing", "shopping"]
-        case .alcohol: return ["alcohol", "alkohol", "wine", "vin", "vinmonopolet", "drinks", "groceries", "dagligvarer"]
+        case .alcohol: return ["alcohol", "alkohol", "wine", "vin", "vinmonopolet", "drinks", "groceries", "dagligvarer", "food", "mat"]
         case .travel: return ["travel", "reise", "reiser", "vacation", "holiday", "ferie"]
         case .fun: return ["fun", "hobbies", "hobby", "hobbyer", "entertainment", "underholdning", "leisure", "fritid"]
         case .books: return ["books", "boker", "fun", "hobbies", "fritid", "shopping"]
         case .phone: return ["phone", "mobile", "mobil", "telefon", "subscriptions", "abonnement", "abonnementer"]
         case .pets: return ["pets", "pet", "kjaeledyr", "dyr", "dog", "hund", "cat", "katt"]
         case .cleaning: return ["household", "husholdning", "husholdningsartikler", "cleaning", "rengjoring", "renhold",
-                                "vask", "home", "hjem"]
+                                "vask", "other groceries", "andre dagligvarer", "home", "hjem"]
         case .care: return ["personal care", "personlig pleie", "hygiene", "toiletries", "toalettsaker", "beauty", "skjonnhet",
-                            "cosmetics", "kosmetikk", "sminke", "velvaere", "pleie", "household", "husholdning"]
+                            "cosmetics", "kosmetikk", "sminke", "velvaere", "pleie", "household", "husholdning",
+                            "other groceries", "andre dagligvarer"]
         case .snacks: return ["snacks", "snack", "sweets", "candy", "godteri", "godis", "treats", "soda", "brus", "kos"]
-        case .tobacco: return ["tobacco", "tobakk", "snus", "smoking", "royk"]
-        case .baby: return ["baby", "children", "child", "kids", "kid", "barn", "barna"]
+        case .tobacco: return ["tobacco", "tobakk", "snus", "smoking", "royk", "other groceries", "andre dagligvarer"]
+        case .baby: return ["baby", "children", "child", "kids", "kid", "barn", "barna", "other groceries", "andre dagligvarer"]
         }
     }
 

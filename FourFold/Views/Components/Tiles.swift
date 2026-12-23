@@ -109,7 +109,7 @@ struct CircleTile: View {
                 Circle().strokeBorder(Theme.ink, lineWidth: Size.selectionBorder)
             }
             VStack(spacing: Spacing.xs) {
-                Image(systemName: symbol)
+                Image(symbol: symbol)
                     .font(AppFont.icon(Size.circleIcon))
                     .foregroundStyle(iconColor)
                     .frame(height: Size.circleIcon + 4)

@@ -136,7 +136,7 @@ struct ReceiptItemEditor: View {
         Picker("Category", selection: selection) {
             Text("Not sorted").tag(nil as UUID?)
             ForEach(options) { category in
-                Label(category.fullName, systemImage: category.symbol).tag(Optional(category.id))
+                Label { Text(category.fullName) } icon: { Image(symbol: category.symbol) }.tag(Optional(category.id))
             }
         }
         .tint(Theme.slate)
