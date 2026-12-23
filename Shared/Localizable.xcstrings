@@ -5128,6 +5128,56 @@
           }
         }
       }
+    },
+    "Income and expenses in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekter og utgifter i %@"
+          }
+        }
+      }
+    },
+    "Income and expenses in %@, with your monthly budget of %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekter og utgifter i %1$@, med månedsbudsjettet ditt på %2$@"
+          }
+        }
+      }
+    },
+    "No income or expenses in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen inntekter eller utgifter i %@"
+          }
+        }
+      }
+    },
+    "Income minus expenses in %@, %@ in all, %@ a month on average" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekter minus utgifter i %1$@, %2$@ totalt, %3$@ i måneden i snitt"
+          }
+        }
+      }
+    },
+    "Not counted: %@ paid down in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke med: %1$@ nedbetalt i %2$@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -21,7 +21,7 @@ struct MonthLineSeries {
 /// Tap a month to see its amounts in a bubble over the chart; tap it again (or outside the chart)
 /// to hide it. Only taps: a sideways swipe still turns the home page.
 struct MonthLineChart: View {
-    /// The first day of each month, oldest first.
+    /// The first day of each month, oldest first. A line may stop before the last one (months still to come).
     let months: [Date]
     let series: [MonthLineSeries]
     /// A line at 0, for amounts that can be negative.
@@ -65,6 +65,12 @@ struct MonthLineChart: View {
 
     var body: some View {
         Chart {
+            if series.allSatisfy({ $0.values.allSatisfy { $0 == 0 } }) {
+                // Nothing yet: an unseen line higher up keeps 0 at the bottom instead of in the middle.
+                RuleMark(y: .value("Amount", 1000))
+                    .foregroundStyle(.clear)
+                    .accessibilityHidden(true)
+            }
             if showsZeroLine {
                 RuleMark(y: .value("Zero", 0))
                     .foregroundStyle(Theme.ink.opacity(0.35))
@@ -116,6 +122,7 @@ struct MonthLineChart: View {
         .chartForegroundStyleScale(domain: series.map(\.name), range: series.map(\.color))
         .chartSymbolScale(domain: series.map(\.name), range: series.map { _ in BasicChartSymbolShape.circle })
         .chartLegend(.hidden)
+        .chartXScale(domain: months.map(Self.key))
         .chartXAxis {
             AxisMarks { value in
                 AxisValueLabel {
@@ -203,10 +210,12 @@ struct MonthLineChart: View {
     }
 }
 
-/// A home page with a `MonthLineChart`: the title, an optional line above the chart (e.g. a total),
+/// A home page with a `MonthLineChart`: the title (plain, or with a choice of year), an optional line above the chart (e.g. a total),
 /// the chart as tall as there is room for, its legend, and the Include giving switch.
 struct MonthChartPage<Header: View>: View {
     let title: String
+    /// Lets you change the year in the title (`title` isn't shown then).
+    var choice: Binding<YearChoice>? = nil
     let months: [Date]
     let series: [MonthLineSeries]
     /// The legend: a dot and a name each.
@@ -218,8 +227,14 @@ struct MonthChartPage<Header: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageTitle(text: title)
-                .homeTitleRow()
+            Group {
+                if let choice {
+                    YearTitle(choice: choice, newest: .last12Months)
+                } else {
+                    PageTitle(text: title)
+                }
+            }
+            .homeTitleRow()
 
             header()
 
@@ -248,9 +263,9 @@ struct MonthChartPage<Header: View>: View {
 }
 
 extension MonthChartPage where Header == EmptyView {
-    init(title: String, months: [Date], series: [MonthLineSeries], legend: [(color: Color, text: String)],
+    init(title: String, choice: Binding<YearChoice>? = nil, months: [Date], series: [MonthLineSeries], legend: [(color: Color, text: String)],
          showsZeroLine: Bool = false, accessibilityLabel: String, includeGiving: Binding<Bool>) {
-        self.init(title: title, months: months, series: series, legend: legend, showsZeroLine: showsZeroLine,
+        self.init(title: title, choice: choice, months: months, series: series, legend: legend, showsZeroLine: showsZeroLine,
                   accessibilityLabel: accessibilityLabel, includeGiving: includeGiving) { EmptyView() }
     }
 }
@@ -259,8 +274,9 @@ extension MonthChartPage where Header == EmptyView {
 
 /// What was left each month: income minus expenses. Above 0 (green dot) more came in than
 /// went out; below 0 (pink dot) more went out. The total and the monthly average for the
-/// 12 months are shown on top; the average is also a dashed line.
+/// 12 months (or the year picked in the title) are shown on top; the average is also a dashed line.
 struct DifferencePage: View {
+    @Binding var choice: YearChoice
     let points: [MonthPoint]
     /// Money paid into mortgage accounts, split into the regular repayment and extra payments
     /// (nil without mortgage groups).
@@ -278,23 +294,45 @@ struct DifferencePage: View {
             return points[i].income - points[i].expenses - paid
         }
     }
+    private var spokenLabel: String {
+        let total = Money.format(total, showSign: true), average = Money.format(average, showSign: true)
+        if case .year(let year) = choice {
+            return L("Income minus expenses in \(String(year)), \(total) in all, \(average) a month on average")
+        }
+        return L("Income minus expenses for the last 12 months, \(total) in all, \(average) a month on average")
+    }
+    /// "Not counted: kr 60 000 paid down in 12 months", or "in 2025".
+    private func notCounted(_ paid: String) -> String {
+        if case .year(let year) = choice { return L("Not counted: \(paid) paid down in \(String(year))") }
+        return L("Not counted: \(paid) paid down in 12 months")
+    }
     private var total: Int { differences.reduce(0, +) }
-    /// The 12 months' average, this month included.
+    /// The average of the months shown, this month included but not the ones still to come.
     private var average: Int {
         differences.isEmpty ? 0 : Int((Double(total) / Double(differences.count)).rounded())
     }
 
     var body: some View {
-        MonthChartPage(title: L("Difference"),
-                       months: points.map(\.monthStart),
+        let months = choice.chartMonths(for: points)
+        return MonthChartPage(title: choice.title,
+                       choice: $choice,
+                       months: months,
                        series: [MonthLineSeries(name: L("Difference"), color: Theme.slateLight, values: differences,
                                                 dotColor: { $0 >= 0 ? Theme.incomeChart : Theme.expenseChart }),
                                 MonthLineSeries(name: L("Average"), color: Theme.slate,
-                                                values: differences.map { _ in average }, isPlan: true)],
+                                                values: months.map { _ in average }, isPlan: true)],
                        legend: [(Theme.incomeChart, L("More in")), (Theme.expenseChart, L("More out")), (Theme.slate, L("Average"))],
                        showsZeroLine: true,
-                       accessibilityLabel: L("Income minus expenses for the last 12 months, \(Money.format(total, showSign: true)) in all, \(Money.format(average, showSign: true)) a month on average"),
+                       accessibilityLabel: spokenLabel,
                        includeGiving: $includeGiving) {
+            // The title is the period, so what the chart shows is said here.
+            Text("Difference")
+                .font(AppFont.title)
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+
+            if let year = choice.emptyYear(points) { EmptyYearNote(year: year) }
+
             // "TOTAL +kr 128 288 · AVERAGE +kr 10 691" for the 12 months.
             HStack(spacing: 6) {
                 Text("TOTAL")
@@ -325,8 +363,8 @@ struct DifferencePage: View {
                             .font(.footnote)
                             .foregroundStyle(Theme.ink.opacity(0.75))
                         Text(countsRepayments
-                             ? "\(Money.format(paid)) taken off (about \(Money.format(repayments.usual)) a month)"
-                             : "Not counted: \(Money.format(paid)) paid down in 12 months")
+                             ? L("\(Money.format(paid)) taken off (about \(Money.format(repayments.usual)) a month)")
+                             : notCounted(Money.format(paid)))
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(Theme.ink.opacity(0.5))
                         if repayments.extra > 0 {
@@ -356,34 +394,61 @@ extension Array {
     }
 }
 
-// MARK: - Page 2: Last 12 months
+// MARK: - Page 2: Last 12 months, or one year
 
-/// Income and expenses per month as two lines. When there are budgets, an orange dashed line
+/// Income and expenses per month as two lines, for the last 12 months or the year picked in the title. When there are budgets, an orange dashed line
 /// shows what you plan to spend each month, to compare expenses against.
 struct TrendPage: View {
+    @Binding var choice: YearChoice
     let points: [MonthPoint]
     /// All budgets together, per month (see `Stats.monthlyBudget`); 0 hides the line.
     var monthlyBudget: Int = 0
     /// Whether income and expenses count giving; the switch under the chart.
     @Binding var includeGiving: Bool
 
+    private var spokenLabel: String {
+        let budget = Money.format(monthlyBudget)
+        if case .year(let year) = choice {
+            return monthlyBudget > 0
+                ? L("Income and expenses in \(String(year)), with your monthly budget of \(budget)")
+                : L("Income and expenses in \(String(year))")
+        }
+        return monthlyBudget > 0
+            ? L("Income and expenses for the last 12 months, with your monthly budget of \(budget)")
+            : L("Income and expenses for the last 12 months")
+    }
+
     var body: some View {
+        let months = choice.chartMonths(for: points)
         var series = [MonthLineSeries(name: TransactionKind.income.pluralTitle, color: Theme.incomeChart, values: points.map(\.income)),
                       MonthLineSeries(name: L("Expenses"), color: Theme.expenseChart, values: points.map(\.expenses))]
         var legend: [(color: Color, text: String)] = [(Theme.incomeChart, TransactionKind.income.pluralTitle), (Theme.expenseChart, L("Expenses"))]
         if monthlyBudget > 0 {
             series.append(MonthLineSeries(name: L("Budget"), color: Theme.budgetChart,
-                                          values: points.map { _ in monthlyBudget }, isPlan: true))
+                                          values: months.map { _ in monthlyBudget }, isPlan: true))
             legend.append((Theme.budgetChart, L("Budget")))
         }
-        return MonthChartPage(title: L("Last 12 months"),
-                              months: points.map(\.monthStart),
+        return MonthChartPage(title: choice.title,
+                              choice: $choice,
+                              months: months,
                               series: series,
                               legend: legend,
-                              accessibilityLabel: monthlyBudget > 0
-                                  ? L("Income and expenses for the last 12 months, with your monthly budget of \(Money.format(monthlyBudget))")
-                                  : L("Income and expenses for the last 12 months"),
-                              includeGiving: $includeGiving)
+                              accessibilityLabel: spokenLabel,
+                              includeGiving: $includeGiving) {
+            if let year = choice.emptyYear(points) { EmptyYearNote(year: year) }
+        }
+    }
+}
+
+/// Under the title of a chart for a year without any money in or out.
+private struct EmptyYearNote: View {
+    let year: String
+
+    var body: some View {
+        Text("No income or expenses in \(year)")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .padding(.top, Spacing.xs)
     }
 }
 
@@ -903,7 +968,7 @@ struct GivingPage: View {
     /// so the years add up to the all-time total. For all time: what is in the bucket now.
     private var leftTitle: String {
         switch choice {
-        case .allTime: return L("Left to give")
+        case .allTime, .last12Months: return L("Left to give")
         case .year(let year) where year >= YearPicker.currentYear: return L("Left from this year")
         case .year(let year): return L("Left from \(String(year))")
         }

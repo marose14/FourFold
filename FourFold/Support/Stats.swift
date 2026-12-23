@@ -85,6 +85,22 @@ enum Stats {
         return points
     }
 
+    /// The first day of each month in a year, January first.
+    static func monthStarts(inYear year: Int) -> [Date] {
+        (1...12).compactMap { calendar.date(from: DateComponents(year: year, month: $0)) }
+    }
+
+    /// Income and expenses for each month of a year, January first. Months that haven't started yet are left out.
+    /// - Parameter sorted: must be sorted by date, oldest first.
+    static func months(ofYear year: Int, sorted transactions: [MoneyTransaction], now: Date = .now,
+                       includeGiving: Bool = true) -> [MonthPoint] {
+        monthStarts(inYear: year).filter { $0 <= now }.map { start in
+            let interval = month(containing: start)
+            let t = totals(within(transactions, interval), in: interval, includeGiving: includeGiving)
+            return MonthPoint(monthStart: start, income: t.income, expenses: t.expenses)
+        }
+    }
+
     /// Expenses in the interval grouped by top-level category, largest first.
     /// A split transaction counts each part in its own category.
     /// - Parameter includeGiving: false leaves out giving categories (see `Giving.isGiving`).

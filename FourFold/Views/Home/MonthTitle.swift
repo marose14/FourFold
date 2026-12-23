@@ -22,47 +22,63 @@ struct MonthTitle: View {
     }
 }
 
-/// A year, or all years together.
+/// A year, or one of the choices that come after "This year": the last 12 months or all years together.
 enum YearChoice: Hashable {
     case year(Int)
+    case last12Months
     case allTime
 
     static var thisYear: YearChoice { .year(YearPicker.currentYear) }
 
-    /// "This year", "2025" or "All time".
+    /// "This year", "2025", "Last 12 months" or "All time".
     var title: String {
         switch self {
+        case .last12Months: return L("Last 12 months")
         case .allTime: return L("All time")
         case .year(let year): return year >= YearPicker.currentYear ? L("This year") : String(year)
         }
     }
 
-    /// One step back or forward: … 2025 ‹ This year › All time.
-    func stepped(by amount: Int) -> YearChoice {
+    /// The months along the bottom of a chart: a year always shows January to December, also the months still to come.
+    func chartMonths(for points: [MonthPoint]) -> [Date] {
+        if case .year(let year) = self { return Stats.monthStarts(inYear: year) }
+        return points.map(\.monthStart)
+    }
+
+    /// The year picked, when nothing came in or went out in it.
+    func emptyYear(_ points: [MonthPoint]) -> String? {
+        guard case .year(let year) = self, points.allSatisfy({ $0.income == 0 && $0.expenses == 0 }) else { return nil }
+        return String(year)
+    }
+
+    /// One step back or forward: … 2025 ‹ This year › `newest` ("All time" or "Last 12 months").
+    func stepped(by amount: Int, newest: YearChoice) -> YearChoice {
         switch self {
-        case .allTime:
-            return amount < 0 ? .thisYear : .allTime
+        case .allTime, .last12Months:
+            return amount < 0 ? .thisYear : newest
         case .year(let year):
             let next = year + amount
-            return next > YearPicker.currentYear ? .allTime : .year(next)
+            return next > YearPicker.currentYear ? newest : .year(next)
         }
     }
 }
 
-/// Page title that shows a year (or "All time") and lets you change it, like `MonthTitle`.
-/// The years run up to "This year", and one more step forward gives "All time".
+/// Page title that shows a year and lets you change it, like `MonthTitle`.
+/// The years run up to "This year", and one more step forward gives `newest`.
 struct YearTitle: View {
     @Binding var choice: YearChoice
+    /// "All time" or "Last 12 months".
+    var newest = YearChoice.allTime
 
     var body: some View {
         StepperTitle(title: choice.title,
                      spokenTitle: choice.title,
                      unit: L("year"),
-                     canGoForward: choice != .allTime,
+                     canGoForward: choice != newest,
                      pickerHeight: 300) { by in
-            choice = choice.stepped(by: by)
+            choice = choice.stepped(by: by, newest: newest)
         } picker: {
-            YearPicker(choice: $choice)
+            YearPicker(choice: $choice, newest: newest)
         }
     }
 }
@@ -133,9 +149,10 @@ struct StepperTitle<Picker: View>: View {
     }
 }
 
-/// A year wheel, ending with "All time".
+/// A year wheel, ending with "All time" or "Last 12 months".
 struct YearPicker: View {
     @Binding var choice: YearChoice
+    let newest: YearChoice
     @Environment(\.dismiss) private var dismiss
     @State private var picked: YearChoice
 
@@ -143,8 +160,12 @@ struct YearPicker: View {
     /// How many years back you can go.
     private static let yearsBack = 10
 
-    init(choice: Binding<YearChoice>) {
+    /// What the page shows when you haven't picked anything; the button at the top left goes there.
+    private var standard: YearChoice { newest == .last12Months ? newest : .thisYear }
+
+    init(choice: Binding<YearChoice>, newest: YearChoice = .allTime) {
         _choice = choice
+        self.newest = newest
         _picked = State(initialValue: choice.wrappedValue)
     }
 
@@ -159,7 +180,7 @@ struct YearPicker: View {
                 ForEach(firstYear...Self.currentYear, id: \.self) { year in
                     Text(String(year)).tag(YearChoice.year(year))
                 }
-                Text("All time").tag(YearChoice.allTime)
+                Text(newest.title).tag(newest)
             }
             .pickerStyle(.wheel)
             .padding(.horizontal, Spacing.m)
@@ -167,8 +188,8 @@ struct YearPicker: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("This year") {
-                        choice = .thisYear
+                    Button(standard.title) {
+                        choice = standard
                         dismiss()
                     }
                 }

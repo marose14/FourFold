@@ -144,6 +144,21 @@ enum Mortgages {
         return Payments(regular: regular, extra: extra, usual: usual)
     }
 
+    /// The payments in `months`, split into regular and extra. What is usual is judged from the 12 months
+    /// up to the last of them, so an extra payment in January isn't taken for the usual one.
+    static func payments(in months: [Date], groups: [MortgageGroup], transactions: [MoneyTransaction]) -> Payments {
+        guard let last = months.last else { return split([]) }
+        let earlier = (0..<max(12 - months.count, 0)).reversed().compactMap {
+            Calendar.current.date(byAdding: .month, value: -(months.count + $0), to: last)
+        }
+        let totals = repaymentsByMonth(groups: groups, transactions: transactions, months: earlier + months)
+        let whole = split(totals)
+        let regular = Array(whole.regular.suffix(months.count))
+        return Payments(regular: regular,
+                        extra: totals.suffix(months.count).reduce(0, +) - regular.reduce(0, +),
+                        usual: whole.usual)
+    }
+
     /// Money paid into the mortgage accounts in each month of `months` (first day of each month):
     /// transfers into them and income straight into them. A transfer from one mortgage account to
     /// another doesn't count (the money stays with the mortgages).

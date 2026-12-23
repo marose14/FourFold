@@ -52,6 +52,8 @@ struct HomeView: View {
     @State private var shownMonth = Stats.month(containing: .now).start
     /// The year (or all time) shown on the "Left to give" page.
     @State private var shownYear = YearChoice.thisYear
+    /// What the two charts (difference, and income and expenses) show: the last 12 months, or one year.
+    @State private var chartChoice = YearChoice.last12Months
     @State private var showingMenu = false
     @State private var newTransaction: NewTransactionRequest?
     /// The bills calendar, opened from the "bills due" warning, starting on this day.
@@ -131,15 +133,14 @@ extension HomeView {
     fileprivate func pageView(_ index: Int) -> some View {
         switch index {
         case 0:
-            let points = Stats.lastMonths(12, sorted: transactions, includeGiving: includeGiving)
-            DifferencePage(points: points,
+            let points = chartPoints
+            DifferencePage(choice: $chartChoice, points: points,
                            repayments: mortgages.isEmpty ? nil
-                               : Mortgages.split(Mortgages.repaymentsByMonth(groups: mortgages, transactions: transactions,
-                                                                             months: points.map(\.monthStart))),
+                               : Mortgages.payments(in: points.map(\.monthStart), groups: mortgages, transactions: transactions),
                            countsRepayments: $countsMortgagePayments,
                            includeGiving: $includeGiving)
         case 1:
-            TrendPage(points: Stats.lastMonths(12, sorted: transactions, includeGiving: includeGiving),
+            TrendPage(choice: $chartChoice, points: chartPoints,
                       monthlyBudget: Stats.monthlyBudget(budgets), includeGiving: $includeGiving)
         case 2:
             let monthInterval = Stats.month(containing: shownMonth)
@@ -170,9 +171,16 @@ extension HomeView {
         }
     }
 
+    private var chartPoints: [MonthPoint] {
+        if case .year(let year) = chartChoice {
+            return Stats.months(ofYear: year, sorted: transactions, includeGiving: includeGiving)
+        }
+        return Stats.lastMonths(12, sorted: transactions, includeGiving: includeGiving)
+    }
+
     private var givingSummary: Giving.Summary {
         switch shownYear {
-        case .allTime:
+        case .allTime, .last12Months:
             return Giving.summary(transactions)
         case .year(let year):
             let start = Calendar.current.date(from: DateComponents(year: year)) ?? .now
