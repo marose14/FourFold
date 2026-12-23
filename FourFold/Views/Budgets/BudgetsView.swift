@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Tab 3: budgets and the category list.
+/// Tab 4: budgets and the category list.
 struct BudgetsView: View {
     @Query(sort: \Budget.createdAt) private var budgets: [Budget]
     @Query(sort: [SortDescriptor(\MoneyCategory.sortOrder), SortDescriptor(\MoneyCategory.name)])

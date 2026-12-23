@@ -71,7 +71,7 @@ FourFold/
   Support/                  money formatting, statistics, theme colours
   Support/Receipts/         reading receipts: text recognition, finding the total, shop, items and categories
   Views/Home/               home screen pager (4 pages from the Figma)
-  Views/Accounts/           accounts tab
+  Views/Accounts/           accounts tab + mortgages tab
   Views/Budgets/            budgets & categories tab
   Views/Transactions/       transactions tab + add/edit form
   Views/MenuView.swift      ☰ menu: export, import, sample data

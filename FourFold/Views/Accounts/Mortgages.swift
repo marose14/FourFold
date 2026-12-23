@@ -3,7 +3,7 @@ import SwiftData
 import Charts
 
 // Mortgages: a loan account and the category its interest goes in, shown together.
-// Set up from the Accounts menu ("Set mortgage group…"), looked at in "Show mortgages…".
+// Set up and looked at on the Mortgages tab.
 
 // MARK: - Editor
 
@@ -180,11 +180,10 @@ struct MortgageGroupEditor: View {
     }
 }
 
-// MARK: - My mortgages
+// MARK: - The Mortgages tab
 
-/// The saved mortgage groups; tap one to see its graphs.
+/// Tab 3: the saved mortgage groups (tap one to see its graphs) and a button to set up another.
 struct MortgagesView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
 
     @Query(sort: \MortgageGroup.createdAt) private var groups: [MortgageGroup]
@@ -193,18 +192,18 @@ struct MortgagesView: View {
     @Query private var transactions: [MoneyTransaction]
 
     @State private var editing: MortgageEditRequest?
-    /// The open mortgage page, if any.
-    @State private var path: [UUID] = []
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.s) {
                     if groups.isEmpty {
                         emptyState
                     }
                     ForEach(groups) { group in
-                        NavigationLink(value: group.id) {
+                        NavigationLink {
+                            MortgagePage(id: group.id)
+                        } label: {
                             row(group)
                         }
                         .buttonStyle(PressableStyle())
@@ -216,38 +215,32 @@ struct MortgagesView: View {
                             }
                         }
                     }
+                    setGroupButton
                 }
                 .padding(Spacing.screen)
             }
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("My mortgages")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: UUID.self) { id in
-                if let group = groups.first(where: { $0.id == id }) {
-                    MortgageDetailView(group: group)
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        editing = MortgageEditRequest(group: nil)
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel("Set mortgage group")
-                }
-            }
+            .navigationTitle("Mortgages")
             .sheet(item: $editing) { request in
                 MortgageGroupEditor(existing: request.group)
             }
-            .onChange(of: groups.map(\.id)) { _, ids in
-                // A mortgage deleted from its own page goes back to the list.
-                path.removeAll { !ids.contains($0) }
-            }
         }
+    }
+
+    private var setGroupButton: some View {
+        Button {
+            editing = MortgageEditRequest(group: nil)
+        } label: {
+            Label("Set mortgage group".uppercased(), systemImage: "plus")
+                .font(AppFont.caption)
+                .tracking(Tracking.caps)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, Spacing.l)
+                .frame(height: 44)
+                .background(Theme.beige, in: Capsule())
+        }
+        .buttonStyle(PressableStyle())
+        .padding(.top, Spacing.xs)
     }
 
     private var emptyState: some View {
@@ -261,22 +254,9 @@ struct MortgagesView: View {
                 .font(AppFont.body)
                 .foregroundStyle(Theme.ink.opacity(0.65))
                 .multilineTextAlignment(.center)
-            Button {
-                editing = MortgageEditRequest(group: nil)
-            } label: {
-                Text("Set mortgage group".uppercased())
-                    .font(AppFont.caption)
-                    .tracking(Tracking.caps)
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, Spacing.l)
-                    .frame(height: 44)
-                    .background(Theme.beige, in: Capsule())
-            }
-            .buttonStyle(PressableStyle())
-            .padding(.top, Spacing.xs)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.xl)
+        .padding(.top, Spacing.xl)
     }
 
     /// Name, account and category, what is owed, and how much has been paid off.
@@ -332,6 +312,27 @@ struct MortgageEditRequest: Identifiable {
 }
 
 // MARK: - One mortgage
+
+/// The page of one mortgage. Goes back to the list when the mortgage is deleted from here.
+private struct MortgagePage: View {
+    let id: UUID
+
+    @Environment(\.dismiss) private var dismiss
+    @Query private var groups: [MortgageGroup]
+
+    var body: some View {
+        Group {
+            if let group = groups.first(where: { $0.id == id }) {
+                MortgageDetailView(group: group)
+            } else {
+                Theme.background.ignoresSafeArea()
+            }
+        }
+        .onChange(of: groups.contains { $0.id == id }) { _, exists in
+            if !exists { dismiss() }
+        }
+    }
+}
 
 /// A mortgage's graphs: what is owed, what was paid back and what the interest cost, month by month.
 struct MortgageDetailView: View {

@@ -61,6 +61,7 @@ extension RootView {
         switch tab {
         case .home: HomeView()
         case .accounts: AccountsView()
+        case .mortgages: MortgagesView()
         case .budgets: BudgetsView()
         case .transactions: TransactionsView()
         }

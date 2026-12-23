@@ -153,7 +153,7 @@ struct PageTitle: View {
 // MARK: - Bottom tabs (shown with Apple's tab bar, see RootView)
 
 enum AppTab: Int, CaseIterable, Identifiable {
-    case home, accounts, budgets, transactions
+    case home, accounts, mortgages, budgets, transactions
 
     var id: Int { rawValue }
 
@@ -161,6 +161,7 @@ enum AppTab: Int, CaseIterable, Identifiable {
         switch self {
         case .home: return "house.fill"
         case .accounts: return "building.columns.fill"
+        case .mortgages: return "key.fill"      // Home already has the house
         case .budgets: return "chart.pie.fill"
         case .transactions: return "list.bullet.rectangle.portrait.fill"
         }
@@ -170,6 +171,7 @@ enum AppTab: Int, CaseIterable, Identifiable {
         switch self {
         case .home: return "Home"
         case .accounts: return "Accounts"
+        case .mortgages: return "Mortgages"
         case .budgets: return "Budgets & categories"
         case .transactions: return "Transactions"
         }
