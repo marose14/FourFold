@@ -98,7 +98,6 @@ struct AccountsView: View {
         HStack {
             HamburgerMenu {
                 Button("Add account", systemImage: "plus") { sheet = .newAccount }
-                Button("Gift bucket…", systemImage: "heart") { sheet = .giving }
                 if accounts.contains(where: \.isArchived) {
                     Toggle(isOn: $showArchived) {
                         Label("Show archived", systemImage: "archivebox")
