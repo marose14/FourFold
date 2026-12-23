@@ -93,7 +93,7 @@ final class RecurringBill {
     func categoryTitle(in all: [MoneyCategory]) -> String {
         let names = categories(in: all).map(\.name)
         switch names.count {
-        case 0: return "Uncategorized"
+        case 0: return L("Uncategorized")
         case 1: return names[0]
         case 2: return "\(names[0]) & \(names[1])"
         case 3: return "\(names[0]), \(names[1]) & \(names[2])"

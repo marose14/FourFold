@@ -277,8 +277,8 @@ final class MoneyTransaction {
 
     /// "Groceries", or for a split one "Groceries & Household" / "Groceries, Household & Snacks" / "Groceries +3".
     var categoryTitle: String {
-        guard isSplit else { return category?.name ?? "Uncategorized" }
-        let names = sortedSplits.map { $0.category?.name ?? "Uncategorized" }
+        guard isSplit else { return category?.name ?? L("Uncategorized") }
+        let names = sortedSplits.map { $0.category?.name ?? L("Uncategorized") }
         switch names.count {
         case 1: return names[0]
         case 2: return "\(names[0]) & \(names[1])"
@@ -289,8 +289,8 @@ final class MoneyTransaction {
 
     /// "Food › Groceries", or "Split in 3 categories".
     var categoryFullName: String {
-        guard isSplit else { return category?.fullName ?? "Uncategorized" }
-        return "Split in \((splits ?? []).count) categories"
+        guard isSplit else { return category?.fullName ?? L("Uncategorized") }
+        return L("Split in \((splits ?? []).count) categories")
     }
 
     /// Replaces the category with these parts. One part makes it an ordinary transaction again.

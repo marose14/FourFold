@@ -10,9 +10,9 @@ struct MonthTitle: View {
     private var isCurrent: Bool { month >= Stats.month(containing: .now).start }
 
     var body: some View {
-        StepperTitle(title: isCurrent ? "This month" : month.formatted(.dateTime.month(.wide).year()),
-                     spokenTitle: month.formatted(.dateTime.month(.wide).year()),
-                     unit: "month",
+        StepperTitle(title: isCurrent ? L("This month") : month.text(.dateTime.month(.wide).year()),
+                     spokenTitle: month.text(.dateTime.month(.wide).year()),
+                     unit: L("month"),
                      canGoForward: !isCurrent,
                      pickerHeight: 320) { by in
             month = MonthYearPicker.clamped(Calendar.current.date(byAdding: .month, value: by, to: month) ?? month)
@@ -32,8 +32,8 @@ enum YearChoice: Hashable {
     /// "This year", "2025" or "All time".
     var title: String {
         switch self {
-        case .allTime: return "All time"
-        case .year(let year): return year >= YearPicker.currentYear ? "This year" : String(year)
+        case .allTime: return L("All time")
+        case .year(let year): return year >= YearPicker.currentYear ? L("This year") : String(year)
         }
     }
 
@@ -57,7 +57,7 @@ struct YearTitle: View {
     var body: some View {
         StepperTitle(title: choice.title,
                      spokenTitle: choice.title,
-                     unit: "year",
+                     unit: L("year"),
                      canGoForward: choice != .allTime,
                      pickerHeight: 300) { by in
             choice = choice.stepped(by: by)
@@ -85,7 +85,7 @@ struct StepperTitle<Picker: View>: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            stepButton(symbol: "chevron.left", by: -1, label: "Previous \(unit)")
+            stepButton(symbol: "chevron.left", by: -1, label: L("Previous \(unit)"))
 
             Button {
                 picking = true
@@ -108,7 +108,7 @@ struct StepperTitle<Picker: View>: View {
             .accessibilityLabel(spokenTitle)
             .accessibilityHint("Pick a \(unit)")
 
-            stepButton(symbol: "chevron.right", by: 1, label: "Next \(unit)")
+            stepButton(symbol: "chevron.right", by: 1, label: L("Next \(unit)"))
                 .disabled(!canGoForward)
                 .opacity(canGoForward ? 1 : 0.2)
         }
@@ -213,7 +213,7 @@ struct MonthYearPicker: View {
             HStack(spacing: 0) {
                 Picker("Month", selection: $monthNumber) {
                     ForEach(1...12, id: \.self) { number in
-                        Text(Self.calendar.standaloneMonthSymbols[number - 1].capitalized).tag(number)
+                        Text(LanguageSetting.shared.calendar.standaloneMonthSymbols[number - 1].capitalized).tag(number)
                     }
                 }
                 Picker("Year", selection: $year) {

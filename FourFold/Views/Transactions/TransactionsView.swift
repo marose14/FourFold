@@ -9,10 +9,10 @@ enum TransactionSort: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .date: return "Date"
-        case .amount: return "Amount"
-        case .name: return "Name"
-        case .category: return "Category"
+        case .date: return L("Date")
+        case .amount: return L("Amount")
+        case .name: return L("Name")
+        case .category: return L("Category")
         }
     }
 
@@ -28,9 +28,9 @@ enum TransactionSort: String, CaseIterable, Identifiable {
     /// The usual order (e.g. newest first) and the flipped one.
     var orderTitles: (usual: String, flipped: String) {
         switch self {
-        case .date: return ("Newest first", "Oldest first")
-        case .amount: return ("Largest first", "Smallest first")
-        case .name, .category: return ("A to Z", "Z to A")
+        case .date: return (L("Newest first"), L("Oldest first"))
+        case .amount: return (L("Largest first"), L("Smallest first"))
+        case .name, .category: return (L("A to Z"), L("Z to A"))
         }
     }
 
@@ -51,7 +51,7 @@ enum TransactionSort: String, CaseIterable, Identifiable {
 
     private static func categoryName(_ t: MoneyTransaction) -> String {
         if t.kind == .transfer { return TransactionKind.transfer.title }
-        return t.isSplit ? t.categoryTitle : (t.category?.fullName ?? "Uncategorized")
+        return t.isSplit ? t.categoryTitle : (t.category?.fullName ?? L("Uncategorized"))
     }
 
     /// true / false when the names differ, nil when they are the same.
@@ -124,7 +124,7 @@ struct TransactionsView: View {
             Picker("Show", selection: $shownKind) {
                 Text("All").tag(TransactionKind?.none)
                 ForEach(TransactionKind.allCases) { kind in
-                    Text(kind == .income ? "Income" : kind.title + "s").tag(Optional(kind))
+                    Text(kind.pluralTitle).tag(Optional(kind))
                 }
             }
         } label: {
@@ -271,7 +271,7 @@ private struct TransactionList: View {
     private var filterNotice: some View {
         if let kind = shownKind {
             HStack {
-                Text("Showing \(kind == .income ? "income" : kind.title.lowercased() + "s") only")
+                Text("Showing \(kind.pluralTitle.lowercased()) only")
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Show all") { shownKind = nil }
@@ -302,7 +302,7 @@ private struct TransactionList: View {
                 } header: {
                     let totals = Stats.totals(group.items, in: Stats.month(containing: group.id))
                     HStack {
-                        Text(group.id, format: .dateTime.month(.wide).year())
+                        Text(group.id.heading(.dateTime.month(.wide).year()))
                         Spacer()
                         Text(Money.format(totals.income - totals.expenses, showSign: true))
                     }
@@ -366,7 +366,7 @@ struct TransactionRow: View {
             return "\(transaction.account?.name ?? "?") → \(transaction.toAccount?.name ?? "?")"
         default:
             let category = transaction.categoryFullName
-            return "\(category) · \(transaction.account?.name ?? "No account")"
+            return "\(category) · \(transaction.account?.name ?? L("No account"))"
         }
     }
 
@@ -422,7 +422,7 @@ struct TransactionRow: View {
                     .font(.body.monospacedDigit())
                     .foregroundStyle(amountColor)
                 if let partAmount, partAmount != transaction.amountMinor {
-                    Text("of \(Money.format(transaction.amountMinor, currency: transaction.account?.currencyCode ?? "NOK")) · \(transaction.date.formatted(.dateTime.day().month(.abbreviated)))")
+                    Text("of \(Money.format(transaction.amountMinor, currency: transaction.account?.currencyCode ?? "NOK")) · \(transaction.date.text(.dateTime.day().month(.abbreviated)))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {

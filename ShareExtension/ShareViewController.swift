@@ -13,7 +13,7 @@ final class ShareViewController: UIViewController {
         super.viewDidLoad()
         overrideUserInterfaceStyle = .light   // like the app
         view.backgroundColor = .systemBackground
-        label.text = "Opening FourFold…"
+        label.text = L("Opening FourFold…")
         label.font = .preferredFont(forTextStyle: .body)
         label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .center
@@ -43,13 +43,13 @@ final class ShareViewController: UIViewController {
             defer { files.forEach { try? FileManager.default.removeItem(at: $0) } }
             try SharedReceipts.add(files)
         } catch {
-            show("This can't be used as a receipt. Share a picture or a PDF.")
+            show(L("This can't be used as a receipt. Share a picture or a PDF."))
             return
         }
         if await openApp() {
             finish()
         } else {
-            show("The receipt is ready. Open FourFold to add it.")
+            show(L("The receipt is ready. Open FourFold to add it."))
         }
     }
 

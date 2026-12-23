@@ -155,7 +155,7 @@ struct TransactionEditor: View {
                             AccountPickerRows(accounts: activeAccounts)
                         }
                     } else if !isDividing {
-                        categoryPicker("Category", selection: $category)
+                        categoryPicker(L("Category"), selection: $category)
                         Button("Divide across categories…", systemImage: "square.split.2x2") {
                             parts = [EditorPart(category: category, amountText: amountText),
                                      EditorPart(category: nil, amountText: "")]
@@ -232,12 +232,13 @@ struct TransactionEditor: View {
                 }
                 if existing == nil { amountFocused = true }
             }
-            .confirmationDialog("Delete this transaction?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
+            .confirmationDialog(L("Delete this transaction?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(L("Delete"), role: .destructive) {
                     if let existing { context.delete(existing) }
                     try? context.save()
                     dismiss()
                 }
+                Button(L("Cancel"), role: .cancel) {}
             }
             .receiptReading(receiptScanner)
         }
@@ -275,7 +276,7 @@ struct TransactionEditor: View {
         Section {
             ForEach($parts) { $part in
                 HStack {
-                    categoryPicker("Category", selection: $part.category, fullNames: true)
+                    categoryPicker(L("Category"), selection: $part.category, fullNames: true)
                         .labelsHidden()
                     Spacer(minLength: 8)
                     CalculatorField(text: $part.amountText, alignment: .right,
@@ -304,14 +305,14 @@ struct TransactionEditor: View {
     /// "Adds up ✓", or how much is left / too much compared with the amount at the top.
     private var dividedStatus: String {
         let values = partValues
-        if values.contains(where: { $0 == nil }) { return "One of the amounts is not a number." }
+        if values.contains(where: { $0 == nil }) { return L("One of the amounts is not a number.") }
         let sum = values.reduce(0) { $0 + ($1 ?? 0) }
         let total = amountMinor ?? 0
         let currency = account?.currencyCode ?? "NOK"
-        if sum > total { return "\(Money.format(sum - total, currency: currency, decimals: true)) more than the amount." }
-        if sum < total { return "\(Money.format(total - sum, currency: currency, decimals: true)) left to place." }
-        if values.contains(where: { ($0 ?? 0) <= 0 }) { return "Every category needs an amount, or swipe it away." }
-        return "Adds up to \(Money.format(total, currency: currency, decimals: true)) ✓"
+        if sum > total { return L("\(Money.format(sum - total, currency: currency, decimals: true)) more than the amount.") }
+        if sum < total { return L("\(Money.format(total - sum, currency: currency, decimals: true)) left to place.") }
+        if values.contains(where: { ($0 ?? 0) <= 0 }) { return L("Every category needs an amount, or swipe it away.") }
+        return L("Adds up to \(Money.format(total, currency: currency, decimals: true)) ✓")
     }
 
     /// - Parameter fullNames: "Food › Groceries" instead of an indented "Groceries" (for the short rows of a divided amount).
@@ -331,7 +332,7 @@ struct TransactionEditor: View {
     }
 
     static func percentString(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...1)))
+        value.text(.number.precision(.fractionLength(0...1)))
     }
 
     private func save() {

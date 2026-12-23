@@ -7,7 +7,7 @@ import SwiftUI
 
 /// The button at the bottom of a step screen, e.g. NEXT or SAVE.
 struct StepAction {
-    var title: String = "Next"
+    var title: String = L("Next")
     var tint: Color = Theme.beige
     var font: Font = AppFont.button
     var isEnabled: Bool = true
@@ -40,7 +40,7 @@ struct StepScreen<Content: View, Accessory: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top) {
-                ToolbarIconButton(symbol: "arrow.left", accessibilityLabel: "Back", action: onBack)
+                ToolbarIconButton(symbol: "arrow.left", accessibilityLabel: L("Back"), action: onBack)
                 Spacer()
                 accessory()
                     .padding(.trailing, Spacing.screen - Spacing.xs)

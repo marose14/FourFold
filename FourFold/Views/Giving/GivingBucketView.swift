@@ -30,8 +30,8 @@ struct GivingBucketView: View {
                                 .foregroundStyle(Theme.ink.opacity(0.6))
                         }
                         HStack(spacing: Spacing.m) {
-                            StatBox(label: "In this year", value: Money.format(thisYear.setAside), tint: Color(hex: "F3E2E6"))
-                            StatBox(label: "Given this year", value: Money.format(thisYear.given), tint: Color(hex: "E9AFBA").opacity(0.55))
+                            StatBox(label: L("In this year"), value: Money.format(thisYear.setAside), tint: Color(hex: "F3E2E6"))
+                            StatBox(label: L("Given this year"), value: Money.format(thisYear.given), tint: Color(hex: "E9AFBA").opacity(0.55))
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -73,12 +73,12 @@ private struct MovementRow: View {
 
     private var title: String {
         t.kind == .income
-            ? "\(TransactionEditor.percentString(t.givePercent)) % of \(t.isSplit ? t.categoryTitle : (t.category?.name ?? t.displayTitle))"
+            ? L("\(TransactionEditor.percentString(t.givePercent)) % of \(t.isSplit ? t.categoryTitle : (t.category?.name ?? t.displayTitle))")
             : t.displayTitle
     }
 
     private var detail: String {
-        [t.date.formatted(date: .abbreviated, time: .omitted), t.account?.name]
+        [t.date.text(.dateTime.day().month(.abbreviated).year()), t.account?.name]
             .compactMap { $0 }
             .joined(separator: " · ")
     }

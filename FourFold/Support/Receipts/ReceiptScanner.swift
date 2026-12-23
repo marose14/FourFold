@@ -64,7 +64,7 @@ final class ReceiptScanner {
                 guard !Task.isCancelled else { return }
                 isReading = false
                 if info.foundNothing {
-                    message = "The receipt is added, but nothing could be read from it. Fill in the rest yourself."
+                    message = L("The receipt is added, but nothing could be read from it. Fill in the rest yourself.")
                 }
                 onRead(info, category, items)
             } catch {

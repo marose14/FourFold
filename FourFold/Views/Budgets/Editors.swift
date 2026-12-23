@@ -129,15 +129,16 @@ struct CategoryEditor: View {
             .onChange(of: kind) { _, newKind in
                 if let p = parent, p.kind != newKind { parent = nil }
             }
-            .confirmationDialog("Delete category?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
+            .confirmationDialog(L("Delete category?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(L("Delete"), role: .destructive) {
                     let target = existing
                     dismiss()
                     if let target { context.delete(target) }
                     try? context.save()
                 }
+                Button(L("Cancel"), role: .cancel) {}
             } message: {
-                Text("Transactions in this category become uncategorized. Sub-categories and budgets for it are deleted.")
+                Text(L("Transactions in this category become uncategorized. Sub-categories and budgets for it are deleted."))
             }
         }
     }
@@ -216,7 +217,7 @@ struct BudgetEditor: View {
                         }
                     }
                     TextField("Name (defaults to category)", text: $name)
-                    CalculatorField(placeholder: "Amount", text: $amountText)
+                    CalculatorField(placeholder: L("Amount"), text: $amountText)
                     Picker("Period", selection: $period) {
                         ForEach(BudgetPeriod.allCases) { p in
                             Text(p.title).tag(p)
@@ -249,13 +250,14 @@ struct BudgetEditor: View {
                         .disabled(!isValid)
                 }
             }
-            .confirmationDialog("Delete budget?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
+            .confirmationDialog(L("Delete budget?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(L("Delete"), role: .destructive) {
                     let target = existing
                     dismiss()
                     if let target { context.delete(target) }
                     try? context.save()
                 }
+                Button(L("Cancel"), role: .cancel) {}
             }
         }
     }

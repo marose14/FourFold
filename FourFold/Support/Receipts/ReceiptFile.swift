@@ -34,9 +34,9 @@ enum ReceiptError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unreadable: return "This file can't be used as a receipt. Choose a picture or a PDF."
-        case .locked: return "This PDF is protected with a password."
-        case .tooBig: return "This PDF is too big. The largest size is 15 MB."
+        case .unreadable: return L("This file can't be used as a receipt. Choose a picture or a PDF.")
+        case .locked: return L("This PDF is protected with a password.")
+        case .tooBig: return L("This PDF is too big. The largest size is 15 MB.")
         }
     }
 }

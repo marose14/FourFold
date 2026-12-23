@@ -257,7 +257,7 @@ struct InsightsSnapshot {
                 return CategorySlice(id: key, name: info.name, colorHex: info.colorHex, amountMinor: value.amount,
                                      categoryID: root, hasChildren: info.hasChildren)
             }
-            return CategorySlice(id: key, name: "Uncategorized", colorHex: "BFBFBF", amountMinor: value.amount)
+            return CategorySlice(id: key, name: L("Uncategorized"), colorHex: "BFBFBF", amountMinor: value.amount)
         }
         .sorted { ($0.amountMinor, $1.name) > ($1.amountMinor, $0.name) }
     }
@@ -300,8 +300,8 @@ struct InsightsView: View {
     /// Everything worked out from the data, made once (see `InsightsSnapshot`); nil while loading.
     @State private var snapshot: InsightsSnapshot?
 
-    private static let income = "Income"
-    private static let expenses = "Expenses"
+    private static var income: String { TransactionKind.income.pluralTitle }
+    private static var expenses: String { L("Expenses") }
 
     /// Changes whenever a transaction, account or category is added, changed or removed,
     /// so the snapshot is made again.
@@ -310,6 +310,7 @@ struct InsightsView: View {
         hasher.combine(transactions.count)
         hasher.combine(accounts.count)
         hasher.combine(allCategories.count)
+        hasher.combine(LanguageSetting.shared.current)   // the snapshot has some text in it
         for t in transactions { hasher.combine(t.updatedAt) }
         for a in accounts { hasher.combine(a.includeInTotals); hasher.combine(a.isArchived); hasher.combine(a.openingBalanceMinor); hasher.combine(a.typeRaw) }
         for m in mortgages { hasher.combine(m.accountID) }
@@ -361,7 +362,7 @@ struct InsightsView: View {
                         .frame(maxWidth: .infinity)
                 }
 
-                card(title: "Every year") {
+                card(title: L("Every year")) {
                     VStack(spacing: Spacing.s) {
                         yearsChart(totals)
                         legend
@@ -417,7 +418,7 @@ struct InsightsView: View {
         .chartLegend(.hidden)
         .chartYAxis { amountAxis }
         .frame(height: 200)
-        .accessibilityLabel(totals.map { "\($0.year): income \(Money.format($0.income)), expenses \(Money.format($0.expenses))" }
+        .accessibilityLabel(totals.map { L("\(String($0.year)): income \(Money.format($0.income)), expenses \(Money.format($0.expenses))") }
             .joined(separator: ". "))
     }
 
@@ -474,7 +475,7 @@ struct InsightsView: View {
     private func yearPicker(_ years: [Int]) -> some View {
         HStack {
             Text(selectedYear == Calendar.current.component(.year, from: .now)
-                 ? "\(String(selectedYear)) so far" : String(selectedYear))
+                 ? L("\(String(selectedYear)) so far") : String(selectedYear))
                 .font(AppFont.sectionTitle)
                 .tracking(Tracking.caps)
                 .textCase(.uppercase)
@@ -501,9 +502,9 @@ struct InsightsView: View {
         VStack(spacing: Spacing.m) {
             VStack(spacing: 0) {
                 HStack(spacing: Spacing.s) {
-                    stat("In", Money.format(year.income), tint: Theme.green)
-                    stat("Out", Money.format(year.expenses), tint: Theme.pink)
-                    stat("Left", Money.format(year.leftOver, showSign: true), tint: Theme.beige)
+                    stat(L("In"), Money.format(year.income), tint: Theme.green)
+                    stat(L("Out"), Money.format(year.expenses), tint: Theme.pink)
+                    stat(L("Left"), Money.format(year.leftOver, showSign: true), tint: Theme.beige)
                 }
                 leftOverSplit(year.leftOver, paidDown: paidDown, invested: invested)
             }
@@ -512,10 +513,10 @@ struct InsightsView: View {
                     ProgressView(value: min(max(rate, 0), 1))
                         .tint(Theme.incomeArc)
                     HStack {
-                        Text("Kept \(rate.formatted(.percent.precision(.fractionLength(0)))) of the income")
+                        Text("Kept \(rate.text(.percent.precision(.fractionLength(0)))) of the income")
                         Spacer()
                         if let previousRate = previous?.savingsRate {
-                            Text("\(previousRate.formatted(.percent.precision(.fractionLength(0)))) in \(String(year.year - 1))")
+                            Text("\(previousRate.text(.percent.precision(.fractionLength(0)))) in \(String(year.year - 1))")
                                 .foregroundStyle(Theme.ink.opacity(0.5))
                         }
                     }
@@ -542,9 +543,9 @@ struct InsightsView: View {
             }
             .frame(height: Spacing.xs)
             HStack(spacing: Spacing.xs) {
-                splitPart("Loans", paidDown, symbol: "house")
-                splitPart("Stocks", invested, symbol: "chart.line.uptrend.xyaxis")
-                splitPart("Rest", rest, symbol: "banknote", showSign: true)
+                splitPart(L("Loans"), paidDown, symbol: "house")
+                splitPart(L("Stocks"), invested, symbol: "chart.line.uptrend.xyaxis")
+                splitPart(L("Rest"), rest, symbol: "banknote", showSign: true)
             }
             .padding(Spacing.xs)
             .background(Theme.beige, in: RoundedRectangle(cornerRadius: Radius.box - 6, style: .continuous))
@@ -577,12 +578,12 @@ struct InsightsView: View {
     /// Income and expenses in an average month of the year (this year: the months so far).
     private func averageMonth(_ year: YearTotals) -> some View {
         let months = max(Insights.monthsCounted(in: year.year), 1)
-        return card(title: "An average month") {
+        return card(title: L("An average month")) {
             VStack(spacing: Spacing.xs) {
-                averageRow("In", year.income / months, color: Theme.okText)
-                averageRow("Out", year.expenses / months, color: Theme.ink)
+                averageRow(L("In"), year.income / months, color: Theme.okText)
+                averageRow(L("Out"), year.expenses / months, color: Theme.ink)
                 Divider()
-                averageRow("Left", year.leftOver / months, color: year.leftOver >= 0 ? Theme.okText : Theme.warningText,
+                averageRow(L("Left"), year.leftOver / months, color: year.leftOver >= 0 ? Theme.okText : Theme.warningText,
                            showSign: true)
                 Text(months == 12 ? "The year divided by 12." : "Over the \(months) months so far.")
                     .font(.caption)
@@ -610,7 +611,7 @@ struct InsightsView: View {
         let total = max(slices.reduce(0) { $0 + $1.amountMinor }, 1)
         // Compare only when the year before has anything to compare with.
         let compares = !before.isEmpty
-        return card(title: "Where the money went") {
+        return card(title: L("Where the money went")) {
             VStack(spacing: Spacing.s) {
                 if slices.isEmpty {
                     Text("No expenses this year.")
@@ -675,7 +676,7 @@ struct InsightsView: View {
         if let before, before > 0 {
             let ratio = Double(now - before) / Double(before)
             if abs(ratio) >= 0.005 {
-                Text("\(ratio > 0 ? "▲" : "▼") \(abs(ratio).formatted(.percent.precision(.fractionLength(0))))")
+                Text("\(ratio > 0 ? "▲" : "▼") \(abs(ratio).text(.percent.precision(.fractionLength(0))))")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(ratio > 0 ? Theme.warningText : Theme.okText)
             }
@@ -696,7 +697,7 @@ struct InsightsView: View {
         let biggest = candidates.prefix(oneOffLimit).compactMap { snapshot.byID[$0.id] }
         let remaining = candidates.count - min(candidates.count, oneOffLimit)
         let hidden = excluded.count + (hidesRepeating ? 1 : 0)
-        return card(title: hidesRepeating ? "Biggest one-off expenses" : "Biggest expenses",
+        return card(title: hidesRepeating ? L("Biggest one-off expenses") : L("Biggest expenses"),
                     accessory: AnyView(
                         Button { showingOneOffSettings = true } label: {
                             Image(systemName: hidden > 0 ? "gearshape.fill" : "gearshape")
@@ -751,7 +752,7 @@ struct InsightsView: View {
         let points = snapshot.netWorth
         let now = points.last?.amount ?? 0
         let yearAgo = points.count > 12 ? points[points.count - 13].amount : points.first?.amount
-        return card(title: "Net worth", trailing: Money.format(now)) {
+        return card(title: L("Net worth"), trailing: Money.format(now)) {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Chart(points) { point in
                     AreaMark(x: .value("Month", point.monthStart, unit: .month),
@@ -771,8 +772,8 @@ struct InsightsView: View {
                     AxisMarks(values: .stride(by: points.count > 15 ? .year : .month)) { value in
                         AxisValueLabel {
                             if let date = value.as(Date.self) {
-                                Text(points.count > 15 ? date.formatted(.dateTime.year(.twoDigits))
-                                                       : date.formatted(.dateTime.month(.narrow)))
+                                Text(points.count > 15 ? date.text(.dateTime.year(.twoDigits))
+                                                       : date.text(.dateTime.month(.narrow)))
                             }
                         }
                     }

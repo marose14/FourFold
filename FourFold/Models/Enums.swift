@@ -14,13 +14,13 @@ enum AccountType: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .checking: return "Debit"
-        case .savings: return "Savings"
-        case .creditCard: return "Credit card"
-        case .loan: return "Loan"
-        case .cash: return "Cash"
-        case .investment: return "Investment"
-        case .other: return "Other"
+        case .checking: return L("Debit")
+        case .savings: return L("Savings")
+        case .creditCard: return L("Credit card")
+        case .loan: return L("Loan")
+        case .cash: return L("Cash")
+        case .investment: return L("Investment")
+        case .other: return L("Other")
         }
     }
 
@@ -63,11 +63,11 @@ enum AccountGroup: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .debit: return "Debit"
-        case .credit: return "Credit"
-        case .savings: return "Savings"
-        case .loans: return "Loans"
-        case .other: return "Investment & other"
+        case .debit: return L("Debit")
+        case .credit: return L("Credit")
+        case .savings: return L("Savings")
+        case .loans: return L("Loans")
+        case .other: return L("Investment & other")
         }
     }
 }
@@ -85,9 +85,17 @@ enum TransactionKind: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .expense: return "Expense"
-        case .income: return "Income"
-        case .transfer: return "Transfer"
+        case .expense: return L("Expense")
+        case .income: return L("Income")
+        case .transfer: return L("Transfer")
+        }
+    }
+
+    var pluralTitle: String {
+        switch self {
+        case .expense: return L("Expenses")
+        case .income: return L(LocalizedStringResource("income.plural", defaultValue: "Income"))
+        case .transfer: return L("Transfers")
         }
     }
 }
@@ -97,7 +105,7 @@ enum CategoryKind: String, Codable, CaseIterable, Identifiable {
     case income
 
     var id: String { rawValue }
-    var title: String { self == .expense ? "Expense" : "Income" }
+    var title: String { self == .expense ? L("Expense") : L("Income") }
 }
 
 enum BudgetPeriod: String, Codable, CaseIterable, Identifiable {
@@ -105,5 +113,5 @@ enum BudgetPeriod: String, Codable, CaseIterable, Identifiable {
     case yearly
 
     var id: String { rawValue }
-    var title: String { self == .monthly ? "Monthly" : "Yearly" }
+    var title: String { self == .monthly ? L("Monthly") : L("Yearly") }
 }

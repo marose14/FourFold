@@ -176,17 +176,17 @@ struct SplitAmountsEditor: View {
         let (text, color): (String, Color) = {
             switch status {
             case .empty:
-                return ("Type the total, then each category's part", Theme.ink.opacity(0.55))
+                return (L("Type the total, then each category's part"), Theme.ink.opacity(0.55))
             case .notANumber(let name):
-                return ("Check the amount for \(name)", Theme.warningText)
+                return (L("Check the amount for \(name)"), Theme.warningText)
             case .tooMuch(let amount):
-                return ("\(Money.format(amount, currency: currency, decimals: true)) too much", Theme.warningText)
+                return (L("\(Money.format(amount, currency: currency, decimals: true)) too much"), Theme.warningText)
             case .left(let amount):
-                return ("\(Money.format(amount, currency: currency, decimals: true)) left to place", Theme.ink.opacity(0.7))
+                return (L("\(Money.format(amount, currency: currency, decimals: true)) left to place"), Theme.ink.opacity(0.7))
             case .missing(let name):
-                return ("Add an amount for \(name)", Theme.ink.opacity(0.7))
+                return (L("Add an amount for \(name)"), Theme.ink.opacity(0.7))
             case .done(let total):
-                return ("Adds up to \(Money.format(total, currency: currency, decimals: true)) ✓", Theme.okText)
+                return (L("Adds up to \(Money.format(total, currency: currency, decimals: true)) ✓"), Theme.okText)
             }
         }()
         Text(text)
@@ -273,11 +273,11 @@ struct SplitAmountsEditor: View {
         let rest = split.typedTotal != nil ? split.remaining : 0
 
         return HStack(spacing: Spacing.s) {
-            pill(title: "Add item", symbol: "plus", isEnabled: canAdd) {
+            pill(title: L("Add item"), symbol: "plus", isEnabled: canAdd) {
                 partTexts[category.id] = current + " + "
             }
             .accessibilityHint("Adds another receipt line to \(category.name)")
-            pill(title: rest > 0 ? "Rest \(Money.format(rest, currency: currency, decimals: true))" : "Rest",
+            pill(title: rest > 0 ? L("Rest \(Money.format(rest, currency: currency, decimals: true))") : L("Rest"),
                  symbol: "arrow.down.to.line", isEnabled: rest > 0) {
                 let restText = Money.editableString(rest)
                 if current.isEmpty || current.hasSuffix("+") {

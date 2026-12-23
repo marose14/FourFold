@@ -270,7 +270,7 @@ struct AddTransactionFlow: View {
 
     /// The NEXT button at the bottom of a step.
     private var next: StepAction {
-        StepAction(title: before == nil ? "Next" : "Done", isEnabled: canGoForward, action: forward)
+        StepAction(title: before == nil ? L("Next") : L("Done"), isEnabled: canGoForward, action: forward)
     }
 
     // MARK: Body
@@ -288,17 +288,17 @@ struct AddTransactionFlow: View {
         .sheet(item: $addingCategory) { request in
             CategoryEditor(kind: request.kind, parent: request.parent)
         }
-        .alert("Give away", isPresented: $editingGivePercent) {
-            TextField("Percent", text: $givePercentText)
+        .alert(L("Give away"), isPresented: $editingGivePercent) {
+            TextField(L("Percent"), text: $givePercentText)
                 .keyboardType(.decimalPad)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Save")) {
                 if let value = Double(givePercentText.replacingOccurrences(of: ",", with: ".")) {
                     givePercent = min(max(value, 0), 100)
                 }
             }
         } message: {
-            Text("How many percent of this income to set aside for giving.")
+            Text(L("How many percent of this income to set aside for giving."))
         }
         .sheet(item: $itemList) { list in
             ReceiptItemsView(items: items, categories: categories, picked: list.picked, currency: currency,
@@ -372,18 +372,18 @@ struct AddTransactionFlow: View {
     private var kindStep: some View {
         StepScreen(title: nil, progress: progress, bottomAction: next, onBack: back) {
             VStack(spacing: isBillSetup ? Spacing.xl : Spacing.xl * 2) {
-                BigButton(title: "Expense", tint: Theme.liabilityTile, height: Size.choiceButtonHeight,
+                BigButton(title: L("Expense"), tint: Theme.liabilityTile, height: Size.choiceButtonHeight,
                           isSelected: hasChosenKind && !isTransfer && kind == .expense) {
                     choose(.expense)
                 }
-                BigButton(title: "Income", tint: Theme.assetTile, height: Size.choiceButtonHeight,
+                BigButton(title: L("Income"), tint: Theme.assetTile, height: Size.choiceButtonHeight,
                           isSelected: hasChosenKind && !isTransfer && kind == .income) {
                     choose(.income)
                 }
                 // Recurring transfers, e.g. a monthly saving (only bills; a one-off transfer is
                 // added from the accounts page).
                 if isBillSetup {
-                    BigButton(title: "Transfer", tint: Theme.beige, height: Size.choiceButtonHeight,
+                    BigButton(title: L("Transfer"), tint: Theme.beige, height: Size.choiceButtonHeight,
                               isSelected: hasChosenKind && isTransfer) {
                         chooseTransfer()
                     }
@@ -441,7 +441,7 @@ struct AddTransactionFlow: View {
     /// "Choose one or more" until something is picked, then the picks ("Groceries, Household").
     private var chosenSummary: some View {
         Text(chosen.isEmpty
-             ? "Choose one or more"
+             ? L("Choose one or more")
              : chosen.map(\.name).joined(separator: ", "))
             .font(AppFont.caption)
             .tracking(chosen.isEmpty ? Tracking.caps : 0)
@@ -454,7 +454,7 @@ struct AddTransactionFlow: View {
 
     private var amountStep: some View {
         // When dividing, the TOTAL row takes the title's place, leaving room for the category boxes.
-        StepScreen(title: isDividing && !leavesPriceOpen && !editsItemsTotal ? nil : (kind == .income || isTransfer ? "Amount" : "Price"),
+        StepScreen(title: isDividing && !leavesPriceOpen && !editsItemsTotal ? nil : (kind == .income || isTransfer ? L("Amount") : L("Price")),
                    progress: progress, bottomAction: next, onBack: back) {
             VStack(spacing: Spacing.s) {
                 if isBillSetup {
@@ -486,8 +486,8 @@ struct AddTransactionFlow: View {
     /// Bills: FIXED PRICE or VARIES, side by side.
     private var priceTypePicker: some View {
         HStack(spacing: Spacing.xxs) {
-            priceTypeButton(isTransfer || kind == .income ? "Fixed amount" : "Fixed price", isOn: !priceVaries) { priceVaries = false }
-            priceTypeButton("Varies", isOn: priceVaries) {
+            priceTypeButton(isTransfer || kind == .income ? L("Fixed amount") : L("Fixed price"), isOn: !priceVaries) { priceVaries = false }
+            priceTypeButton(L("Varies"), isOn: priceVaries) {
                 priceVaries = true
                 amountFocused = false
             }
@@ -552,7 +552,7 @@ struct AddTransactionFlow: View {
             givePercentText = TransactionEditor.percentString(givePercent)
             editingGivePercent = true
         } label: {
-            StatBox(label: "Give away", value: percentText, tint: Theme.givingBox,
+            StatBox(label: L("Give away"), value: percentText, tint: Theme.givingBox,
                     trailingSymbol: "pencil", height: Size.pillHeight)
                 .frame(width: Size.pillWidth)
         }
@@ -563,9 +563,9 @@ struct AddTransactionFlow: View {
     /// What stays (e.g. "Salary") and what goes to the giving bucket, as the amount is typed.
     private var givingSplit: some View {
         HStack(spacing: Spacing.m) {
-            StatBox(label: category?.name ?? "Income", value: Money.format(keepAmount, currency: currency),
+            StatBox(label: category?.name ?? L("Income"), value: Money.format(keepAmount, currency: currency),
                     tint: Theme.givingBox, height: Size.pillHeight)
-            StatBox(label: "Give away", value: Money.format(giveAmount, currency: currency),
+            StatBox(label: L("Give away"), value: Money.format(giveAmount, currency: currency),
                     tint: Theme.givingBox, height: Size.pillHeight)
         }
         .frame(maxWidth: Size.pillWidth * 2 + Spacing.m)
@@ -575,7 +575,7 @@ struct AddTransactionFlow: View {
     private var percentText: String { "\(TransactionEditor.percentString(givePercent))%" }
 
     private var dateStep: some View {
-        StepScreen(title: isBillSetup ? "Starting date" : "Date", progress: progress,
+        StepScreen(title: isBillSetup ? L("Starting date") : L("Date"), progress: progress,
                    bottomAction: next, onBack: back) {
             VStack(spacing: Spacing.m) {
                 Spacer()
@@ -596,7 +596,7 @@ struct AddTransactionFlow: View {
     }
 
     private var accountStep: some View {
-        StepScreen(title: isTransfer ? "From account" : "Choose account", progress: progress,
+        StepScreen(title: isTransfer ? L("From account") : L("Choose account"), progress: progress,
                    bottomAction: next, onBack: back) {
             accountGrid(selected: account?.id) { item in
                 account = item
@@ -613,7 +613,7 @@ struct AddTransactionFlow: View {
 
     /// Transfers: where the money goes. The FROM account can't be picked again.
     private var toAccountStep: some View {
-        StepScreen(title: "To account", progress: progress, bottomAction: next, onBack: back) {
+        StepScreen(title: L("To account"), progress: progress, bottomAction: next, onBack: back) {
             accountGrid(selected: toAccount?.id, excluding: account?.id) { item in
                 toAccount = item
                 go(to: .summary)
@@ -648,7 +648,7 @@ struct AddTransactionFlow: View {
     /// Everything chosen so far; tap a part to change it.
     private var summaryStep: some View {
         StepScreen(title: nil, progress: progress,
-                   bottomAction: StepAction(title: isBillSetup ? "Save bill" : "Save", tint: saveTint,
+                   bottomAction: StepAction(title: isBillSetup ? L("Save bill") : L("Save"), tint: saveTint,
                                             font: AppFont.primaryButton,
                                             isEnabled: (amountMinor != nil || leavesPriceOpen) && account != nil && unsortedCount == 0
                                                 && (!isTransfer || (toAccount != nil && toAccount?.id != account?.id)),
@@ -661,7 +661,7 @@ struct AddTransactionFlow: View {
                         VStack(spacing: Spacing.xxs) {
                             Text(bill.displayName(in: categories))
                                 .font(AppFont.title)
-                            Text("Due \(due.formatted(.dateTime.day().month(.wide)))")
+                            Text("Due \(due.text(.dateTime.day().month(.wide)))")
                                 .font(AppFont.body)
                                 .foregroundStyle(Theme.ink.opacity(0.6))
                         }
@@ -687,7 +687,7 @@ struct AddTransactionFlow: View {
                             }
                             VStack(spacing: Spacing.s) {
                                 Button { change(.amount) } label: {
-                                    StatBox(label: "Give away", value: percentText, tint: Theme.givingBox,
+                                    StatBox(label: L("Give away"), value: percentText, tint: Theme.givingBox,
                                             height: Size.pillHeight)
                                         .frame(width: Size.pillWidth)
                                 }
@@ -748,7 +748,7 @@ struct AddTransactionFlow: View {
                             let part = rows[row][index]
                             VStack(spacing: Spacing.xs) {
                                 CircleTile(symbol: part.category?.symbol ?? "questionmark",
-                                           title: part.category?.name ?? "Uncategorized",
+                                           title: part.category?.name ?? L("Uncategorized"),
                                            colorHex: part.category?.colorHex ?? Theme.beigeHex)
                                     .frame(width: 92)
                                 if !leavesPriceOpen {
@@ -772,8 +772,8 @@ struct AddTransactionFlow: View {
     /// Income divided across categories: the give-away share under the total.
     private var summaryGiving: some View {
         Button { change(.amount) } label: {
-            StatBox(label: "Give away \(percentText)",
-                    value: leavesPriceOpen ? "Each month" : Money.format(giveAmount, currency: currency),
+            StatBox(label: L("Give away \(percentText)"),
+                    value: leavesPriceOpen ? L("Each month") : Money.format(giveAmount, currency: currency),
                     tint: Theme.givingBox, height: Size.pillHeight)
                 .frame(width: Size.pillWidth * 1.4)
         }
@@ -784,7 +784,7 @@ struct AddTransactionFlow: View {
     private var summaryCategory: some View {
         Button { change(.category) } label: {
             CircleTile(symbol: category?.symbol ?? "questionmark",
-                       title: category?.name ?? "Uncategorized",
+                       title: category?.name ?? L("Uncategorized"),
                        colorHex: category?.colorHex ?? Theme.beigeHex)
                 .frame(width: Size.circleTile)
         }
@@ -794,7 +794,7 @@ struct AddTransactionFlow: View {
 
     private var summaryAmount: some View {
         Button { change(.amount) } label: {
-            Text(leavesPriceOpen ? "Price varies" : Money.format(amountMinor ?? Money.parse(amountText) ?? 0, currency: currency, decimals: true))
+            Text(leavesPriceOpen ? L("Price varies") : Money.format(amountMinor ?? Money.parse(amountText) ?? 0, currency: currency, decimals: true))
                 .font(leavesPriceOpen ? AppFont.stepTitle : AppFont.display)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -833,13 +833,13 @@ struct AddTransactionFlow: View {
                 .background(.white, in: RoundedRectangle(cornerRadius: Radius.box - 4, style: .continuous))
                 .padding(.horizontal, Spacing.screen)
                 if !items.isEmpty {
-                    Button { itemList = ItemList() } label: { receiptPill(unsortedCount > 0 ? "Sort the items" : "Check the items", symbol: "list.bullet") }
+                    Button { itemList = ItemList() } label: { receiptPill(unsortedCount > 0 ? L("Sort the items") : L("Check the items"), symbol: "list.bullet") }
                         .buttonStyle(PressableStyle())
                 }
             }
         } else {
             ReceiptPicker(onPick: scan) {
-                receiptPill("Add receipt", symbol: "doc.text.viewfinder")
+                receiptPill(L("Add receipt"), symbol: "doc.text.viewfinder")
             }
         }
         if isTransaction && (receipt != nil || !payee.isEmpty) {
@@ -864,7 +864,7 @@ struct AddTransactionFlow: View {
 
     /// "Add a description" box, e.g. "Birthday present for Anna". Grows to a few lines.
     private var noteField: some View {
-        TextField(isBillSetup ? "Add a description, e.g. \(isTransfer ? "Savings" : kind == .income ? "Salary" : "Netflix")"
+        TextField(isBillSetup ? "Add a description, e.g. \(isTransfer ? L("Savings") : kind == .income ? L("Salary") : "Netflix")"
                               : "Add a description",
                   text: $note, axis: .vertical)
             .lineLimit(1...4)
@@ -889,22 +889,22 @@ struct AddTransactionFlow: View {
                 VStack(spacing: Spacing.xxs) {
                     Text("Every month on the \(Self.ordinalDay(date))")
                         .font(AppFont.title)
-                    Text("Starting \(date.formatted(.dateTime.day().month(.wide).year()))")
+                    Text("Starting \(date.text(.dateTime.day().month(.wide).year()))")
                         .font(AppFont.body)
                         .foregroundStyle(Theme.ink.opacity(0.6))
                 }
             } else {
-                Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
+                Text(date.heading(.dateTime.weekday(.wide).day().month(.wide).year()))
                     .font(AppFont.title)
             }
         }
         .accessibilityHint(isBillSetup ? "Change starting date" : "Change date")
     }
 
-    /// "1st", "14th", "22nd": the day of the month of `date`.
+    /// "1st", "14th", "22nd" (Norwegian: "1.", "14."): the day of the month of `date`.
     static func ordinalDay(_ date: Date) -> String {
         let formatter = NumberFormatter()
-        formatter.locale = Locale(identifier: "en")
+        formatter.locale = LanguageSetting.shared.locale
         formatter.numberStyle = .ordinal
         let day = Calendar.current.component(.day, from: date)
         return formatter.string(from: day as NSNumber) ?? "\(day)"
@@ -928,13 +928,13 @@ struct AddTransactionFlow: View {
     /// Transfers: FROM → TO, each tile tappable to change it.
     private var summaryTransferAccounts: some View {
         HStack(alignment: .bottom, spacing: Spacing.s) {
-            transferTile(label: "From", account: account, step: .account)
+            transferTile(label: L("From"), account: account, step: .account)
             Image(systemName: "arrow.right")
                 .font(AppFont.icon(22, weight: .regular))
                 .foregroundStyle(Theme.slate)
                 .padding(.bottom, 40)
                 .accessibilityHidden(true)
-            transferTile(label: "To", account: toAccount, step: .toAccount)
+            transferTile(label: L("To"), account: toAccount, step: .toAccount)
         }
     }
 
@@ -954,7 +954,7 @@ struct AddTransactionFlow: View {
                 }
             }
             .buttonStyle(PressableStyle())
-            .accessibilityLabel("\(label) \(account?.name ?? "account")")
+            .accessibilityLabel("\(label) \(account?.name ?? L("account"))")
             .accessibilityHint("Change account")
         }
     }
@@ -1122,14 +1122,14 @@ struct AddTransactionFlow: View {
         // Without a total, the items added up.
         if let total = info.totalMinor ?? (listed.isEmpty ? nil : listed.totalMinor) {
             if let foreign = info.foreignCurrency, foreign != currency {
-                receiptScanner.message = "The receipt is in \(foreign) (\(Money.format(total, currency: foreign, decimals: true))). Type in what it cost in \(currency)."
+                receiptScanner.message = L("The receipt is in \(foreign) (\(Money.format(total, currency: foreign, decimals: true))). Type in what it cost in \(currency).")
             } else {
                 amountText = Money.editableString(total)
                 filledInFromReceipt = true
                 items = listed
                 if !items.isEmpty { divideByItems() }
                 if info.totalMinor == nil {
-                    receiptScanner.message = "The total could not be read. The amount is the items added up, so check it."
+                    receiptScanner.message = L("The total could not be read. The amount is the items added up, so check it.")
                 }
             }
         }

@@ -59,7 +59,7 @@ struct BillsView: View {
                 }
                 if !overdue.isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.s) {
-                        SectionHeader(text: "Not paid yet")
+                        SectionHeader(text: L("Not paid yet"))
                         ForEach(overdue) { due in
                             row(due.bill, due: due.date, showsDate: true)
                         }
@@ -103,16 +103,17 @@ struct BillsView: View {
                                 pricing = nil
                             })
         }
-        .confirmationDialog("Delete \(deleting.map { $0.displayName(in: categories) } ?? "bill")?",
+        .confirmationDialog(L("Delete \(deleting.map { $0.displayName(in: categories) } ?? L("bill"))?"),
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible) {
-            Button("Delete bill", role: .destructive) {
+            Button(L("Delete bill"), role: .destructive) {
                 if let deleting { context.delete(deleting) }
                 try? context.save()
                 deleting = nil
             }
+            Button(L("Cancel"), role: .cancel) {}
         } message: {
-            Text("It won't be due any more. Payments you already added stay in your transactions.")
+            Text(L("It won't be due any more. Payments you already added stay in your transactions."))
         }
     }
 
@@ -132,7 +133,7 @@ struct BillsView: View {
             Button {
                 flow = BillFlowRequest(purpose: .newBill)
             } label: {
-                Text("Add a bill".uppercased())
+                Text(L("Add a bill").uppercased())
                     .font(AppFont.caption)
                     .tracking(Tracking.caps)
                     .foregroundStyle(Theme.ink)
@@ -152,7 +153,7 @@ struct BillsView: View {
             Bills.dueDate(of: bill, inMonthOf: selectedDay).map { calendar.isDate($0, inSameDayAs: selectedDay) } == true
         }
         return VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader(text: selectedDay.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+            SectionHeader(text: selectedDay.heading(.dateTime.weekday(.wide).day().month(.wide)))
             if dueHere.isEmpty {
                 Text("No bills on this day.")
                     .font(AppFont.body)
@@ -171,7 +172,7 @@ struct BillsView: View {
         let account = accounts.first { $0.id == bill.accountID }
         let paid = status == .paid
         // A transfer shows its route ("Everyday → Savings") instead of a category and account.
-        let subtitle = [showsDate ? "Due \(due.formatted(.dateTime.day().month(.wide)))" : nil,
+        let subtitle = [showsDate ? L("Due \(due.text(.dateTime.day().month(.wide)))") : nil,
                         bill.isTransfer ? nil : bill.categoryTitle(in: categories),
                         bill.isTransfer ? bill.transferRoute(in: accounts) : account?.name]
             .compactMap { $0 }
@@ -230,26 +231,26 @@ struct BillsView: View {
             flow = BillFlowRequest(purpose: .editBill(bill))
         }
         .contextMenu {
-            Button("Change bill", systemImage: "pencil") {
+            Button(L("Change bill"), systemImage: "pencil") {
                 flow = BillFlowRequest(purpose: .editBill(bill))
             }
             if !paid {
-                Button("Set price for \(due.formatted(.dateTime.month(.wide)))…", systemImage: "number") {
+                Button(L("Set price for \(due.text(.dateTime.month(.wide)))…"), systemImage: "number") {
                     startPricing(bill, due: due)
                 }
             }
             if bill.isMarkedPaid(due) {
-                Button("Mark as not paid", systemImage: "arrow.uturn.backward") {
+                Button(L("Mark as not paid"), systemImage: "arrow.uturn.backward") {
                     bill.setMarkedPaid(false, due)
                     try? context.save()
                 }
             } else if !paid {
-                Button("Mark as paid (without adding it)", systemImage: "checkmark.circle") {
+                Button(L("Mark as paid (without adding it)"), systemImage: "checkmark.circle") {
                     bill.setMarkedPaid(true, due)
                     try? context.save()
                 }
             }
-            Button("Delete bill", systemImage: "trash", role: .destructive) {
+            Button(L("Delete bill"), systemImage: "trash", role: .destructive) {
                 deleting = bill
             }
         }
@@ -290,7 +291,7 @@ struct BillsView: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Set the price for \(due.formatted(.dateTime.month(.wide)))")
+            .accessibilityHint("Set the price for \(due.text(.dateTime.month(.wide)))")
         }
     }
 
@@ -307,9 +308,9 @@ struct BillsView: View {
     /// PAY for expenses, ADD for income, MOVE for transfers.
     private func payTitle(_ bill: RecurringBill) -> String {
         switch bill.kind {
-        case .income: return "Add"
-        case .transfer: return "Move"
-        case .expense: return "Pay"
+        case .income: return L("Add")
+        case .transfer: return L("Move")
+        case .expense: return L("Pay")
         }
     }
 
@@ -381,11 +382,11 @@ struct BillCalendar: View {
     var body: some View {
         VStack(spacing: Spacing.s) {
             HStack {
-                Text(month.formatted(.dateTime.month(.wide).year()))
+                Text(month.heading(.dateTime.month(.wide).year()))
                     .font(AppFont.body.weight(.semibold))
                 Spacer()
-                monthButton("chevron.left", label: "Previous month", by: -1)
-                monthButton("chevron.right", label: "Next month", by: 1)
+                monthButton("chevron.left", label: L("Previous month"), by: -1)
+                monthButton("chevron.right", label: L("Next month"), by: 1)
             }
             .padding(.horizontal, Spacing.xs)
 
@@ -428,7 +429,7 @@ struct BillCalendar: View {
     }
 
     private var weekdaySymbols: [String] {
-        let symbols = calendar.veryShortStandaloneWeekdaySymbols
+        let symbols = LanguageSetting.shared.calendar.veryShortStandaloneWeekdaySymbols
         let first = calendar.firstWeekday - 1
         return Array(symbols[first...] + symbols[..<first])
     }
@@ -501,21 +502,21 @@ struct BillCalendar: View {
     }
 
     private func accessibilityText(_ day: Date, mark: Mark?) -> String {
-        let date = day.formatted(.dateTime.day().month(.wide))
+        let date = day.text(.dateTime.day().month(.wide))
         guard let mark else { return date }
-        let bills = mark.count == 1 ? "1 bill" : "\(mark.count) bills"
+        let bills = mark.count == 1 ? L("1 bill") : L("\(mark.count) bills")
         switch mark.state {
-        case .due: return "\(date), \(bills), not paid"
-        case .upcoming: return "\(date), \(bills) coming up"
-        case .paid: return "\(date), \(bills), paid"
+        case .due: return L("\(date), \(bills), not paid")
+        case .upcoming: return L("\(date), \(bills) coming up")
+        case .paid: return L("\(date), \(bills), paid")
         }
     }
 
     private var legend: some View {
         HStack(spacing: Spacing.m) {
-            LegendItem(color: Theme.pink, text: "Due")
-            LegendItem(color: Theme.beige, text: "Coming up")
-            LegendItem(color: Theme.green, text: "Paid")
+            LegendItem(color: Theme.pink, text: L("Due"))
+            LegendItem(color: Theme.beige, text: L("Coming up"))
+            LegendItem(color: Theme.green, text: L("Paid"))
         }
         .font(.footnote)
         .foregroundStyle(Theme.ink.opacity(0.6))
@@ -587,7 +588,7 @@ struct MonthPriceSheet: View {
                     .foregroundStyle(Theme.slate)
             }
             VStack(spacing: Spacing.xxs) {
-                Text("Price for \(edit.due.formatted(.dateTime.month(.wide).year()))")
+                Text("Price for \(edit.due.text(.dateTime.month(.wide).year()))")
                     .font(AppFont.title)
                 Text(bill.hasFixedPrice
                      ? "A different price for this month only. The usual price is \(Money.format(bill.amountMinor ?? 0, currency: currency))."

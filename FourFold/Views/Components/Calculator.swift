@@ -250,26 +250,26 @@ struct CalculatorKeypad: View {
         case .digit(let d):
             return KeyStyle(title: d, accessibilityLabel: d)
         case .comma:
-            return KeyStyle(title: ",", accessibilityLabel: "Decimal comma")
+            return KeyStyle(title: ",", accessibilityLabel: L("Decimal comma"))
         case .op(let o):
             let (symbol, label): (String, String) = {
                 switch o {
-                case Calculator.plus: return ("plus", "Plus")
-                case Calculator.minus: return ("minus", "Minus")
-                case Calculator.times: return ("multiply", "Times")
-                default: return ("divide", "Divided by")
+                case Calculator.plus: return ("plus", L("Plus"))
+                case Calculator.minus: return ("minus", L("Minus"))
+                case Calculator.times: return ("multiply", L("Times"))
+                default: return ("divide", L("Divided by"))
                 }
             }()
             return KeyStyle(symbol: symbol, background: Theme.beige, accessibilityLabel: label)
         case .backspace:
-            return KeyStyle(symbol: "delete.left", background: Theme.beige, accessibilityLabel: "Delete")
+            return KeyStyle(symbol: "delete.left", background: Theme.beige, accessibilityLabel: L("Delete"))
         case .clear:
-            return KeyStyle(title: "C", background: Theme.pink, accessibilityLabel: "Clear")
+            return KeyStyle(title: "C", background: Theme.pink, accessibilityLabel: L("Clear"))
         case .equals:
             return KeyStyle(symbol: "equal", background: Theme.slateLight, foreground: .white,
-                            accessibilityLabel: "Equals")
+                            accessibilityLabel: L("Equals"))
         case .done:
-            return KeyStyle(title: "DONE", background: Theme.slate, foreground: .white, accessibilityLabel: "Done")
+            return KeyStyle(title: L("DONE"), background: Theme.slate, foreground: .white, accessibilityLabel: L("Done"))
         }
     }
 }

@@ -66,9 +66,9 @@ struct ReceiptItemEditor: View {
 
     private var title: String {
         switch task {
-        case .add: return "Add item"
-        case .change: return "Change item"
-        case .split: return "Split item"
+        case .add: return L("Add item")
+        case .change: return L("Change item")
+        case .split: return L("Split item")
         }
     }
 
@@ -87,7 +87,7 @@ struct ReceiptItemEditor: View {
             Form {
                 Section {
                     TextField("Name", text: $name)
-                    AmountRow(title: "Price", text: $amountText, currency: currency, isFocused: $amountFocused)
+                    AmountRow(title: L("Price"), text: $amountText, currency: currency, isFocused: $amountFocused)
                     categoryPicker($categoryID)
                     if whole == nil {
                         Toggle("Discount", isOn: $isDiscount)

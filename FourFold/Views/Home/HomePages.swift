@@ -48,7 +48,7 @@ struct MonthLineChart: View {
     /// "J", "F", "M"… for a month key.
     private func letter(for key: String) -> String {
         guard let month = months.first(where: { Self.key($0) == key }) else { return "" }
-        return month.formatted(.dateTime.month(.narrow))
+        return month.text(.dateTime.month(.narrow))
     }
 
     private var points: [Point] {
@@ -168,7 +168,7 @@ struct MonthLineChart: View {
         let index = months.firstIndex { Self.key($0) == key }
         return VStack(alignment: .leading, spacing: 4) {
             if let index {
-                Text(months[index].formatted(.dateTime.month(.wide).year()))
+                Text(months[index].heading(.dateTime.month(.wide).year()))
                     .font(AppFont.caption)
                     .tracking(Tracking.caps)
                     .textCase(.uppercase)
@@ -285,15 +285,15 @@ struct DifferencePage: View {
     }
 
     var body: some View {
-        MonthChartPage(title: "Difference",
+        MonthChartPage(title: L("Difference"),
                        months: points.map(\.monthStart),
-                       series: [MonthLineSeries(name: "Difference", color: Theme.slateLight, values: differences,
+                       series: [MonthLineSeries(name: L("Difference"), color: Theme.slateLight, values: differences,
                                                 dotColor: { $0 >= 0 ? Theme.incomeChart : Theme.expenseChart }),
-                                MonthLineSeries(name: "Average", color: Theme.slate,
+                                MonthLineSeries(name: L("Average"), color: Theme.slate,
                                                 values: differences.map { _ in average }, isPlan: true)],
-                       legend: [(Theme.incomeChart, "More in"), (Theme.expenseChart, "More out"), (Theme.slate, "Average")],
+                       legend: [(Theme.incomeChart, L("More in")), (Theme.expenseChart, L("More out")), (Theme.slate, L("Average"))],
                        showsZeroLine: true,
-                       accessibilityLabel: "Income minus expenses for the last 12 months, \(Money.format(total, showSign: true)) in all, \(Money.format(average, showSign: true)) a month on average",
+                       accessibilityLabel: L("Income minus expenses for the last 12 months, \(Money.format(total, showSign: true)) in all, \(Money.format(average, showSign: true)) a month on average"),
                        includeGiving: $includeGiving) {
             // "TOTAL +kr 128 288 · AVERAGE +kr 10 691" for the 12 months.
             HStack(spacing: 6) {
@@ -368,21 +368,21 @@ struct TrendPage: View {
     @Binding var includeGiving: Bool
 
     var body: some View {
-        var series = [MonthLineSeries(name: "Income", color: Theme.incomeChart, values: points.map(\.income)),
-                      MonthLineSeries(name: "Expenses", color: Theme.expenseChart, values: points.map(\.expenses))]
-        var legend: [(color: Color, text: String)] = [(Theme.incomeChart, "Income"), (Theme.expenseChart, "Expenses")]
+        var series = [MonthLineSeries(name: TransactionKind.income.pluralTitle, color: Theme.incomeChart, values: points.map(\.income)),
+                      MonthLineSeries(name: L("Expenses"), color: Theme.expenseChart, values: points.map(\.expenses))]
+        var legend: [(color: Color, text: String)] = [(Theme.incomeChart, TransactionKind.income.pluralTitle), (Theme.expenseChart, L("Expenses"))]
         if monthlyBudget > 0 {
-            series.append(MonthLineSeries(name: "Budget", color: Theme.budgetChart,
+            series.append(MonthLineSeries(name: L("Budget"), color: Theme.budgetChart,
                                           values: points.map { _ in monthlyBudget }, isPlan: true))
-            legend.append((Theme.budgetChart, "Budget"))
+            legend.append((Theme.budgetChart, L("Budget")))
         }
-        return MonthChartPage(title: "Last 12 months",
+        return MonthChartPage(title: L("Last 12 months"),
                               months: points.map(\.monthStart),
                               series: series,
                               legend: legend,
                               accessibilityLabel: monthlyBudget > 0
-                                  ? "Income and expenses for the last 12 months, with your monthly budget of \(Money.format(monthlyBudget))"
-                                  : "Income and expenses for the last 12 months",
+                                  ? L("Income and expenses for the last 12 months, with your monthly budget of \(Money.format(monthlyBudget))")
+                                  : L("Income and expenses for the last 12 months"),
                               includeGiving: $includeGiving)
     }
 }
@@ -464,8 +464,8 @@ struct MonthPage: View {
             }
 
             GaugeWithLabels(
-                left: GaugeSide(title: "Spent", value: Money.format(expenses), color: Theme.expenseText),
-                right: GaugeSide(title: "Income", value: Money.format(income), color: Theme.incomeText)
+                left: GaugeSide(title: L("Spent"), value: Money.format(expenses), color: Theme.expenseText),
+                right: GaugeSide(title: L("Income"), value: Money.format(income), color: Theme.incomeText)
             ) {
                 ArcGauge(fraction: fraction, progressColor: Theme.expenseArc, remainderColor: Theme.incomeArc) {
                     AddCircleButton(action: onAdd)
@@ -668,7 +668,7 @@ struct CategoryPage: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             } else {
-                Text(opened == nil ? "TOTAL \(Money.format(total))" : Money.format(total))
+                Text(opened == nil ? L("TOTAL \(Money.format(total))") : Money.format(total))
                     .tracking(opened == nil ? Tracking.caps : 0)
                     .foregroundStyle(.secondary)
             }
@@ -867,7 +867,7 @@ struct CategoryPage: View {
     }
 
     private func percent(_ slice: CategorySlice) -> String {
-        (Double(slice.amountMinor) / Double(max(total, 1))).formatted(.percent.precision(.fractionLength(0)))
+        (Double(slice.amountMinor) / Double(max(total, 1))).text(.percent.precision(.fractionLength(0)))
     }
 }
 
@@ -903,9 +903,9 @@ struct GivingPage: View {
     /// so the years add up to the all-time total. For all time: what is in the bucket now.
     private var leftTitle: String {
         switch choice {
-        case .allTime: return "Left to give"
-        case .year(let year) where year >= YearPicker.currentYear: return "Left from this year"
-        case .year(let year): return "Left from \(String(year))"
+        case .allTime: return L("Left to give")
+        case .year(let year) where year >= YearPicker.currentYear: return L("Left from this year")
+        case .year(let year): return L("Left from \(String(year))")
         }
     }
 
@@ -926,13 +926,13 @@ struct GivingPage: View {
             .accessibilityElement(children: .combine)
 
             GaugeWithLabels(
-                left: GaugeSide(title: "Given", value: Money.format(summary.given), color: Theme.expenseText),
-                right: GaugeSide(title: "Set aside", value: Money.format(summary.setAside), color: Theme.incomeText)
+                left: GaugeSide(title: L("Given"), value: Money.format(summary.given), color: Theme.expenseText),
+                right: GaugeSide(title: L("Set aside"), value: Money.format(summary.setAside), color: Theme.incomeText)
             ) {
                 ArcGauge(fraction: Double(summary.given) / Double(max(summary.setAside, 1)),
                          progressColor: Theme.expenseArc,
                          remainderColor: Theme.incomeArc) {
-                    AddCircleButton(accessibilityText: "Add a gift", action: onAdd)
+                    AddCircleButton(accessibilityText: L("Add a gift"), action: onAdd)
                 }
             }
             .accessibilityElement(children: .contain)

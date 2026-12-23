@@ -56,7 +56,7 @@ struct AccountEditor: View {
                 }
 
                 Section {
-                    CalculatorField(placeholder: "Balance", text: $openingBalanceText,
+                    CalculatorField(placeholder: L("Balance"), text: $openingBalanceText,
                                     currencySymbol: Money.symbol(for: currencyCode))
                     DatePicker("On date", selection: $openingDate, displayedComponents: .date)
                     TextField("Currency", text: $currencyCode)
@@ -72,7 +72,7 @@ struct AccountEditor: View {
 
                 if type == .creditCard {
                     Section("Credit card") {
-                        CalculatorField(placeholder: "Credit limit", text: $creditLimitText,
+                        CalculatorField(placeholder: L("Credit limit"), text: $creditLimitText,
                                         currencySymbol: Money.symbol(for: currencyCode))
                     }
                 }

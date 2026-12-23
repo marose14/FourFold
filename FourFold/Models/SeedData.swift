@@ -4,13 +4,76 @@ import SwiftData
 /// Default categories/accounts for a fresh install, plus optional sample data for trying the app.
 @MainActor
 enum SeedData {
+    /// The names the app gives its own categories and accounts, in English and Norwegian.
+    private static let categoryNames: [(english: String, norwegian: String)] = [
+        ("Housing", "Bolig"),
+        ("Rent / mortgage", "Husleie / boliglån"),
+        ("Electricity & utilities", "Strøm og kommunale avgifter"),
+        ("Food", "Mat"),
+        ("Groceries", "Dagligvarer"),
+        ("Eating out", "Spise ute"),
+        ("Transport", "Transport"),
+        ("Subscriptions & phone", "Abonnement og telefon"),
+        ("Insurance", "Forsikring"),
+        ("Health", "Helse"),
+        ("Shopping & clothes", "Shopping og klær"),
+        ("Fun & hobbies", "Fritid og hobby"),
+        ("Travel", "Reise"),
+        ("Giving", "Gaver og givertjeneste"),
+        ("Loan interest & fees", "Lånerenter og gebyrer"),
+        ("Other", "Annet"),
+        ("Salary", "Lønn"),
+        ("Refunds", "Refusjon"),
+        ("Other income", "Annen inntekt"),
+    ]
+    private static let accountNames: [(english: String, norwegian: String)] = [
+        ("Everyday account", "Brukskonto"),
+        ("Buffer savings", "Bufferkonto"),
+        ("Credit card", "Kredittkort"),
+        ("Student loan", "Studielån"),
+    ]
+
+    /// One of the names above in the chosen language.
+    private static func name(_ english: String) -> String {
+        guard LanguageSetting.shared.current == .norwegian else { return english }
+        return (categoryNames + accountNames).first { $0.english == english }?.norwegian ?? english
+    }
+
+    /// The categories and accounts that still have the app's own name in the other language, with their new name.
+    private static func renames<Item>(_ items: [Item], _ names: [(english: String, norwegian: String)],
+                                      name: (Item) -> String) -> [(item: Item, name: String)] {
+        let toNorwegian = LanguageSetting.shared.current == .norwegian
+        return items.compactMap { item in
+            guard let pair = names.first(where: { (toNorwegian ? $0.english : $0.norwegian) == name(item) }),
+                  pair.english != pair.norwegian else { return nil }
+            return (item, toNorwegian ? pair.norwegian : pair.english)
+        }
+    }
+
+    /// How many categories and accounts `renameDefaults` would rename.
+    static func defaultsToRename(in context: ModelContext) -> Int {
+        let categories = (try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []
+        let accounts = (try? context.fetch(FetchDescriptor<Account>())) ?? []
+        return renames(categories, categoryNames, name: \.name).count + renames(accounts, accountNames, name: \.name).count
+    }
+
+    /// Gives the app's own categories and accounts their name in the chosen language. Other names are left alone.
+    static func renameDefaults(in context: ModelContext) {
+        for (category, name) in renames((try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? [], categoryNames, name: \.name) {
+            category.name = name
+        }
+        for (account, name) in renames((try? context.fetch(FetchDescriptor<Account>())) ?? [], accountNames, name: \.name) {
+            account.name = name
+        }
+        try? context.save()
+    }
 
     /// Creates a starting set of categories (with "Giving" as the giving category) and one everyday account.
     static func insertDefaults(into context: ModelContext) {
         var order = 0
         func category(_ name: String, _ kind: CategoryKind, _ symbol: String, _ color: String,
                       parent: MoneyCategory? = nil) -> MoneyCategory {
-            let c = MoneyCategory(name: name, kind: kind, symbol: symbol, colorHex: color, sortOrder: order)
+            let c = MoneyCategory(name: Self.name(name), kind: kind, symbol: symbol, colorHex: color, sortOrder: order)
             order += 1
             context.insert(c)
             c.parent = parent
@@ -42,7 +105,7 @@ enum SeedData {
         _ = category("Other income", .income, "plus.circle.fill", "B9CFB0")
 
         // One account to start with
-        let account = Account(name: "Everyday account", type: .checking, colorHex: "56656F", sortOrder: 0)
+        let account = Account(name: name("Everyday account"), type: .checking, colorHex: "56656F", sortOrder: 0)
         context.insert(account)
 
         try? context.save()
@@ -51,12 +114,12 @@ enum SeedData {
     /// Adds 12 months of realistic-looking data so the charts have something to show.
     static func insertSampleData(into context: ModelContext) {
         let categories = (try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []
-        func cat(_ name: String) -> MoneyCategory? { categories.first { $0.name == name } }
+        func cat(_ name: String) -> MoneyCategory? { categories.first { $0.name == Self.name(name) } ?? categories.first { $0.name == name } }
 
         var accounts = (try? context.fetch(FetchDescriptor<Account>())) ?? []
         func account(_ type: AccountType, name: String, opening: Int, color: String) -> Account {
             if let existing = accounts.first(where: { $0.type == type }) { return existing }
-            let a = Account(name: name, type: type, openingBalanceMinor: opening,
+            let a = Account(name: Self.name(name), type: type, openingBalanceMinor: opening,
                             openingDate: Calendar.current.date(byAdding: .month, value: -12, to: .now) ?? .now,
                             colorHex: color, sortOrder: accounts.count)
             context.insert(a)

@@ -61,8 +61,8 @@ struct ReceiptItemsView: View {
                 // Not a `List`: its rows can be dragged, but never take a drop.
                 ScrollView {
                     VStack(spacing: Spacing.m) {
-                        Text((canDrag ? "Hold an item and drag it to a category, or tap it to change it." : "Tap an item to move it or change it.")
-                             + " New categories are remembered, except for gifts.")
+                        Text((canDrag ? L("Hold an item and drag it to a category, or tap it to change it.") : L("Tap an item to move it or change it."))
+                             + L(" New categories are remembered, except for gifts."))
                             .font(AppFont.body)
                             .foregroundStyle(Theme.ink.opacity(0.6))
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -74,7 +74,7 @@ struct ReceiptItemsView: View {
                         }
                         if shown.count > 1 {
                             card {
-                                actionRow("Type the amounts instead") {
+                                actionRow(L("Type the amounts instead")) {
                                     useTypedTotal()
                                     onTypeAmounts(shown)
                                     dismiss()
@@ -127,18 +127,18 @@ struct ReceiptItemsView: View {
     /// The receipt total, in case it was read wrong.
     private var totalSection: some View {
         card {
-            AmountRow(title: "Total", text: $totalText, currency: currency, isFocused: $totalFocused,
+            AmountRow(title: L("Total"), text: $totalText, currency: currency, isFocused: $totalFocused,
                       font: AppFont.uiFont(size: 20, weight: .semibold))
                 .rowSpace()
             if items.itemsSum != items.totalMinor, items.itemsSum > 0 {
                 line
-                actionRow("Use what the items add up to: \(money(items.itemsSum))") {
+                actionRow(L("Use what the items add up to: \(money(items.itemsSum))")) {
                     totalFocused = false
                     onTotal(items.itemsSum)
                 }
             }
             line
-            actionRow("Add item", symbol: "plus") { start(.add) }
+            actionRow(L("Add item"), symbol: "plus") { start(.add) }
         }
         .onAppear { totalText = Money.editableString(items.totalMinor) }
         .onChange(of: items.totalMinor) { _, total in totalText = Money.editableString(total) }
@@ -220,7 +220,7 @@ struct ReceiptItemsView: View {
     private var unsortedSection: some View {
         let unsorted = items.unsorted
         return VStack(spacing: Spacing.xs) {
-            header("Not sorted", symbol: "questionmark", colorHex: Theme.beigeHex, amount: unsorted.totalMinor)
+            header(L("Not sorted"), symbol: "questionmark", colorHex: Theme.beigeHex, amount: unsorted.totalMinor)
             card {
                 rows(unsorted)
                 if unsorted.count > 1 {
@@ -371,17 +371,17 @@ struct ReceiptItemsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     if !item.isDifference {
-                        action("Change", symbol: "pencil") { start(.change(item)) }
+                        action(L("Change"), symbol: "pencil") { start(.change(item)) }
                     }
                     if canSplit {
-                        action("Split", symbol: "arrow.triangle.branch") { start(.split(item)) }
+                        action(L("Split"), symbol: "arrow.triangle.branch") { start(.split(item)) }
                     }
-                    action("Remove", symbol: "trash", tint: .red) { remove(item) }
+                    action(L("Remove"), symbol: "trash", tint: .red) { remove(item) }
                         .disabled(!canRemove)
                         .opacity(canRemove ? 1 : 0.4)
                 }
                 Divider().padding(.vertical, Spacing.xxs)
-                choice("New category", symbol: "plus") {
+                choice(L("New category"), symbol: "plus") {
                     needCategory = [item]
                     addingCategory = true
                 }

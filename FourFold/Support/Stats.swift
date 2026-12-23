@@ -99,7 +99,7 @@ enum Stats {
                     sums[key] = CategorySlice(id: key, name: root.name, colorHex: root.colorHex, amountMinor: amount,
                                               categoryID: root.id, hasChildren: !(root.children ?? []).isEmpty)
                 } else {
-                    sums[key] = CategorySlice(id: key, name: "Uncategorized", colorHex: "BFBFBF", amountMinor: amount)
+                    sums[key] = CategorySlice(id: key, name: L("Uncategorized"), colorHex: "BFBFBF", amountMinor: amount)
                 }
             }
         }
@@ -120,7 +120,7 @@ enum Stats {
                 guard let category = part.category, category.root.id == parentID else { continue }
                 let isParent = category.parent == nil
                 let key = isParent ? "other" : category.id.uuidString
-                sums[key, default: (isParent ? "Other" : category.name, isParent ? nil : category.id, 0)].amount
+                sums[key, default: (isParent ? L("Other") : category.name, isParent ? nil : category.id, 0)].amount
                     += part.amountMinor
             }
         }

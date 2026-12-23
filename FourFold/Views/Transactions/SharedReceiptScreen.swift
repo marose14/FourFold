@@ -12,6 +12,7 @@ enum SharedReceiptScreen {
         guard topScreen != nil, let files = SharedReceipts.takeNext() else { return }
         let flow = AddTransactionFlow(sharedReceipt: files)
             .modelContainer(container)
+            .environment(\.locale, LanguageSetting.shared.locale)
             .tint(Theme.slate)
             .preferredColorScheme(.light)
         let screen = Screen(rootView: AnyView(flow))

@@ -42,6 +42,12 @@ Export a backup before deleting the app or changing your bundle identifier, beca
 - Everything happens on the phone; receipts are not sent anywhere.
 - Try *Take picture* on a real iPhone; in the simulator, use a photo or a file.
 
+## Languages
+
+The app is in English and Norwegian. Choose under *Language* in the menu; it changes at once. What iOS shows itself (the photo picker, for example) follows the next time the app starts. Your own names for categories and accounts are not translated, but the app offers to rename the ones that still have a standard name.
+
+The texts are in `Shared/Localizable.xcstrings`; open it in Xcode to change a translation. New text written directly in a view, like `Text("Save")`, is added there by itself when you build in Xcode. Other text needs `L("Save")`, and dates `date.text(…)` (both in `Shared/Language.swift`).
+
 ## Database (SwiftData)
 
 | Model | What it holds |
@@ -76,7 +82,7 @@ FourFold/
   Views/Transactions/       transactions tab + add/edit form
   Views/MenuView.swift      ☰ menu: export, import, sample data
 ShareExtension/             FourFold in the share menu of other apps
-Shared/                     used by both: hands the shared receipt over to the app
+Shared/                     used by both: the shared receipt, the language and the translations
 ```
 
 New `.swift` files you add inside the `FourFold` folder are picked up by Xcode automatically.

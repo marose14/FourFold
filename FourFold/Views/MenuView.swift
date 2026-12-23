@@ -22,6 +22,8 @@ struct MenuView: View {
     @State private var showImportChoice = false
     @State private var confirmDeleteAll = false
     @State private var message: String?
+    /// Asks whether the app's own categories should be renamed too, after changing the language.
+    @State private var askRename = false
     /// Whether the home pages count giving (see `Stats.totals`).
     @AppStorage(Preferences.homeIncludesGivingKey) private var includeGiving = true
 
@@ -58,6 +60,14 @@ struct MenuView: View {
                 }
 
                 Section {
+                    Picker(selection: language) {
+                        ForEach(AppLanguage.allCases) { Text(verbatim: $0.title).tag($0) }
+                    } label: {
+                        Label("Language", systemImage: "globe")
+                    }
+                }
+
+                Section {
                     Button {
                         exportBackup()
                     } label: {
@@ -82,7 +92,7 @@ struct MenuView: View {
                 Section {
                     Button {
                         SeedData.insertSampleData(into: context)
-                        message = "Added 12 months of sample data. Delete all data when you're ready to start for real."
+                        message = L("Added 12 months of sample data. Delete all data when you're ready to start for real.")
                     } label: {
                         Label("Add sample data", systemImage: "wand.and.stars")
                     }
@@ -112,23 +122,30 @@ struct MenuView: View {
                           contentType: exportType,
                           defaultFilename: exportName) { result in
                 switch result {
-                case .success: message = "Export saved."
-                case .failure(let error): message = "Export failed: \(error.localizedDescription)"
+                case .success: message = L("Export saved.")
+                case .failure(let error): message = L("Export failed: \(error.localizedDescription)")
                 }
             }
-            .confirmationDialog("Import backup", isPresented: $showImportChoice, titleVisibility: .visible) {
-                Button("Merge with my current data") { restore(mode: .merge) }
-                Button("Replace all my data", role: .destructive) { restore(mode: .replace) }
-                Button("Cancel", role: .cancel) { pendingBackup = nil }
+            .confirmationDialog(L("Import backup"), isPresented: $showImportChoice, titleVisibility: .visible) {
+                Button(L("Merge with my current data")) { restore(mode: .merge) }
+                Button(L("Replace all my data"), role: .destructive) { restore(mode: .replace) }
+                Button(L("Cancel"), role: .cancel) { pendingBackup = nil }
             } message: {
                 if let backup = pendingBackup {
-                    Text("This backup has \(backup.transactions.count) transactions and \(backup.accounts.count) accounts. Use “Replace” when moving to a new phone; “Merge” updates matching records and adds new ones.")
+                    Text(L("This backup has \(backup.transactions.count) transactions and \(backup.accounts.count) accounts. Use “Replace” when moving to a new phone; “Merge” updates matching records and adds new ones."))
                 }
             }
-            .confirmationDialog("Delete all data?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
-                Button("Delete everything", role: .destructive) { deleteAll() }
+            .confirmationDialog(L("Delete all data?"), isPresented: $confirmDeleteAll, titleVisibility: .visible) {
+                Button(L("Delete everything"), role: .destructive) { deleteAll() }
+                Button(L("Cancel"), role: .cancel) {}
             } message: {
-                Text("This cannot be undone. Export a backup first if you want to keep anything. Default categories and an everyday account will be recreated.")
+                Text(L("This cannot be undone. Export a backup first if you want to keep anything. Default categories and an everyday account will be recreated."))
+            }
+            .alert(L("Rename categories too?"), isPresented: $askRename) {
+                Button(L("Rename")) { SeedData.renameDefaults(in: context) }
+                Button(L("Keep the names"), role: .cancel) {}
+            } message: {
+                Text(L("Some categories or accounts have a standard name from FourFold. They can get their name in the new language. Names you have made up yourself are not changed."))
             }
             .alert("FourFold", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) { message = nil }
@@ -140,6 +157,14 @@ struct MenuView: View {
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
             handleImport(result)
         }
+    }
+
+    private var language: Binding<AppLanguage> {
+        Binding(get: { LanguageSetting.shared.current }, set: { chosen in
+            guard chosen != LanguageSetting.shared.current else { return }
+            LanguageSetting.shared.choose(chosen)
+            askRename = SeedData.defaultsToRename(in: context) > 0
+        })
     }
 
     private var dateStamp: String {
@@ -157,7 +182,7 @@ struct MenuView: View {
             exportName = "FourFold-backup-\(dateStamp).json"
             isExporting = true
         } catch {
-            message = "Could not create backup: \(error.localizedDescription)"
+            message = L("Could not create backup: \(error.localizedDescription)")
         }
     }
 
@@ -168,14 +193,14 @@ struct MenuView: View {
             exportName = "FourFold-transactions-\(dateStamp).csv"
             isExporting = true
         } catch {
-            message = "Could not create CSV: \(error.localizedDescription)"
+            message = L("Could not create CSV: \(error.localizedDescription)")
         }
     }
 
     private func handleImport(_ result: Result<URL, Error>) {
         switch result {
         case .failure(let error):
-            message = "Could not open file: \(error.localizedDescription)"
+            message = L("Could not open file: \(error.localizedDescription)")
         case .success(let url):
             let accessing = url.startAccessingSecurityScopedResource()
             defer { if accessing { url.stopAccessingSecurityScopedResource() } }
@@ -196,7 +221,7 @@ struct MenuView: View {
             let summary = try BackupService.restore(backup, into: context, mode: mode)
             message = summary.description
         } catch {
-            message = "Import failed: \(error.localizedDescription)"
+            message = L("Import failed: \(error.localizedDescription)")
         }
     }
 
@@ -206,9 +231,9 @@ struct MenuView: View {
             UserDefaults.standard.removeObject(forKey: Preferences.itemCategoriesKey)
             UserDefaults.standard.removeObject(forKey: Preferences.giftCategoriesKey)
             SeedData.insertDefaults(into: context)
-            message = "All data deleted."
+            message = L("All data deleted.")
         } catch {
-            message = "Could not delete: \(error.localizedDescription)"
+            message = L("Could not delete: \(error.localizedDescription)")
         }
     }
 }

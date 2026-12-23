@@ -32,7 +32,7 @@ extension PlacedItem {
     }
 
     static func difference(_ amount: Int, in category: MoneyCategory?) -> PlacedItem {
-        PlacedItem(name: "Difference from the total", amountMinor: amount, category: category, isDifference: true)
+        PlacedItem(name: L("Difference from the total"), amountMinor: amount, category: category, isDifference: true)
     }
 }
 

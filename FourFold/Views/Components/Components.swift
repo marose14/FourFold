@@ -52,7 +52,7 @@ struct ArcGauge<Center: View>: View {
 /// The "+" in the middle of a gauge: a solid slate button sitting in a soft beige halo.
 /// It scales with the space it is given.
 struct AddCircleButton: View {
-    var accessibilityText: String = "Add transaction"
+    var accessibilityText: String = L("Add transaction")
     var action: () -> Void
 
     @State private var taps = 0
@@ -169,17 +169,17 @@ enum AppTab: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .home: return "Home"
-        case .accounts: return "Accounts"
-        case .mortgages: return "Mortgages"
-        case .budgets: return "Budgets & categories"
-        case .transactions: return "Transactions"
+        case .home: return L("Home")
+        case .accounts: return L("Accounts")
+        case .mortgages: return L("Mortgages")
+        case .budgets: return L("Budgets & categories")
+        case .transactions: return L("Transactions")
         }
     }
 
     /// The name under the icon in the tab bar.
     var shortTitle: String {
-        self == .budgets ? "Budgets" : title
+        self == .budgets ? L("Budgets") : title
     }
 }
 

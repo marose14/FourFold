@@ -31,12 +31,12 @@ struct AccountsView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.l) {
                         HStack(alignment: .center) {
-                            HeadlineValue(label: "Total",
+                            HeadlineValue(label: L("Total"),
                                           value: Money.format(total, decimals: true),
                                           valueColor: total >= 0 ? Theme.ink : Theme.expenseText)
                             Spacer()
                             ToolbarIconButton(symbol: "arrow.left.arrow.right",
-                                              accessibilityLabel: "Transfer between accounts") {
+                                              accessibilityLabel: L("Transfer between accounts")) {
                                 sheet = .transfer
                             }
                         }
@@ -75,19 +75,20 @@ struct AccountsView: View {
                 case .giving: GivingBucketView()
                 }
             }
-            .confirmationDialog("Delete \(pendingDelete?.name ?? "account")?",
+            .confirmationDialog(L("Delete \(pendingDelete?.name ?? L("account"))?"),
                                 isPresented: Binding(get: { pendingDelete != nil },
                                                      set: { if !$0 { pendingDelete = nil } }),
                                 titleVisibility: .visible) {
-                Button("Delete account and its transactions", role: .destructive) {
+                Button(L("Delete account and its transactions"), role: .destructive) {
                     if let account = pendingDelete {
                         context.delete(account)
                         try? context.save()
                     }
                     pendingDelete = nil
                 }
+                Button(L("Cancel"), role: .cancel) {}
             } message: {
-                Text("All transactions in this account are deleted too. Tip: archive the account instead to keep its history.")
+                Text(L("All transactions in this account are deleted too. Tip: archive the account instead to keep its history."))
             }
         }
     }
@@ -117,12 +118,12 @@ struct AccountsView: View {
         }
         .buttonStyle(PressableStyle())
         .contextMenu {
-            Button("Edit", systemImage: "pencil") { sheet = .edit(account) }
-            Button(account.isArchived ? "Unarchive" : "Archive", systemImage: "archivebox") {
+            Button(L("Edit"), systemImage: "pencil") { sheet = .edit(account) }
+            Button(account.isArchived ? L("Unarchive") : L("Archive"), systemImage: "archivebox") {
                 account.isArchived.toggle()
                 try? context.save()
             }
-            Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = account }
+            Button(L("Delete"), systemImage: "trash", role: .destructive) { pendingDelete = account }
         }
     }
 
@@ -134,7 +135,7 @@ struct AccountsView: View {
             Button {
                 sheet = .newAccount
             } label: {
-                IconTile(symbol: "plus", title: "Add account", tint: Theme.beige)
+                IconTile(symbol: "plus", title: L("Add account"), tint: Theme.beige)
                     .frame(maxWidth: 140)
             }
             .buttonStyle(PressableStyle())
@@ -310,15 +311,15 @@ struct AccountDetailView: View {
                         Button {
                             toggle(t)
                         } label: {
-                            Label(checked ? "Uncheck" : "Check", systemImage: checked ? "circle" : "checkmark.circle")
+                            Label(checked ? L("Uncheck") : L("Check"), systemImage: checked ? "circle" : "checkmark.circle")
                         }
                         .tint(checked ? Theme.slateLight : Theme.incomeArc)
                     }
                     .contextMenu {
-                        Button("Check everything up to this date", systemImage: "checkmark.circle") {
+                        Button(L("Check everything up to this date"), systemImage: "checkmark.circle") {
                             checkAll(upTo: t.date)
                         }
-                        Button("Uncheck everything from this date", systemImage: "circle") {
+                        Button(L("Uncheck everything from this date"), systemImage: "circle") {
                             uncheckAll(from: t.date)
                         }
                     }
@@ -333,11 +334,11 @@ struct AccountDetailView: View {
                 }
             }
         }
-        .confirmationDialog(confirmingMarkAll == true ? "Mark every transaction as checked?" : "Mark every transaction as unchecked?",
+        .confirmationDialog(confirmingMarkAll == true ? L("Mark every transaction as checked?") : L("Mark every transaction as unchecked?"),
                             isPresented: Binding(get: { confirmingMarkAll != nil },
                                                  set: { if !$0 { confirmingMarkAll = nil } }),
                             titleVisibility: .visible) {
-            Button(confirmingMarkAll == true ? "Check all" : "Uncheck all") {
+            Button(confirmingMarkAll == true ? L("Check all") : L("Uncheck all")) {
                 let checked = confirmingMarkAll == true
                 withAnimation {
                     for t in account.allTransactions { t.setChecked(checked, in: account) }
@@ -345,8 +346,9 @@ struct AccountDetailView: View {
                 try? context.save()
                 confirmingMarkAll = nil
             }
+            Button(L("Cancel"), role: .cancel) {}
         } message: {
-            Text("This changes all \(account.allTransactions.count) transactions in \(account.name).")
+            Text(L("This changes all \(account.allTransactions.count) transactions in \(account.name)."))
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
@@ -384,9 +386,9 @@ struct AccountDetailView: View {
 
         return Section {
             HStack(alignment: .top, spacing: Spacing.m) {
-                checkingStat(title: "Checked balance",
+                checkingStat(title: L("Checked balance"),
                              value: Money.format(checkedBalance, currency: currency, decimals: true))
-                checkingStat(title: unchecked.isEmpty ? "All checked" : "\(unchecked.count) unchecked",
+                checkingStat(title: unchecked.isEmpty ? L("All checked") : L("\(unchecked.count) unchecked"),
                              value: unchecked.isEmpty ? "✓" : Money.format(uncheckedSum, currency: currency, decimals: true, showSign: true))
             }
             .padding(.vertical, 4)

@@ -5,7 +5,7 @@ import Foundation
 /// This file is part of both the app and the extension.
 enum SharedReceipts {
     /// Also in both `.entitlements` files.
-    private static let groupID = "group.com.marose.fourfold"
+    static let groupID = "group.com.marose.fourfold"
     /// Opens the app (the scheme is in the app's `Info.plist`).
     static let appURL = URL(string: "fourfold://receipt")!
 

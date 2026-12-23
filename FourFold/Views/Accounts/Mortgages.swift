@@ -131,13 +131,14 @@ struct MortgageGroupEditor: View {
                         .disabled(!canSave)
                 }
             }
-            .confirmationDialog("Delete \(existing?.name ?? "mortgage group")?", isPresented: $confirmingDelete,
+            .confirmationDialog(L("Delete \(existing?.name ?? L("mortgage group"))?"), isPresented: $confirmingDelete,
                                 titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
+                Button(L("Delete"), role: .destructive) {
                     if let existing { context.delete(existing) }
                     try? context.save()
                     dismiss()
                 }
+                Button(L("Cancel"), role: .cancel) {}
             }
             .onAppear(perform: load)
             .onChange(of: accountID) { old, new in
@@ -164,7 +165,7 @@ struct MortgageGroupEditor: View {
     private func save() {
         guard let accountID, let categoryID else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let finalName = trimmed.isEmpty ? (accounts.first { $0.id == accountID }?.name ?? "Mortgage") : trimmed
+        let finalName = trimmed.isEmpty ? (accounts.first { $0.id == accountID }?.name ?? L("Mortgage")) : trimmed
         if let existing {
             existing.name = finalName
             existing.accountID = accountID
@@ -208,8 +209,8 @@ struct MortgagesView: View {
                         }
                         .buttonStyle(PressableStyle())
                         .contextMenu {
-                            Button("Change", systemImage: "pencil") { editing = MortgageEditRequest(group: group) }
-                            Button("Delete", systemImage: "trash", role: .destructive) {
+                            Button(L("Change"), systemImage: "pencil") { editing = MortgageEditRequest(group: group) }
+                            Button(L("Delete"), systemImage: "trash", role: .destructive) {
                                 context.delete(group)
                                 try? context.save()
                             }
@@ -231,7 +232,7 @@ struct MortgagesView: View {
         Button {
             editing = MortgageEditRequest(group: nil)
         } label: {
-            Label("Set mortgage group".uppercased(), systemImage: "plus")
+            Label(L("Set mortgage group").uppercased(), systemImage: "plus")
                 .font(AppFont.caption)
                 .tracking(Tracking.caps)
                 .foregroundStyle(Theme.ink)
@@ -275,7 +276,7 @@ struct MortgagesView: View {
                     .font(AppFont.icon(13, weight: .semibold))
                     .foregroundStyle(Theme.ink.opacity(0.35))
             }
-            Text("\(account?.name ?? "No account") · \(category?.fullName ?? "No category")")
+            Text("\(account?.name ?? L("No account")) · \(category?.fullName ?? L("No category"))")
                 .font(.footnote)
                 .foregroundStyle(Theme.ink.opacity(0.55))
                 .lineLimit(1)
@@ -348,13 +349,14 @@ struct MortgageDetailView: View {
     enum Range: String, CaseIterable, Identifiable {
         case year = "12 months"
         case all = "All"
+        var title: String { self == .year ? L("12 months") : L("All") }
         var id: String { rawValue }
     }
 
-    private static let paidBack = "Paid back"
-    private static let interest = "Interest"
-    private static let income = "Income"
-    private static let net = "Net cost"
+    private static var paidBack: String { L("Paid back") }
+    private static var interest: String { L("Interest") }
+    private static var income: String { L("Income") }
+    private static var net: String { L("Net cost") }
 
     /// Income from the home is counted (some income categories are chosen).
     private var hasIncome: Bool { !group.incomeCategoryIDs.isEmpty }
@@ -371,20 +373,20 @@ struct MortgageDetailView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
-                Text("\(account?.name ?? "No account") · \(category?.fullName ?? "No category")")
+                Text("\(account?.name ?? L("No account")) · \(category?.fullName ?? L("No category"))")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink.opacity(0.55))
                     .frame(maxWidth: .infinity)
 
                 Picker("Period", selection: $range) {
-                    ForEach(Range.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(Range.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
 
                 summary(history, currency: currency)
 
                 if hasIncome {
-                    chartCard(title: "Net cost", total: Money.format(history.netCost, currency: currency)) {
+                    chartCard(title: L("Net cost"), total: Money.format(history.netCost, currency: currency)) {
                         VStack(alignment: .leading, spacing: Spacing.s) {
                             netChart(history)
                             Text("Interest minus income from the home, each month. Above 0 the home cost you money; below 0 the income was more than the interest.")
@@ -393,16 +395,16 @@ struct MortgageDetailView: View {
                         }
                     }
                 }
-                chartCard(title: "Owed", total: Money.format(history.debtNow, currency: currency)) {
+                chartCard(title: L("Owed"), total: Money.format(history.debtNow, currency: currency)) {
                     debtChart(history)
                 }
-                chartCard(title: "Each month", total: nil) {
+                chartCard(title: L("Each month"), total: nil) {
                     VStack(spacing: Spacing.s) {
                         monthlyChart(history)
                         legend(withNet: false)
                     }
                 }
-                chartCard(title: "Added up", total: nil) {
+                chartCard(title: L("Added up"), total: nil) {
                     VStack(spacing: Spacing.s) {
                         cumulativeChart(history)
                         legend(withNet: hasIncome)
@@ -431,15 +433,15 @@ struct MortgageDetailView: View {
     private func summary(_ history: MortgageHistory, currency: String) -> some View {
         VStack(spacing: Spacing.m) {
             HStack(spacing: Spacing.s) {
-                stat("Owed", Money.format(history.debtNow, currency: currency), tint: Theme.pink)
-                stat("Paid back", Money.format(history.paidBack, currency: currency), tint: Theme.green)
-                stat("Interest", Money.format(history.interest, currency: currency), tint: Theme.beige)
+                stat(L("Owed"), Money.format(history.debtNow, currency: currency), tint: Theme.pink)
+                stat(L("Paid back"), Money.format(history.paidBack, currency: currency), tint: Theme.green)
+                stat(L("Interest"), Money.format(history.interest, currency: currency), tint: Theme.beige)
             }
             if hasIncome {
                 // What the home really cost: the interest, minus what it brought in.
                 HStack(spacing: Spacing.s) {
-                    stat("Income", Money.format(history.income, currency: currency), tint: Theme.warningBox)
-                    stat("Net cost", Money.format(history.netCost, currency: currency),
+                    stat(L("Income"), Money.format(history.income, currency: currency), tint: Theme.warningBox)
+                    stat(L("Net cost"), Money.format(history.netCost, currency: currency),
                          tint: history.netCost > 0 ? Theme.pink : Theme.green)
                 }
             }
@@ -447,7 +449,7 @@ struct MortgageDetailView: View {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     ProgressView(value: share)
                         .tint(Theme.incomeArc)
-                    Text("\(share.formatted(.percent.precision(.fractionLength(0)))) paid off since \(history.months.first?.monthStart.formatted(.dateTime.month(.wide).year()) ?? "the start")")
+                    Text("\(share.text(.percent.precision(.fractionLength(0)))) paid off since \(history.months.first?.monthStart.text(.dateTime.month(.wide).year()) ?? L("the start"))")
                         .font(.footnote)
                         .foregroundStyle(Theme.ink.opacity(0.6))
                 }
@@ -623,7 +625,7 @@ struct MortgageDetailView: View {
         return AxisMarks(values: .stride(by: long ? .year : .month)) { value in
             AxisValueLabel {
                 if let date = value.as(Date.self) {
-                    Text(long ? date.formatted(.dateTime.year(.twoDigits)) : date.formatted(.dateTime.month(.narrow)))
+                    Text(long ? date.text(.dateTime.year(.twoDigits)) : date.text(.dateTime.month(.narrow)))
                 }
             }
         }

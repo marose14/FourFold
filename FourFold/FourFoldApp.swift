@@ -30,6 +30,7 @@ struct RootView: View {
                     .tag(item)
             }
         }
+        .environment(\.locale, LanguageSetting.shared.locale)   // the language chosen in the menu
         .tint(Theme.slate)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .background(Theme.background.ignoresSafeArea())

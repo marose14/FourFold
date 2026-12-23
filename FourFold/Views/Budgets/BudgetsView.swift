@@ -47,8 +47,8 @@ struct BudgetsView: View {
                     Text("Budgets")
                 }
 
-                categorySection(.expense, title: "Expense categories")
-                categorySection(.income, title: "Income categories")
+                categorySection(.expense, title: L("Expense categories"))
+                categorySection(.income, title: L("Income categories"))
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
@@ -134,7 +134,7 @@ struct CategoryGrid: View {
             .buttonStyle(PressableStyle())
         } trailing: {
             Button(action: onAdd) {
-                CircleTile(symbol: "plus", title: "Add new", colorHex: Theme.beigeHex)
+                CircleTile(symbol: "plus", title: L("Add new"), colorHex: Theme.beigeHex)
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Add category")

@@ -48,10 +48,10 @@ struct ReceiptPicker<Label: View>: View {
         .fileImporter(isPresented: $showingFiles, allowedContentTypes: [.image, .pdf]) { result in
             if case .success(let url) = result { onPick(.file(url)) }
         }
-        .alert("The camera can't be used", isPresented: $cameraFailed) {
+        .alert(L("The camera can't be used"), isPresented: $cameraFailed) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Allow FourFold to use the camera in Settings → Privacy & Security → Camera.")
+            Text(L("Allow FourFold to use the camera in Settings → Privacy & Security → Camera."))
         }
     }
 }
@@ -126,7 +126,7 @@ private struct ReceiptReading: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: scanner.isReading)
-            .alert("Receipt", isPresented: Binding(get: { scanner.message != nil },
+            .alert(L("Receipt"), isPresented: Binding(get: { scanner.message != nil },
                                                    set: { if !$0 { scanner.message = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {

@@ -66,6 +66,7 @@ struct CategoryTrendView: View {
     enum Range: String, CaseIterable, Identifiable {
         case year = "12 months"
         case all = "All"
+        var title: String { self == .year ? L("12 months") : L("All") }
         var id: String { rawValue }
     }
 
@@ -129,17 +130,17 @@ struct CategoryTrendView: View {
                 }
 
                 Picker("Period", selection: $range) {
-                    ForEach(Range.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(Range.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
 
                 summary(entries, months: months, average: average)
 
-                card(title: "Each month", trailing: "Average \(Money.format(average))") {
+                card(title: L("Each month"), trailing: L("Average \(Money.format(average))")) {
                     VStack(spacing: Spacing.s) {
                         chart(months, average: average, color: color)
                         HStack(spacing: 20) {
-                            LegendItem(color: color, text: "Spent")
+                            LegendItem(color: color, text: L("Spent"))
                             HStack(spacing: 6) {
                                 Rectangle().fill(Theme.slate).frame(width: 14, height: 2)
                                 Text("Average")
@@ -205,9 +206,9 @@ struct CategoryTrendView: View {
         let thisMonth = months.last?.amount ?? 0
         let highest = months.max { $0.amount < $1.amount }
         return HStack(spacing: Spacing.s) {
-            stat("This month", Money.format(thisMonth), tint: Theme.beige)
-            stat("Average", Money.format(average), tint: Theme.slateLight.opacity(0.5))
-            stat(highest.map { "Most · \($0.month.formatted(.dateTime.month(.abbreviated)))" } ?? "Most",
+            stat(L("This month"), Money.format(thisMonth), tint: Theme.beige)
+            stat(L("Average"), Money.format(average), tint: Theme.slateLight.opacity(0.5))
+            stat(highest.map { L("Most · \($0.month.text(.dateTime.month(.abbreviated)))") } ?? L("Most"),
                  Money.format(highest?.amount ?? 0), tint: Theme.pink)
         }
     }
@@ -240,7 +241,7 @@ struct CategoryTrendView: View {
             AxisMarks(values: .stride(by: long ? .year : .month)) { value in
                 AxisValueLabel {
                     if let date = value.as(Date.self) {
-                        Text(long ? date.formatted(.dateTime.year(.twoDigits)) : date.formatted(.dateTime.month(.narrow)))
+                        Text(long ? date.text(.dateTime.year(.twoDigits)) : date.text(.dateTime.month(.narrow)))
                     }
                 }
             }
@@ -280,7 +281,7 @@ struct CategoryTrendView: View {
     private func bubble(_ month: MonthAmount, average: Int) -> some View {
         let difference = month.amount - average
         return VStack(alignment: .leading, spacing: 2) {
-            Text(month.month.formatted(.dateTime.month(.wide).year()))
+            Text(month.month.heading(.dateTime.month(.wide).year()))
                 .font(AppFont.caption)
                 .tracking(Tracking.caps)
                 .textCase(.uppercase)
@@ -288,7 +289,7 @@ struct CategoryTrendView: View {
             Text(Money.format(month.amount))
                 .font(.subheadline.weight(.semibold).monospacedDigit())
             if average > 0 {
-                Text("\(Money.format(abs(difference))) \(difference >= 0 ? "over" : "under") average")
+                Text(difference >= 0 ? "\(Money.format(abs(difference))) over average" : "\(Money.format(abs(difference))) under average")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(difference > 0 ? Theme.warningText : Theme.okText)
             }
@@ -307,13 +308,13 @@ struct CategoryTrendView: View {
         var byYear: [Int: Int] = [:]
         for entry in entries { byYear[calendar.component(.year, from: entry.date), default: 0] += entry.amount }
         let totals = years.map { (year: $0, total: byYear[$0] ?? 0) }
-        return card(title: "Every year", trailing: nil) {
+        return card(title: L("Every year"), trailing: nil) {
             VStack(spacing: 0) {
                 HStack {
                     Text("Year").frame(maxWidth: .infinity, alignment: .leading)
                     Text("Total").frame(maxWidth: .infinity, alignment: .trailing)
                     Text("A month").frame(maxWidth: .infinity, alignment: .trailing)
-                    Text("Change").frame(maxWidth: .infinity, alignment: .trailing)
+                    Text(L(LocalizedStringResource("change.fromYearBefore", defaultValue: "Change"))).frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .font(AppFont.caption)
                 .tracking(Tracking.caps)
@@ -331,7 +332,7 @@ struct CategoryTrendView: View {
                         Group {
                             if let before, before > 0 {
                                 let ratio = Double(row.total - before) / Double(before)
-                                Text("\(ratio > 0 ? "▲" : "▼") \(abs(ratio).formatted(.percent.precision(.fractionLength(0))))")
+                                Text("\(ratio > 0 ? "▲" : "▼") \(abs(ratio).text(.percent.precision(.fractionLength(0))))")
                                     .foregroundStyle(ratio > 0 ? Theme.warningText : Theme.okText)
                             } else {
                                 Text("–").foregroundStyle(Theme.ink.opacity(0.35))
@@ -364,7 +365,7 @@ struct CategoryTrendView: View {
             let sums = childSums(entries, from: start)
             let rows = children.map { (child: $0, amount: sums[$0.id] ?? 0) }
                 .sorted { $0.amount > $1.amount }
-            card(title: "Sub-categories", trailing: nil) {
+            card(title: L("Sub-categories"), trailing: nil) {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.child.id) { index, row in
                         if index > 0 { Divider().padding(.leading, 40) }
@@ -403,7 +404,7 @@ struct CategoryTrendView: View {
     /// The ten latest expenses in the category; tap one to open it.
     private func latestCard(_ entries: [Entry]) -> some View {
         let latest = entries.sorted { $0.date > $1.date }.prefix(10)
-        return card(title: "Latest", trailing: nil) {
+        return card(title: L("Latest"), trailing: nil) {
             VStack(spacing: 0) {
                 ForEach(Array(latest.enumerated()), id: \.element.transaction.id) { index, entry in
                     if index > 0 { Divider().padding(.leading, 44) }

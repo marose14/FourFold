@@ -105,7 +105,7 @@ struct HomeView: View {
                     .padding(.bottom, Spacing.xs)
             }
 
-            ToolbarIconButton(symbol: "line.3.horizontal", accessibilityLabel: "Menu") {
+            ToolbarIconButton(symbol: "line.3.horizontal", accessibilityLabel: L("Menu")) {
                 showingMenu = true
             }
             .padding(.leading, Spacing.xs)

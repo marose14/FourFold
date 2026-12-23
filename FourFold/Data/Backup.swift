@@ -150,7 +150,7 @@ struct ImportSummary {
     var mortgages = 0
 
     var description: String {
-        "\(transactions) transactions, \(accounts) accounts, \(categories) categories, \(budgets) budgets, \(bills) recurring bills and \(mortgages) mortgages imported."
+        L("\(transactions) transactions, \(accounts) accounts, \(categories) categories, \(budgets) budgets, \(bills) recurring bills and \(mortgages) mortgages imported.")
     }
 }
 
@@ -160,8 +160,8 @@ enum BackupError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notABackup: return "This file is not a FourFold backup."
-        case .newerVersion(let v): return "This backup was made by a newer version of the app (format \(v)). Update the app first."
+        case .notABackup: return L("This file is not a FourFold backup.")
+        case .newerVersion(let v): return L("This backup was made by a newer version of the app (format \(v)). Update the app first.")
         }
     }
 }

@@ -1,0 +1,4964 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+      "shouldTranslate" : false
+    },
+    " New categories are remembered, except for gifts." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " Nye kategorier huskes, unntatt for gaver."
+          }
+        }
+      }
+    },
+    "–" : {
+      "shouldTranslate" : false
+    },
+    "·" : {
+      "shouldTranslate" : false
+    },
+    "%" : {
+      "shouldTranslate" : false
+    },
+    "%@ · %@" : {
+      "shouldTranslate" : false
+    },
+    "%@ %@" : {
+      "shouldTranslate" : false
+    },
+    "%@ %% of %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %% av %@"
+          }
+        }
+      }
+    },
+    "%@ goes to the giving bucket. The whole amount stays in the account." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ går til givertjeneste. Hele beløpet blir stående på kontoen."
+          }
+        }
+      }
+    },
+    "%@ in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ i %@"
+          }
+        }
+      }
+    },
+    "%@ in extra payments never counted" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ i ekstra nedbetaling telles aldri med"
+          }
+        }
+      }
+    },
+    "%@ in the last 12 months. Everything counted in the total on the Accounts page: what you own minus what you owe." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de siste 12 månedene. Alt som er med i totalen på Kontoer-siden: det du eier minus det du skylder."
+          }
+        }
+      }
+    },
+    "%@ left to place" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ igjen å fordele"
+          }
+        }
+      }
+    },
+    "%@ left to place." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ igjen å fordele."
+          }
+        }
+      }
+    },
+    "%@ more than the amount." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mer enn beløpet."
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ av %@"
+          }
+        }
+      }
+    },
+    "%@ over average" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ over snittet"
+          }
+        }
+      }
+    },
+    "%@ paid off since %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nedbetalt siden %@"
+          }
+        }
+      }
+    },
+    "%@ so far" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hittil"
+          }
+        }
+      }
+    },
+    "%@ taken off (about %@ a month)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ trukket fra (ca. %@ i måneden)"
+          }
+        }
+      }
+    },
+    "%@ too much" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ for mye"
+          }
+        }
+      }
+    },
+    "%@ under average" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ under snittet"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "shouldTranslate" : false
+    },
+    "%@, %@ coming up" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@ kommer"
+          }
+        }
+      }
+    },
+    "%@, %@, not paid" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@, ikke betalt"
+          }
+        }
+      }
+    },
+    "%@, %@, paid" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@, betalt"
+          }
+        }
+      }
+    },
+    "%@: given %@, put in the bucket %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: gitt %@, satt av %@"
+          }
+        }
+      }
+    },
+    "%@: income %@, expenses %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: inntekter %@, utgifter %@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld bills" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld regninger"
+          }
+        }
+      }
+    },
+    "%lld items need a category before you can save." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld varer trenger en kategori før du kan lagre."
+          }
+        }
+      }
+    },
+    "%lld percent" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld prosent"
+          }
+        }
+      }
+    },
+    "%lld sub-categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld underkategorier"
+          }
+        }
+      }
+    },
+    "%lld transactions" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transaksjoner"
+          }
+        }
+      }
+    },
+    "%lld transactions · %lld accounts · %lld categories · %lld budgets" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transaksjoner · %lld kontoer · %lld kategorier · %lld budsjetter"
+          }
+        }
+      }
+    },
+    "%lld transactions, %lld accounts, %lld categories, %lld budgets, %lld recurring bills and %lld mortgages imported." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transaksjoner, %lld kontoer, %lld kategorier, %lld budsjetter, %lld faste regninger og %lld boliglån importert."
+          }
+        }
+      }
+    },
+    "%lld unchecked" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld gjenstår"
+          }
+        }
+      }
+    },
+    "= %@" : {
+      "shouldTranslate" : false
+    },
+    "= %@ %@" : {
+      "shouldTranslate" : false
+    },
+    "0" : {
+      "shouldTranslate" : false
+    },
+    "1 bill" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 regning"
+          }
+        }
+      }
+    },
+    "1 item needs a category before you can save." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 vare trenger en kategori før du kan lagre."
+          }
+        }
+      }
+    },
+    "1 transaction" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 transaksjon"
+          }
+        }
+      }
+    },
+    "12 months" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 måneder"
+          }
+        }
+      }
+    },
+    "A backup contains everything: accounts, categories, budgets, recurring bills, transactions and receipts. Save it to Files, iCloud Drive or send it to your Mac. The CSV opens in Numbers, Excel or Google Sheets." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En sikkerhetskopi inneholder alt: kontoer, kategorier, budsjetter, faste regninger, transaksjoner og kvitteringer. Lagre den i Filer eller iCloud Drive, eller send den til Mac-en din. CSV-filen kan åpnes i Numbers, Excel eller Google Sheets."
+          }
+        }
+      }
+    },
+    "A budget on a top-level category also counts its sub-categories." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et budsjett på en hovedkategori teller også med underkategoriene."
+          }
+        }
+      }
+    },
+    "A different price for this month only. The usual price is %@." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En annen pris bare for denne måneden. Den vanlige prisen er %@."
+          }
+        }
+      }
+    },
+    "A month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per måned"
+          }
+        }
+      }
+    },
+    "A to Z" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A til Å"
+          }
+        }
+      }
+    },
+    "account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "konto"
+          }
+        }
+      }
+    },
+    "Accounts" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontoer"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til"
+          }
+        }
+      }
+    },
+    "Add a bill" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til regning"
+          }
+        }
+      }
+    },
+    "Add a description" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til en beskrivelse"
+          }
+        }
+      }
+    },
+    "Add a description, e.g. %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til en beskrivelse, f.eks. %@"
+          }
+        }
+      }
+    },
+    "Add a gift" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til en gave"
+          }
+        }
+      }
+    },
+    "Add account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til konto"
+          }
+        }
+      }
+    },
+    "Add an amount for %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg inn et beløp for %@"
+          }
+        }
+      }
+    },
+    "Add budget" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til budsjett"
+          }
+        }
+      }
+    },
+    "Add category" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til kategori"
+          }
+        }
+      }
+    },
+    "Add item" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til vare"
+          }
+        }
+      }
+    },
+    "Add new" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til"
+          }
+        }
+      }
+    },
+    "Add receipt" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til kvittering"
+          }
+        }
+      }
+    },
+    "Add recurring bill" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til fast regning"
+          }
+        }
+      }
+    },
+    "Add rent, subscriptions, salary, savings transfers and other things that come every month. FourFold reminds you when one is due." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til husleie, abonnementer, lønn, faste overføringer til sparing og annet som kommer hver måned. FourFold minner deg på det når noe forfaller."
+          }
+        }
+      }
+    },
+    "Add sample data" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til eksempeldata"
+          }
+        }
+      }
+    },
+    "Add the loan as an account first (Accounts → Add account, type Loan)." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg først til lånet som en konto (Kontoer → Legg til konto, type Lån)."
+          }
+        }
+      }
+    },
+    "Add this income" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til denne inntekten"
+          }
+        }
+      }
+    },
+    "Add this transfer" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til denne overføringen"
+          }
+        }
+      }
+    },
+    "Add transaction" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til transaksjon"
+          }
+        }
+      }
+    },
+    "Added 12 months of sample data. Delete all data when you're ready to start for real." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La til 12 måneder med eksempeldata. Slett alle data når du er klar til å begynne på ordentlig."
+          }
+        }
+      }
+    },
+    "Added up" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samlet"
+          }
+        }
+      }
+    },
+    "Adds another receipt line to %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legger til en ny kvitteringslinje i %@"
+          }
+        }
+      }
+    },
+    "Adds up to %@ ✓" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summen blir %@ ✓"
+          }
+        }
+      }
+    },
+    "All" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt"
+          }
+        }
+      }
+    },
+    "All budgets are archived" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle budsjetter er arkivert"
+          }
+        }
+      }
+    },
+    "All checked" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt avkrysset"
+          }
+        }
+      }
+    },
+    "All data deleted." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle data er slettet."
+          }
+        }
+      }
+    },
+    "All time" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle år"
+          }
+        }
+      }
+    },
+    "All transactions in this account are deleted too. Tip: archive the account instead to keep its history." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle transaksjoner på denne kontoen slettes også. Tips: arkiver kontoen i stedet for å beholde historikken."
+          }
+        }
+      }
+    },
+    "Allow FourFold to use the camera in Settings → Privacy & Security → Camera." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gi FourFold tilgang til kameraet i Innstillinger → Personvern og sikkerhet → Kamera."
+          }
+        }
+      }
+    },
+    "Amount" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beløp"
+          }
+        }
+      }
+    },
+    "Amount in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beløp i %@"
+          }
+        }
+      }
+    },
+    "An average month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En gjennomsnittlig måned"
+          }
+        }
+      }
+    },
+    "Annual interest rate (%)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Årlig rente (%)"
+          }
+        }
+      }
+    },
+    "Archive" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arkiver"
+          }
+        }
+      }
+    },
+    "Archived" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arkivert"
+          }
+        }
+      }
+    },
+    "Archived accounts are hidden but their history is kept. To delete an account, swipe left on it in the list." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arkiverte kontoer er skjult, men historikken beholdes. Sveip til venstre på en konto i listen for å slette den."
+          }
+        }
+      }
+    },
+    "Archived budgets are hidden on the Budgets tab. Turn on Show archived in the ☰ menu to see them." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arkiverte budsjetter er skjult på Budsjett-fanen. Slå på Vis arkiverte i ☰-menyen for å se dem."
+          }
+        }
+      }
+    },
+    "Archived categories keep their history but are hidden when adding transactions, and on the Budgets tab unless Show archived is on in the ☰ menu." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arkiverte kategorier beholder historikken, men er skjult når du legger til transaksjoner, og på Budsjett-fanen hvis ikke Vis arkiverte er på i ☰-menyen."
+          }
+        }
+      }
+    },
+    "Arrows: compared with %@, the whole year. Tap a category to see its trend." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piler: sammenlignet med hele %@. Trykk på en kategori for å se utviklingen."
+          }
+        }
+      }
+    },
+    "Available: %@ of %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilgjengelig: %@ av %@"
+          }
+        }
+      }
+    },
+    "Average" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snitt"
+          }
+        }
+      }
+    },
+    "AVERAGE" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SNITT"
+          }
+        }
+      }
+    },
+    "Average %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snitt %@"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilbake"
+          }
+        }
+      }
+    },
+    "Back to all categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilbake til alle kategorier"
+          }
+        }
+      }
+    },
+    "Backup & data…" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sikkerhetskopi og data…"
+          }
+        }
+      }
+    },
+    "Balance" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saldo"
+          }
+        }
+      }
+    },
+    "Bank / lender (optional)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bank / långiver (valgfritt)"
+          }
+        }
+      }
+    },
+    "Biggest expenses" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Største utgifter"
+          }
+        }
+      }
+    },
+    "Biggest one-off expenses" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Største engangsutgifter"
+          }
+        }
+      }
+    },
+    "bill" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "regning"
+          }
+        }
+      }
+    },
+    "Budget" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budsjett"
+          }
+        }
+      }
+    },
+    "Budgets" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budsjett"
+          }
+        }
+      }
+    },
+    "Budgets & categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budsjett og kategorier"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avbryt"
+          }
+        }
+      }
+    },
+    "Cash" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontanter"
+          }
+        }
+      }
+    },
+    "Category" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategori"
+          }
+        }
+      }
+    },
+    "Category not found" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fant ikke kategorien"
+          }
+        }
+      }
+    },
+    "Change" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre"
+          }
+        }
+      }
+    },
+    "Change account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre konto"
+          }
+        }
+      }
+    },
+    "Change amount" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre beløp"
+          }
+        }
+      }
+    },
+    "Change bill" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre regning"
+          }
+        }
+      }
+    },
+    "Change categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre kategorier"
+          }
+        }
+      }
+    },
+    "Change category" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre kategori"
+          }
+        }
+      }
+    },
+    "Change date" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre dato"
+          }
+        }
+      }
+    },
+    "Change how much of this income to give away" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre hvor mye av inntekten du vil gi bort"
+          }
+        }
+      }
+    },
+    "Change how much to give away" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre hvor mye du vil gi bort"
+          }
+        }
+      }
+    },
+    "Change item" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre vare"
+          }
+        }
+      }
+    },
+    "Change mortgage group" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre boliglånsgruppe"
+          }
+        }
+      }
+    },
+    "Change starting date" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre startdato"
+          }
+        }
+      }
+    },
+    "Change year" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre år"
+          }
+        }
+      }
+    },
+    "change.fromYearBefore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endring"
+          }
+        }
+      }
+    },
+    "Check" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kryss av"
+          }
+        }
+      }
+    },
+    "Check all" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kryss av alle"
+          }
+        }
+      }
+    },
+    "Check everything up to this date" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kryss av alt til og med denne datoen"
+          }
+        }
+      }
+    },
+    "Check the amount for %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sjekk beløpet for %@"
+          }
+        }
+      }
+    },
+    "Check the items" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sjekk varene"
+          }
+        }
+      }
+    },
+    "Checked" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avkrysset"
+          }
+        }
+      }
+    },
+    "Checked against statement" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrollert mot kontoutskriften"
+          }
+        }
+      }
+    },
+    "Checked balance" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avkrysset saldo"
+          }
+        }
+      }
+    },
+    "Checking options" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valg for avkryssing"
+          }
+        }
+      }
+    },
+    "Choose" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg"
+          }
+        }
+      }
+    },
+    "Choose account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg konto"
+          }
+        }
+      }
+    },
+    "Choose file" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg fil"
+          }
+        }
+      }
+    },
+    "Choose month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg måned"
+          }
+        }
+      }
+    },
+    "Choose one or more" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg én eller flere"
+          }
+        }
+      }
+    },
+    "Choose photo" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg bilde"
+          }
+        }
+      }
+    },
+    "Choose what this list leaves out" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg hva listen skal utelate"
+          }
+        }
+      }
+    },
+    "Choose year" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg år"
+          }
+        }
+      }
+    },
+    "Choose…" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg…"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nullstill"
+          }
+        }
+      }
+    },
+    "Clear price" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern pris"
+          }
+        }
+      }
+    },
+    "Colour" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farge"
+          }
+        }
+      }
+    },
+    "Coming up" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommer"
+          }
+        }
+      }
+    },
+    "Could not create backup: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke lage sikkerhetskopi: %@"
+          }
+        }
+      }
+    },
+    "Could not create CSV: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke lage CSV: %@"
+          }
+        }
+      }
+    },
+    "Could not delete: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke slette: %@"
+          }
+        }
+      }
+    },
+    "Could not open file: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke åpne filen: %@"
+          }
+        }
+      }
+    },
+    "Credit" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreditt"
+          }
+        }
+      }
+    },
+    "Credit card" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kredittkort"
+          }
+        }
+      }
+    },
+    "Credit limit" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kredittgrense"
+          }
+        }
+      }
+    },
+    "Currency" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valuta"
+          }
+        }
+      }
+    },
+    "Date" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dato"
+          }
+        }
+      }
+    },
+    "Debit" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debet"
+          }
+        }
+      }
+    },
+    "Decimal comma" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desimalkomma"
+          }
+        }
+      }
+    },
+    "Delete" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett"
+          }
+        }
+      }
+    },
+    "Delete %@?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slette %@?"
+          }
+        }
+      }
+    },
+    "Delete account and its transactions" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett kontoen og transaksjonene"
+          }
+        }
+      }
+    },
+    "Delete all data" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett alle data"
+          }
+        }
+      }
+    },
+    "Delete all data?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slette alle data?"
+          }
+        }
+      }
+    },
+    "Delete bill" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett regning"
+          }
+        }
+      }
+    },
+    "Delete budget" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett budsjett"
+          }
+        }
+      }
+    },
+    "Delete budget?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slette budsjettet?"
+          }
+        }
+      }
+    },
+    "Delete category" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett kategori"
+          }
+        }
+      }
+    },
+    "Delete category?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slette kategorien?"
+          }
+        }
+      }
+    },
+    "Delete everything" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett alt"
+          }
+        }
+      }
+    },
+    "Delete mortgage group" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett boliglånsgruppe"
+          }
+        }
+      }
+    },
+    "Delete this transaction?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slette denne transaksjonen?"
+          }
+        }
+      }
+    },
+    "Delete transaction" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett transaksjon"
+          }
+        }
+      }
+    },
+    "Description" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beskrivelse"
+          }
+        }
+      }
+    },
+    "Difference" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Differanse"
+          }
+        }
+      }
+    },
+    "Difference from the total" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvik fra totalen"
+          }
+        }
+      }
+    },
+    "Discount" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rabatt"
+          }
+        }
+      }
+    },
+    "Divide across categories…" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fordel på kategorier…"
+          }
+        }
+      }
+    },
+    "Divided across categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fordelt på kategorier"
+          }
+        }
+      }
+    },
+    "Divided by" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delt på"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferdig"
+          }
+        }
+      }
+    },
+    "DONE" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FERDIG"
+          }
+        }
+      }
+    },
+    "Drag items here" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dra varer hit"
+          }
+        }
+      }
+    },
+    "Due" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forfalt"
+          }
+        }
+      }
+    },
+    "Due %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forfaller %@"
+          }
+        }
+      }
+    },
+    "Due every month on the %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forfaller den %@ hver måned"
+          }
+        }
+      }
+    },
+    "Each income puts its give-away share in the bucket; the whole income still goes into its account. An expense in the Giving category is taken from the bucket and from the account you pay with." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En andel av hver inntekt settes av til givertjeneste, men hele inntekten går fortsatt inn på kontoen. En utgift i en giverkategori trekkes både fra det som er satt av, og fra kontoen du betaler med."
+          }
+        }
+      }
+    },
+    "Each month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver måned"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre"
+          }
+        }
+      }
+    },
+    "Edit %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre %@"
+          }
+        }
+      }
+    },
+    "Edit account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre konto"
+          }
+        }
+      }
+    },
+    "Edit budget" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre budsjett"
+          }
+        }
+      }
+    },
+    "Edit category" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre kategori"
+          }
+        }
+      }
+    },
+    "Enter what you owe as a negative number, e.g. -250000. Paying it down is a transfer into this account." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv det du skylder som et negativt tall, f.eks. -250000. Nedbetaling er en overføring til denne kontoen."
+          }
+        }
+      }
+    },
+    "Equals" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er lik"
+          }
+        }
+      }
+    },
+    "Every category needs an amount, or swipe it away." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle kategorier trenger et beløp. Sveip bort de du ikke skal bruke."
+          }
+        }
+      }
+    },
+    "Every month on the %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den %@ hver måned"
+          }
+        }
+      }
+    },
+    "Every year" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvert år"
+          }
+        }
+      }
+    },
+    "Everything is checked" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt er krysset av"
+          }
+        }
+      }
+    },
+    "Everything spent in this category counts as the interest (\"renter\") on the loan." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt som brukes i denne kategorien, regnes som renter på lånet."
+          }
+        }
+      }
+    },
+    "Expense" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utgift"
+          }
+        }
+      }
+    },
+    "Expense categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utgiftskategorier"
+          }
+        }
+      }
+    },
+    "Expenses" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utgifter"
+          }
+        }
+      }
+    },
+    "Expenses here (and in its sub-categories) are counted as given from the giving bucket." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utgifter her (og i underkategoriene) regnes som givertjeneste."
+          }
+        }
+      }
+    },
+    "Export failed: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksporten mislyktes: %@"
+          }
+        }
+      }
+    },
+    "Export full backup (JSON)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksporter full sikkerhetskopi (JSON)"
+          }
+        }
+      }
+    },
+    "Export saved." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksporten er lagret."
+          }
+        }
+      }
+    },
+    "Export transactions (CSV)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksporter transaksjoner (CSV)"
+          }
+        }
+      }
+    },
+    "Fill in myself" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fyll inn selv"
+          }
+        }
+      }
+    },
+    "Filled in from the receipt. Check that it's right." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fylt ut fra kvitteringen. Sjekk at det stemmer."
+          }
+        }
+      }
+    },
+    "First part" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Første del"
+          }
+        }
+      }
+    },
+    "Fixed amount" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast beløp"
+          }
+        }
+      }
+    },
+    "Fixed price" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast pris"
+          }
+        }
+      }
+    },
+    "For example rent while you let the place out. This income counts against the interest, so you see what the home really cost (net). Choosing a category includes its sub-categories." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For eksempel leieinntekter mens du leier ut boligen. Inntekten trekkes fra rentene, så du ser hva boligen egentlig kostet (netto). Velger du en kategori, er underkategoriene med."
+          }
+        }
+      }
+    },
+    "For the home screen's graphs, the This month gauge and the pie. Off: incomes count without the share set aside for giving, and gifts don't count as expenses." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjelder grafene, måleren for denne måneden og kakediagrammet på hjemskjermen. Av: inntekter telles uten andelen som er satt av til gaver, og gaver telles ikke som utgifter."
+          }
+        }
+      }
+    },
+    "FourFold" : {
+      "shouldTranslate" : false
+    },
+    "From" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fra"
+          }
+        }
+      }
+    },
+    "From (e.g. employer)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fra (f.eks. arbeidsgiver)"
+          }
+        }
+      }
+    },
+    "From account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fra konto"
+          }
+        }
+      }
+    },
+    "Gift bucket" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Givertjeneste"
+          }
+        }
+      }
+    },
+    "GIFT BUCKET" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GIVERTJENESTE"
+          }
+        }
+      }
+    },
+    "Gift bucket: %@ left to give" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Givertjeneste: %@ igjen å gi"
+          }
+        }
+      }
+    },
+    "Gift category" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gavekategori"
+          }
+        }
+      }
+    },
+    "Give away" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gi bort"
+          }
+        }
+      }
+    },
+    "Give away %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gi bort %@"
+          }
+        }
+      }
+    },
+    "Given" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gitt"
+          }
+        }
+      }
+    },
+    "Given this year" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gitt i år"
+          }
+        }
+      }
+    },
+    "Giving category" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giverkategori"
+          }
+        }
+      }
+    },
+    "Giving is left out. Change it in the menu." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gaver er ikke tatt med. Endre det i menyen."
+          }
+        }
+      }
+    },
+    "Has receipt" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har kvittering"
+          }
+        }
+      }
+    },
+    "Hide repeating expenses" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul gjentakende utgifter"
+          }
+        }
+      }
+    },
+    "History" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historikk"
+          }
+        }
+      }
+    },
+    "Hold an item and drag it to a category, or tap it to change it." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold på en vare og dra den til en kategori, eller trykk på den for å endre den."
+          }
+        }
+      }
+    },
+    "Home" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hjem"
+          }
+        }
+      }
+    },
+    "How many percent of this income to set aside for giving." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor mange prosent av inntekten som skal settes av til gaver."
+          }
+        }
+      }
+    },
+    "Icon" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikon"
+          }
+        }
+      }
+    },
+    "Import backup" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer sikkerhetskopi"
+          }
+        }
+      }
+    },
+    "Import backup…" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer sikkerhetskopi…"
+          }
+        }
+      }
+    },
+    "Import failed: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importen mislyktes: %@"
+          }
+        }
+      }
+    },
+    "In" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inn"
+          }
+        }
+      }
+    },
+    "In this year" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inn i år"
+          }
+        }
+      }
+    },
+    "Include giving" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta med gaver"
+          }
+        }
+      }
+    },
+    "Include in net worth" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta med i nettoformuen"
+          }
+        }
+      }
+    },
+    "Income" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekt"
+          }
+        }
+      }
+    },
+    "Income and expenses for the last 12 months" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekter og utgifter de siste 12 månedene"
+          }
+        }
+      }
+    },
+    "Income and expenses for the last 12 months, with your monthly budget of %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekter og utgifter de siste 12 månedene, med månedsbudsjettet ditt på %@"
+          }
+        }
+      }
+    },
+    "Income categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntektskategorier"
+          }
+        }
+      }
+    },
+    "Income from the home (optional)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekt fra boligen (valgfritt)"
+          }
+        }
+      }
+    },
+    "Income minus expenses for the last 12 months, %@ in all, %@ a month on average" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekter minus utgifter de siste 12 månedene, %@ totalt, %@ i måneden i snitt"
+          }
+        }
+      }
+    },
+    "income.plural" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Income"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekter"
+          }
+        }
+      }
+    },
+    "Inside" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligger under"
+          }
+        }
+      }
+    },
+    "Insights" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Innsikt"
+          }
+        }
+      }
+    },
+    "Interest" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renter"
+          }
+        }
+      }
+    },
+    "Interest category" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rentekategori"
+          }
+        }
+      }
+    },
+    "Interest minus income from the home, each month. Above 0 the home cost you money; below 0 the income was more than the interest." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renter minus inntekt fra boligen, hver måned. Over 0 kostet boligen deg penger. Under 0 var inntekten høyere enn rentene."
+          }
+        }
+      }
+    },
+    "INTEREST PAID" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BETALTE RENTER"
+          }
+        }
+      }
+    },
+    "Interest: %.2f %%" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rente: %.2f %%"
+          }
+        }
+      }
+    },
+    "Investment" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Investering"
+          }
+        }
+      }
+    },
+    "Investment & other" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Investering og annet"
+          }
+        }
+      }
+    },
+    "It won't be due any more. Payments you already added stay in your transactions." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den forfaller ikke lenger. Betalinger du allerede har lagt til, blir liggende i transaksjonene."
+          }
+        }
+      }
+    },
+    "Items" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varer"
+          }
+        }
+      }
+    },
+    "Items from a receipt that you put here (or in its sub-categories) are not remembered for next time. The same goes for giving categories." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varer fra en kvittering som du legger her (eller i underkategoriene), huskes ikke til neste gang. Det samme gjelder giverkategorier."
+          }
+        }
+      }
+    },
+    "Keep the names" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behold navnene"
+          }
+        }
+      }
+    },
+    "Kept %@ of the income" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beholdt %@ av inntekten"
+          }
+        }
+      }
+    },
+    "Language" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Språk"
+          }
+        }
+      }
+    },
+    "Largest first" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Største først"
+          }
+        }
+      }
+    },
+    "Last 12 months" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siste 12 måneder"
+          }
+        }
+      }
+    },
+    "Latest" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siste"
+          }
+        }
+      }
+    },
+    "Leaves out recurring bills and anything that costs about the same every month, like rent or a subscription." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utelater faste regninger og alt som koster omtrent det samme hver måned, som husleie eller et abonnement."
+          }
+        }
+      }
+    },
+    "Left" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igjen"
+          }
+        }
+      }
+    },
+    "Left %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igjen %@"
+          }
+        }
+      }
+    },
+    "Left from %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igjen fra %@"
+          }
+        }
+      }
+    },
+    "Left from this year" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igjen for i år"
+          }
+        }
+      }
+    },
+    "left to give" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "igjen å gi"
+          }
+        }
+      }
+    },
+    "Left to give" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igjen å gi"
+          }
+        }
+      }
+    },
+    "Loan" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lån"
+          }
+        }
+      }
+    },
+    "Loan account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lånekonto"
+          }
+        }
+      }
+    },
+    "Loans" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lån"
+          }
+        }
+      }
+    },
+    "Mark all as checked" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kryss av alle"
+          }
+        }
+      }
+    },
+    "Mark all as unchecked" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern alle kryss"
+          }
+        }
+      }
+    },
+    "Mark as not paid" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merk som ikke betalt"
+          }
+        }
+      }
+    },
+    "Mark as paid (without adding it)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merk som betalt (uten å legge den til)"
+          }
+        }
+      }
+    },
+    "Mark every transaction as checked?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krysse av alle transaksjoner?"
+          }
+        }
+      }
+    },
+    "Mark every transaction as unchecked?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjerne krysset fra alle transaksjoner?"
+          }
+        }
+      }
+    },
+    "Menu" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meny"
+          }
+        }
+      }
+    },
+    "Merge with my current data" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå sammen med dataene mine"
+          }
+        }
+      }
+    },
+    "Minus" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minus"
+          }
+        }
+      }
+    },
+    "Money moved into this account counts as paying the loan back." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penger som flyttes til denne kontoen, regnes som nedbetaling av lånet."
+          }
+        }
+      }
+    },
+    "month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "måned"
+          }
+        }
+      }
+    },
+    "Month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Måned"
+          }
+        }
+      }
+    },
+    "Monthly" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Månedlig"
+          }
+        }
+      }
+    },
+    "More in" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mer inn"
+          }
+        }
+      }
+    },
+    "More out" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mer ut"
+          }
+        }
+      }
+    },
+    "Mortgage" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boliglån"
+          }
+        }
+      }
+    },
+    "mortgage group" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boliglånsgruppe"
+          }
+        }
+      }
+    },
+    "Mortgage payments count as spent" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boliglånsbetalinger regnes som brukt"
+          }
+        }
+      }
+    },
+    "Mortgages" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boliglån"
+          }
+        }
+      }
+    },
+    "Most" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Høyest"
+          }
+        }
+      }
+    },
+    "Most · %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Høyest · %@"
+          }
+        }
+      }
+    },
+    "Move" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overfør"
+          }
+        }
+      }
+    },
+    "Move, change, split or remove" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytt, endre, del opp eller fjern"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navn"
+          }
+        }
+      }
+    },
+    "Name (defaults to category)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navn (ellers brukes kategorien)"
+          }
+        }
+      }
+    },
+    "Name (e.g. DNB Brukskonto)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navn (f.eks. DNB Brukskonto)"
+          }
+        }
+      }
+    },
+    "Name, e.g. House mortgage" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navn, f.eks. Huslån"
+          }
+        }
+      }
+    },
+    "Net cost" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettokostnad"
+          }
+        }
+      }
+    },
+    "NET COST" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NETTOKOSTNAD"
+          }
+        }
+      }
+    },
+    "Net cost each month, %@ in all" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettokostnad hver måned, %@ totalt"
+          }
+        }
+      }
+    },
+    "Net worth" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettoformue"
+          }
+        }
+      }
+    },
+    "Net worth over time, now %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettoformue over tid, nå %@"
+          }
+        }
+      }
+    },
+    "new" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ny"
+          }
+        }
+      }
+    },
+    "New %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ny %@"
+          }
+        }
+      }
+    },
+    "New account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ny konto"
+          }
+        }
+      }
+    },
+    "New budget" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nytt budsjett"
+          }
+        }
+      }
+    },
+    "New category" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ny kategori"
+          }
+        }
+      }
+    },
+    "Newest first" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyeste først"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neste"
+          }
+        }
+      }
+    },
+    "Next %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neste %@"
+          }
+        }
+      }
+    },
+    "Next month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neste måned"
+          }
+        }
+      }
+    },
+    "NO %@\nTHIS MONTH" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INGENTING I %@\nDENNE MÅNEDEN"
+          }
+        }
+      }
+    },
+    "No account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen konto"
+          }
+        }
+      }
+    },
+    "No accounts yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen kontoer ennå"
+          }
+        }
+      }
+    },
+    "No bills on this day." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen regninger denne dagen."
+          }
+        }
+      }
+    },
+    "No budgets yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen budsjetter ennå"
+          }
+        }
+      }
+    },
+    "No category" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen kategori"
+          }
+        }
+      }
+    },
+    "NO EXPENSES\nTHIS MONTH" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INGEN UTGIFTER\nDENNE MÅNEDEN"
+          }
+        }
+      }
+    },
+    "No expenses this year." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen utgifter dette året."
+          }
+        }
+      }
+    },
+    "No mortgages yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen boliglån ennå"
+          }
+        }
+      }
+    },
+    "No recurring bills yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen faste regninger ennå"
+          }
+        }
+      }
+    },
+    "No transactions yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen transaksjoner ennå"
+          }
+        }
+      }
+    },
+    "Not a number" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke et tall"
+          }
+        }
+      }
+    },
+    "Not checked" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke avkrysset"
+          }
+        }
+      }
+    },
+    "Not counted: %@ paid down in 12 months" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke med: %@ nedbetalt på 12 måneder"
+          }
+        }
+      }
+    },
+    "Not paid yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke betalt ennå"
+          }
+        }
+      }
+    },
+    "Not sorted" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke sortert"
+          }
+        }
+      }
+    },
+    "Note" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notat"
+          }
+        }
+      }
+    },
+    "Notes" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notater"
+          }
+        }
+      }
+    },
+    "Nothing (top level)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen (hovedkategori)"
+          }
+        }
+      }
+    },
+    "Nothing spent in this category yet." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingenting brukt i denne kategorien ennå."
+          }
+        }
+      }
+    },
+    "Nothing yet. Add an income or a gift to fill the bucket." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingenting ennå. Legg til en inntekt eller en gave for å komme i gang."
+          }
+        }
+      }
+    },
+    "of %@ · %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "av %@ · %@"
+          }
+        }
+      }
+    },
+    "Of what was left: %@ paid down on loans, %@ put into investments, %@ left after that" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Av det som var igjen: %@ nedbetalt på lån, %@ satt i investeringer, %@ igjen etter det"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "Oldest first" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eldste først"
+          }
+        }
+      }
+    },
+    "On date" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På dato"
+          }
+        }
+      }
+    },
+    "One of the amounts is not a number." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et av beløpene er ikke et tall."
+          }
+        }
+      }
+    },
+    "Opening FourFold…" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åpner FourFold…"
+          }
+        }
+      }
+    },
+    "Order" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rekkefølge"
+          }
+        }
+      }
+    },
+    "Other" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annet"
+          }
+        }
+      }
+    },
+    "Out" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ut"
+          }
+        }
+      }
+    },
+    "Over the %lld months so far." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over de %lld månedene hittil."
+          }
+        }
+      }
+    },
+    "Owed" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjeld"
+          }
+        }
+      }
+    },
+    "OWED" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GJELD"
+          }
+        }
+      }
+    },
+    "Owed at the end of each month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjeld ved slutten av hver måned"
+          }
+        }
+      }
+    },
+    "Page %lld of %lld" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Side %lld av %lld"
+          }
+        }
+      }
+    },
+    "Paid" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betalt"
+          }
+        }
+      }
+    },
+    "Paid back" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nedbetalt"
+          }
+        }
+      }
+    },
+    "Paid back and interest added up" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nedbetalt og renter, samlet"
+          }
+        }
+      }
+    },
+    "Paid back and interest each month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nedbetalt og renter hver måned"
+          }
+        }
+      }
+    },
+    "Paid to" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betalt til"
+          }
+        }
+      }
+    },
+    "Paid to, e.g. Rema 1000" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betalt til, f.eks. Rema 1000"
+          }
+        }
+      }
+    },
+    "Pay" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betal"
+          }
+        }
+      }
+    },
+    "Pay this bill" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betal denne regningen"
+          }
+        }
+      }
+    },
+    "Payee (e.g. Rema 1000)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betalt til (f.eks. Rema 1000)"
+          }
+        }
+      }
+    },
+    "Percent" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prosent"
+          }
+        }
+      }
+    },
+    "Period" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periode"
+          }
+        }
+      }
+    },
+    "Pick a %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg %@"
+          }
+        }
+      }
+    },
+    "Plus" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pluss"
+          }
+        }
+      }
+    },
+    "Previous %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forrige %@"
+          }
+        }
+      }
+    },
+    "Previous month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forrige måned"
+          }
+        }
+      }
+    },
+    "Price" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pris"
+          }
+        }
+      }
+    },
+    "Price for %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pris for %@"
+          }
+        }
+      }
+    },
+    "Price varies" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prisen varierer"
+          }
+        }
+      }
+    },
+    "Progress" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fremdrift"
+          }
+        }
+      }
+    },
+    "Put a loan account and its interest category together to follow how the loan is paid back and what the interest costs." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sett sammen en lånekonto og rentekategorien for å følge nedbetalingen av lånet og hva rentene koster."
+          }
+        }
+      }
+    },
+    "Put all of these in…" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg alle disse i…"
+          }
+        }
+      }
+    },
+    "Puts what is left of the total in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legger resten av totalen i %@"
+          }
+        }
+      }
+    },
+    "Reading receipt…" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leser kvitteringen…"
+          }
+        }
+      }
+    },
+    "Reading your data…" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leser dataene dine…"
+          }
+        }
+      }
+    },
+    "Receipt" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kvittering"
+          }
+        }
+      }
+    },
+    "Receipt total in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kvitteringens total i %@"
+          }
+        }
+      }
+    },
+    "Recurring bills" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faste regninger"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern"
+          }
+        }
+      }
+    },
+    "Remove receipt" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern kvittering"
+          }
+        }
+      }
+    },
+    "Rename" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre navn"
+          }
+        }
+      }
+    },
+    "Rename categories too?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre navn på kategoriene også?"
+          }
+        }
+      }
+    },
+    "Rent, subscriptions, salary: things that come every month. You get a warning on the home screen when one is due." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Husleie, abonnementer, lønn: ting som kommer hver måned. Du får et varsel på hjemskjermen når noe forfaller."
+          }
+        }
+      }
+    },
+    "Replace all my data" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstatt alle dataene mine"
+          }
+        }
+      }
+    },
+    "Rest" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest"
+          }
+        }
+      }
+    },
+    "Rest %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest %@"
+          }
+        }
+      }
+    },
+    "Salary" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lønn"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagre"
+          }
+        }
+      }
+    },
+    "Save bill" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagre regning"
+          }
+        }
+      }
+    },
+    "Savings" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sparing"
+          }
+        }
+      }
+    },
+    "Scan receipt" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skann kvittering"
+          }
+        }
+      }
+    },
+    "SCAN RECEIPT" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKANN KVITTERING"
+          }
+        }
+      }
+    },
+    "Search payee, category, note" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Søk i navn, kategori, notat"
+          }
+        }
+      }
+    },
+    "Second part" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andre del"
+          }
+        }
+      }
+    },
+    "Set aside" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satt av"
+          }
+        }
+      }
+    },
+    "Set mortgage group" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lag boliglånsgruppe"
+          }
+        }
+      }
+    },
+    "Set price" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sett pris"
+          }
+        }
+      }
+    },
+    "Set price for %@…" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sett pris for %@…"
+          }
+        }
+      }
+    },
+    "Set the price for %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sett prisen for %@"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis"
+          }
+        }
+      }
+    },
+    "Show %lld more" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis %lld til"
+          }
+        }
+      }
+    },
+    "Show all" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis alle"
+          }
+        }
+      }
+    },
+    "Show archived" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis arkiverte"
+          }
+        }
+      }
+    },
+    "Show earlier months" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis tidligere måneder"
+          }
+        }
+      }
+    },
+    "Show fewer" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis færre"
+          }
+        }
+      }
+    },
+    "Show later months" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis senere måneder"
+          }
+        }
+      }
+    },
+    "Show these categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis disse kategoriene"
+          }
+        }
+      }
+    },
+    "Showing %@ only" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viser bare %@"
+          }
+        }
+      }
+    },
+    "Shows how this category's spending changes over time" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viser hvordan forbruket i kategorien endrer seg over tid"
+          }
+        }
+      }
+    },
+    "Shows its sub-categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viser underkategoriene"
+          }
+        }
+      }
+    },
+    "Shows the bills that are not paid yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viser regningene som ikke er betalt ennå"
+          }
+        }
+      }
+    },
+    "Shows the gift bucket" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viser givertjenesten"
+          }
+        }
+      }
+    },
+    "Shows the items in it" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viser varene i den"
+          }
+        }
+      }
+    },
+    "Smallest first" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minste først"
+          }
+        }
+      }
+    },
+    "Some categories or accounts have a standard name from FourFold. They can get their name in the new language. Names you have made up yourself are not changed." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noen kategorier eller kontoer har et standardnavn fra FourFold. De kan få navnet sitt på det nye språket. Navn du har laget selv, endres ikke."
+          }
+        }
+      }
+    },
+    "Sort and filter" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorter og filtrer"
+          }
+        }
+      }
+    },
+    "Sort by" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorter etter"
+          }
+        }
+      }
+    },
+    "Sort the items" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorter varene"
+          }
+        }
+      }
+    },
+    "Spent" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brukt"
+          }
+        }
+      }
+    },
+    "Spent %@, income %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brukt %@, inntekt %@"
+          }
+        }
+      }
+    },
+    "Spent each month, %@ on average" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brukt hver måned, %@ i snitt"
+          }
+        }
+      }
+    },
+    "Split" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del opp"
+          }
+        }
+      }
+    },
+    "Split in %lld categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delt i %lld kategorier"
+          }
+        }
+      }
+    },
+    "Split item" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del opp vare"
+          }
+        }
+      }
+    },
+    "Starting %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starter %@"
+          }
+        }
+      }
+    },
+    "Starting balance" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startsaldo"
+          }
+        }
+      }
+    },
+    "Starting date" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startdato"
+          }
+        }
+      }
+    },
+    "Stocks" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aksjer"
+          }
+        }
+      }
+    },
+    "Sub-categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Underkategorier"
+          }
+        }
+      }
+    },
+    "Take picture" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta bilde"
+          }
+        }
+      }
+    },
+    "Tap + to add your first one." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk på + for å legge til den første."
+          }
+        }
+      }
+    },
+    "Tap a category to leave it out. Leaving out a category leaves out its sub-categories too." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk på en kategori for å utelate den. Da utelates underkategoriene også."
+          }
+        }
+      }
+    },
+    "Tap a category to see its trend." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk på en kategori for å se utviklingen."
+          }
+        }
+      }
+    },
+    "Tap an item to move it or change it." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk på en vare for å flytte eller endre den."
+          }
+        }
+      }
+    },
+    "Tap to change the bill. Touch and hold for more." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk for å endre regningen. Hold inne for flere valg."
+          }
+        }
+      }
+    },
+    "Tap to open" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk for å åpne"
+          }
+        }
+      }
+    },
+    "The account, the category and their transactions are kept." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontoen, kategorien og transaksjonene beholdes."
+          }
+        }
+      }
+    },
+    "The balance on the date you start tracking. Everything after that is added as transactions." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saldoen den dagen du begynner å føre regnskap. Alt etter det legges til som transaksjoner."
+          }
+        }
+      }
+    },
+    "The big picture: every year's income and expenses, where the money went and your net worth over time." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det store bildet: inntekter og utgifter hvert år, hvor pengene ble av og nettoformuen din over tid."
+          }
+        }
+      }
+    },
+    "The camera can't be used" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraet kan ikke brukes"
+          }
+        }
+      }
+    },
+    "The first part must be less than %@." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den første delen må være mindre enn %@."
+          }
+        }
+      }
+    },
+    "The items add up to %@. Is the total right?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varene blir %@ til sammen. Stemmer totalen?"
+          }
+        }
+      }
+    },
+    "The price is taken off the total." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prisen trekkes fra totalen."
+          }
+        }
+      }
+    },
+    "The receipt is added, but nothing could be read from it. Fill in the rest yourself." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kvitteringen er lagt til, men ingenting kunne leses fra den. Fyll inn resten selv."
+          }
+        }
+      }
+    },
+    "The receipt is in %@ (%@). Type in what it cost in %@." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kvitteringen er i %@ (%@). Skriv inn hva det kostet i %@."
+          }
+        }
+      }
+    },
+    "The receipt is ready. Open FourFold to add it." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kvitteringen er klar. Åpne FourFold for å legge den til."
+          }
+        }
+      }
+    },
+    "the start" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "starten"
+          }
+        }
+      }
+    },
+    "The total could not be read. The amount is the items added up, so check it." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Totalen kunne ikke leses. Beløpet er summen av varene, så sjekk at det stemmer."
+          }
+        }
+      }
+    },
+    "The year divided by 12." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Året delt på 12."
+          }
+        }
+      }
+    },
+    "This backup has %lld transactions and %lld accounts. Use “Replace” when moving to a new phone; “Merge” updates matching records and adds new ones." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne sikkerhetskopien har %lld transaksjoner og %lld kontoer. Bruk «Erstatt» når du bytter til ny telefon. «Slå sammen» oppdaterer det som finnes fra før, og legger til det som er nytt."
+          }
+        }
+      }
+    },
+    "This backup was made by a newer version of the app (format %lld). Update the app first." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne sikkerhetskopien er laget med en nyere versjon av appen (format %lld). Oppdater appen først."
+          }
+        }
+      }
+    },
+    "This can't be used as a receipt. Share a picture or a PDF." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette kan ikke brukes som kvittering. Del et bilde eller en PDF."
+          }
+        }
+      }
+    },
+    "This cannot be undone. Export a backup first if you want to keep anything. Default categories and an everyday account will be recreated." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette kan ikke angres. Eksporter en sikkerhetskopi først hvis du vil beholde noe. Standardkategoriene og en brukskonto lages på nytt."
+          }
+        }
+      }
+    },
+    "This changes all %lld transactions in %@." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette endrer alle %lld transaksjonene i %@."
+          }
+        }
+      }
+    },
+    "This file can't be used as a receipt. Choose a picture or a PDF." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne filen kan ikke brukes som kvittering. Velg et bilde eller en PDF."
+          }
+        }
+      }
+    },
+    "This file is not a FourFold backup." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne filen er ikke en sikkerhetskopi fra FourFold."
+          }
+        }
+      }
+    },
+    "This month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne måneden"
+          }
+        }
+      }
+    },
+    "This PDF is protected with a password." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne PDF-en er beskyttet med passord."
+          }
+        }
+      }
+    },
+    "This PDF is too big. The largest size is 15 MB." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne PDF-en er for stor. Maksimal størrelse er 15 MB."
+          }
+        }
+      }
+    },
+    "This year" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I år"
+          }
+        }
+      }
+    },
+    "This year counts the months so far." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For i år telles månedene hittil."
+          }
+        }
+      }
+    },
+    "Tick off each transaction you find on your statement. The checked balance should then match the statement, and anything left unchecked is where a difference hides." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kryss av hver transaksjon du finner på kontoutskriften. Da skal den avkryssede saldoen stemme med utskriften, og et avvik skjuler seg blant det som ikke er krysset av."
+          }
+        }
+      }
+    },
+    "Times" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganger"
+          }
+        }
+      }
+    },
+    "To" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til"
+          }
+        }
+      }
+    },
+    "To account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til konto"
+          }
+        }
+      }
+    },
+    "Together %@. How you split an item is not remembered for next time." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til sammen %@. Oppdelingen av en vare huskes ikke til neste gang."
+          }
+        }
+      }
+    },
+    "Total" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Totalt"
+          }
+        }
+      }
+    },
+    "TOTAL" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TOTALT"
+          }
+        }
+      }
+    },
+    "TOTAL %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TOTALT %@"
+          }
+        }
+      }
+    },
+    "Transactions" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transaksjoner"
+          }
+        }
+      }
+    },
+    "Transactions in this category become uncategorized. Sub-categories and budgets for it are deleted." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transaksjoner i denne kategorien blir stående uten kategori. Underkategorier og budsjetter for den slettes."
+          }
+        }
+      }
+    },
+    "Transfer" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overføring"
+          }
+        }
+      }
+    },
+    "Transfer between accounts" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overfør mellom kontoer"
+          }
+        }
+      }
+    },
+    "Transfers" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overføringer"
+          }
+        }
+      }
+    },
+    "Trend" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utvikling"
+          }
+        }
+      }
+    },
+    "Try it out" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prøv appen"
+          }
+        }
+      }
+    },
+    "Type" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        }
+      }
+    },
+    "Type the amounts instead" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv beløpene i stedet"
+          }
+        }
+      }
+    },
+    "Type the total, then each category's part" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv totalen, og så delen til hver kategori"
+          }
+        }
+      }
+    },
+    "Unarchive" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjenopprett"
+          }
+        }
+      }
+    },
+    "Uncategorized" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uten kategori"
+          }
+        }
+      }
+    },
+    "Uncheck" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern kryss"
+          }
+        }
+      }
+    },
+    "Uncheck all" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern alle kryss"
+          }
+        }
+      }
+    },
+    "Uncheck everything from this date" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern kryss på alt fra denne datoen"
+          }
+        }
+      }
+    },
+    "Unchecked only" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bare ikke avkryssede"
+          }
+        }
+      }
+    },
+    "Use the usual price" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruk den vanlige prisen"
+          }
+        }
+      }
+    },
+    "Use what the items add up to: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruk summen av varene: %@"
+          }
+        }
+      }
+    },
+    "Varies" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varierer"
+          }
+        }
+      }
+    },
+    "What you expect to pay this month. You can still change it when you pay." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det du regner med å betale denne måneden. Du kan fortsatt endre det når du betaler."
+          }
+        }
+      }
+    },
+    "Where the money went" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor pengene ble av"
+          }
+        }
+      }
+    },
+    "Without giving" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uten gaver"
+          }
+        }
+      }
+    },
+    "year" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "år"
+          }
+        }
+      }
+    },
+    "Year" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "År"
+          }
+        }
+      }
+    },
+    "Yearly" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Årlig"
+          }
+        }
+      }
+    },
+    "You have %lld bills due!" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du har %lld forfalte regninger!"
+          }
+        }
+      }
+    },
+    "You have 1 bill due!" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du har 1 forfalt regning!"
+          }
+        }
+      }
+    },
+    "You type in the amount each month, or plan it ahead in the bills calendar." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du skriver inn beløpet hver måned, eller planlegger det i regningskalenderen."
+          }
+        }
+      }
+    },
+    "You type in the price each month, or plan it ahead in the bills calendar." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du skriver inn prisen hver måned, eller planlegger den i regningskalenderen."
+          }
+        }
+      }
+    },
+    "Your data" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dataene dine"
+          }
+        }
+      }
+    },
+    "Z to A" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Å til A"
+          }
+        }
+      }
+    },
+    "Zero" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Null"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
