@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Tab 2: all accounts grouped as Debit / Savings / Credit, the total,
+/// Tab 2: all accounts in their sections (`AccountGroup`), the total,
 /// and what is in the gift bucket.
 struct AccountsView: View {
     @Query(sort: [SortDescriptor(\Account.sortOrder), SortDescriptor(\Account.name)])
@@ -171,6 +171,22 @@ struct AccountTile: View {
                  tint: account.type.isLiability ? Theme.liabilityTile : Theme.assetTile,
                  dimmed: account.isArchived,
                  isSelected: isSelected)
+    }
+}
+
+/// The accounts as rows of a `Picker`, in the same sections as on the Accounts screen.
+struct AccountPickerRows: View {
+    let accounts: [Account]
+
+    var body: some View {
+        ForEach(AccountGroup.allCases) { group in
+            let items = accounts.filter { $0.type.group == group }
+            if !items.isEmpty {
+                Section(group.title) {
+                    ForEach(items) { Text($0.name).tag($0 as Account?) }
+                }
+            }
+        }
     }
 }
 

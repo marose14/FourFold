@@ -1,12 +1,12 @@
 import Foundation
 
-/// The kind of account money lives in (or is owed on).
+/// The kind of account money lives in (or is owed on), in the order of their sections (`AccountGroup`).
 enum AccountType: String, Codable, CaseIterable, Identifiable {
-    case checking      // everyday / spending account
-    case savings
-    case creditCard
-    case loan          // mortgage, student loan, car loan …
+    case checking      // debit: everyday / spending account
     case cash
+    case creditCard
+    case savings
+    case loan          // mortgage, student loan, car loan …
     case investment
     case other
 
@@ -14,7 +14,7 @@ enum AccountType: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .checking: return "Everyday account"
+        case .checking: return "Debit"
         case .savings: return "Savings"
         case .creditCard: return "Credit card"
         case .loan: return "Loan"
@@ -39,29 +39,35 @@ enum AccountType: String, Codable, CaseIterable, Identifiable {
     /// Liability accounts normally have a negative balance (money you owe).
     var isLiability: Bool { self == .creditCard || self == .loan }
 
-    /// Which section of the Accounts screen the account is shown in.
+    /// The section the account is shown in, on the Accounts screen and when choosing an account.
     var group: AccountGroup {
         switch self {
-        case .checking, .cash, .other: return .debit
-        case .savings, .investment: return .savings
-        case .creditCard, .loan: return .credit
+        case .checking, .cash: return .debit
+        case .creditCard: return .credit
+        case .savings: return .savings
+        case .loan: return .loans
+        case .investment, .other: return .other
         }
     }
 }
 
-/// The sections on the Accounts screen, in display order.
+/// The sections accounts are sorted into, in display order.
 enum AccountGroup: String, CaseIterable, Identifiable {
     case debit
-    case savings
     case credit
+    case savings
+    case loans
+    case other
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .debit: return "Debit"
-        case .savings: return "Savings"
         case .credit: return "Credit"
+        case .savings: return "Savings"
+        case .loans: return "Loans"
+        case .other: return "Investment & other"
         }
     }
 }

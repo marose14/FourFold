@@ -146,17 +146,13 @@ struct TransactionEditor: View {
 
                     Picker(kind == .income ? "To account" : "From account", selection: $account) {
                         Text("Choose…").tag(nil as Account?)
-                        ForEach(activeAccounts) { a in
-                            Text(a.name).tag(a as Account?)
-                        }
+                        AccountPickerRows(accounts: activeAccounts)
                     }
 
                     if kind == .transfer {
                         Picker("To account", selection: $toAccount) {
                             Text("Choose…").tag(nil as Account?)
-                            ForEach(activeAccounts) { a in
-                                Text(a.name).tag(a as Account?)
-                            }
+                            AccountPickerRows(accounts: activeAccounts)
                         }
                     } else if !isDividing {
                         categoryPicker("Category", selection: $category)

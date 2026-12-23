@@ -46,7 +46,7 @@ Export a backup before deleting the app or changing your bundle identifier, beca
 
 | Model | What it holds |
 |---|---|
-| `Account` | name, type (everyday, savings, credit card, loan, cash, investment, other), currency, starting balance + date, bank, credit limit, interest rate, colour, archived, include in net worth |
+| `Account` | name, type (debit, cash, credit card, savings, loan, investment, other), currency, starting balance + date, bank, credit limit, interest rate, colour, archived, include in net worth |
 | `MoneyCategory` | name, expense/income, icon, colour, optional parent (e.g. Food › Groceries), archived |
 | `MoneyTransaction` | date, amount, kind (expense / income / transfer), account, to-account (transfers), category, payee, note, created/updated |
 | `Receipt` | the picture (JPEG) or PDF of a transaction's receipt |
@@ -57,7 +57,7 @@ Rules:
 - Amounts are whole numbers in øre (kr 123,45 = `12345`), so there are no rounding errors. Transaction amounts are always positive; `kind` gives the direction.
 - **Balances are calculated**, not stored: starting balance + income + transfers in − expenses − transfers out.
 - **Transfers** (paying the credit card, saving, paying down a loan) move money between your accounts and are never counted as income or spending.
-- **Loans and credit cards** have negative balances (what you owe). A credit card purchase is an expense on the card; paying the bill is a transfer from your everyday account to the card.
+- **Loans and credit cards** have negative balances (what you owe). A credit card purchase is an expense on the card; paying the bill is a transfer from your debit account to the card.
 - Every record has a UUID, which is how backups find matching records.
 - The schema is versioned (see `Models/Persistence.swift`). When you change the models later, follow the steps described there so existing data on the phone is kept.
 

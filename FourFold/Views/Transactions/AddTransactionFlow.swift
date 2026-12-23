@@ -621,7 +621,7 @@ struct AddTransactionFlow: View {
         }
     }
 
-    /// The active accounts in their groups (debit, savings, credit) as tiles.
+    /// The active accounts in their sections (`AccountGroup`) as tiles.
     private func accountGrid(selected: UUID?, excluding excluded: UUID? = nil,
                              onPick: @escaping (Account) -> Void) -> some View {
         ScrollView {

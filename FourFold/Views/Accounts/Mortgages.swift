@@ -29,7 +29,7 @@ struct MortgageGroupEditor: View {
 
     /// Credit cards and loans.
     private var creditAccounts: [Account] {
-        accounts.filter { $0.type.group == .credit && (!$0.isArchived || $0.id == accountID) }
+        accounts.filter { $0.type.isLiability && (!$0.isArchived || $0.id == accountID) }
     }
 
     /// Expense categories, each top-level one followed by its sub-categories.
@@ -66,7 +66,7 @@ struct MortgageGroupEditor: View {
                     }
                 } footer: {
                     Text(creditAccounts.isEmpty
-                         ? "Add the loan as a credit account first (Add account → Loan)."
+                         ? "Add the loan as an account first (Accounts → Add account, type Loan)."
                          : "Money moved into this account counts as paying the loan back.")
                 }
 
