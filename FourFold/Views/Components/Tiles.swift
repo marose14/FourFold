@@ -252,7 +252,8 @@ struct HamburgerMenu<Content: View>: View {
     }
 }
 
-private struct ToolbarIcon: View {
+/// The icon of a toolbar button, for buttons that need their own action or menu.
+struct ToolbarIcon: View {
     let symbol: String
 
     var body: some View {

@@ -15,6 +15,7 @@ struct FourFoldApp: App {
 
 struct RootView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("hasSeededDefaults") private var hasSeededDefaults = false
     @State private var tab: AppTab = .home
 
@@ -38,11 +39,23 @@ struct RootView: View {
                 SeedData.insertDefaults(into: context)
                 hasSeededDefaults = true
             }
+            showSharedReceipt()
+        }
+        // The share extension opens the app when a receipt is waiting. If that failed, opening it yourself works too.
+        .onOpenURL { _ in showSharedReceipt() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { showSharedReceipt() }
         }
     }
 }
 
 extension RootView {
+    private func showSharedReceipt() {
+        // The very first time, the categories have to be there to sort the receipt into.
+        guard hasSeededDefaults else { return }
+        SharedReceiptScreen.showNext(in: context.container)
+    }
+
     @ViewBuilder
     private func page(for tab: AppTab) -> some View {
         switch tab {

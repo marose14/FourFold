@@ -400,9 +400,17 @@ struct TransactionRow: View {
         HStack(spacing: 12) {
             SymbolBadge(symbol: symbol, colorHex: color)
             VStack(alignment: .leading, spacing: 2) {
-                Text(transaction.displayTitle)
-                    .font(.body)
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(transaction.displayTitle)
+                        .font(.body)
+                        .lineLimit(1)
+                    if transaction.receipt != nil {
+                        Image(systemName: "paperclip")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Has receipt")
+                    }
+                }
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)

@@ -26,6 +26,15 @@ struct TransactionEditor: View {
     @State private var givePercentText: String
     @State private var confirmDelete = false
     @State private var amountFocused = false
+    @State private var receiptChange = ReceiptChange.unchanged
+    @State private var receiptScanner = ReceiptScanner()
+
+    /// What Save does with the receipt.
+    private enum ReceiptChange {
+        case unchanged
+        /// Use this receipt instead, or none.
+        case changed(ReceiptFile?)
+    }
 
     init(existing: MoneyTransaction? = nil,
          presetKind: TransactionKind = .expense,
@@ -74,6 +83,20 @@ struct TransactionEditor: View {
     }
 
     private var isDividing: Bool { kind != .transfer && parts.count > 1 }
+
+    private var receiptID: UUID? {
+        switch receiptChange {
+        case .unchanged: return existing?.receipt?.id
+        case .changed(let file): return file?.id
+        }
+    }
+
+    private func loadReceipt() -> ReceiptFile? {
+        switch receiptChange {
+        case .unchanged: return existing?.receipt?.file
+        case .changed(let file): return file
+        }
+    }
 
     /// The parts typed so far; nil for a box that is not a number.
     private var partValues: [Int?] { parts.map { SplitAmounts.evaluate($0.amountText) } }
@@ -172,6 +195,10 @@ struct TransactionEditor: View {
                         .lineLimit(1...4)
                 }
 
+                if kind == .expense || receiptID != nil {
+                    receiptSection
+                }
+
                 if existing != nil {
                     Section {
                         Button("Delete transaction", role: .destructive) {
@@ -216,6 +243,34 @@ struct TransactionEditor: View {
                     dismiss()
                 }
             }
+            .receiptReading(receiptScanner)
+        }
+    }
+
+    private var receiptSection: some View {
+        Section {
+            if let receiptID {
+                ReceiptCard(id: receiptID, load: loadReceipt) { receiptChange = .changed(nil) }
+            } else {
+                ReceiptPicker { source in
+                    let hasBlanks = payee.isEmpty || amountText.isEmpty || (category == nil && !isDividing)
+                    receiptScanner.read(source, fillsIn: hasBlanks, items: .ignore, categories: categories, in: context,
+                                        onAttach: { receiptChange = .changed($0) },
+                                        onRead: { info, suggested, _ in fillIn(from: info, suggested: suggested) })
+                } label: {
+                    Label("Add receipt", systemImage: "doc.text.viewfinder")
+                }
+            }
+        }
+    }
+
+    /// Only fills in what is still empty; nothing you typed is changed.
+    private func fillIn(from info: ReceiptInfo, suggested: MoneyCategory?) {
+        if payee.isEmpty, let merchant = info.merchant { payee = merchant }
+        if category == nil, !isDividing, kind == .expense { category = suggested }
+        let currency = account?.currencyCode ?? "NOK"
+        if amountText.isEmpty, let total = info.totalMinor, (info.foreignCurrency ?? currency) == currency {
+            amountText = Money.editableString(total)
         }
     }
 
@@ -307,6 +362,7 @@ struct TransactionEditor: View {
         t.payee = payee.trimmingCharacters(in: .whitespacesAndNewlines)
         t.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         t.givePercent = kind == .income ? givePercent : 0
+        if case .changed(let file) = receiptChange { t.setReceipt(file, in: context) }
         t.updatedAt = .now
         try? context.save()
         dismiss()

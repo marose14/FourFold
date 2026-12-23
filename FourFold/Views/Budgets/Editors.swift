@@ -20,6 +20,7 @@ struct CategoryEditor: View {
     @State private var colorHex: String
     @State private var isArchived: Bool
     @State private var isGiving: Bool
+    @State private var isGift: Bool
     @State private var confirmDelete = false
 
     /// - Parameter parent: for a new category, puts it inside this one.
@@ -34,6 +35,7 @@ struct CategoryEditor: View {
         _colorHex = State(initialValue: existing?.colorHex ?? parent?.colorHex ?? Theme.palette[0])
         _isArchived = State(initialValue: existing?.isArchived ?? false)
         _isGiving = State(initialValue: existing?.isGiving ?? false)
+        _isGift = State(initialValue: existing.map(Preferences.isMarkedAsGift) ?? false)
     }
 
     /// Only top-level categories of the same kind can be parents (two levels max).
@@ -93,6 +95,14 @@ struct CategoryEditor: View {
                     }
                 }
 
+                if kind == .expense && !isGiving && !(parent.map(Preferences.isGift) ?? false) {
+                    Section {
+                        Toggle("Gift category", isOn: $isGift)
+                    } footer: {
+                        Text("Items from a receipt that you put here (or in its sub-categories) are not remembered for next time. The same goes for giving categories.")
+                    }
+                }
+
                 Section {
                     Toggle("Archived", isOn: $isArchived)
                 } footer: {
@@ -148,6 +158,7 @@ struct CategoryEditor: View {
         category.colorHex = colorHex
         category.isArchived = isArchived
         category.isGiving = kind == .expense && category.parent == nil && isGiving
+        Preferences.markAsGift(category, kind == .expense && isGift)
         try? context.save()
         dismiss()
     }

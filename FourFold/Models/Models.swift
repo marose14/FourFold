@@ -194,6 +194,10 @@ final class MoneyTransaction {
     @Relationship(deleteRule: .cascade, inverse: \CategorySplit.transaction)
     var splits: [CategorySplit]? = []
 
+    /// The picture or PDF of the receipt, if one was added. Deleted together with the transaction.
+    @Relationship(deleteRule: .cascade, inverse: \Receipt.transaction)
+    var receipt: Receipt? = nil
+
     init(date: Date = .now, amountMinor: Int = 0, kind: TransactionKind = .expense, payee: String = "", note: String = "") {
         self.id = UUID()
         self.date = date
@@ -306,6 +310,18 @@ final class MoneyTransaction {
             split.transaction = self
         }
     }
+
+    /// Keeps `file` as this transaction's receipt instead of the one it had; nil removes it.
+    func setReceipt(_ file: ReceiptFile?, in context: ModelContext) {
+        if let old = receipt {
+            receipt = nil
+            context.delete(old)
+        }
+        guard let file else { return }
+        let new = Receipt(file: file)
+        context.insert(new)
+        receipt = new
+    }
 }
 
 // MARK: - Category split
@@ -327,6 +343,32 @@ final class CategorySplit {
         self.category = category
         self.amountMinor = amountMinor
         self.sortOrder = sortOrder
+    }
+}
+
+// MARK: - Receipt
+
+/// The receipt of a transaction: a picture or a PDF.
+@Model
+final class Receipt {
+    var id: UUID = UUID()
+    /// The file itself. Kept next to the database and only read when the receipt is opened,
+    /// so lists of transactions stay fast.
+    @Attribute(.externalStorage) var data: Data = Data()
+    var kindRaw: String = ReceiptFile.Kind.jpeg.rawValue
+    var createdAt: Date = Date()
+
+    var transaction: MoneyTransaction?
+
+    init(file: ReceiptFile) {
+        self.id = file.id
+        self.data = file.data
+        self.kindRaw = file.kind.rawValue
+        self.createdAt = .now
+    }
+
+    var file: ReceiptFile {
+        ReceiptFile(id: id, data: data, kind: ReceiptFile.Kind(rawValue: kindRaw) ?? .jpeg)
     }
 }
 

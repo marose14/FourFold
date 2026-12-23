@@ -1,7 +1,8 @@
 import Foundation
 import SwiftData
 
-/// Version 9 (current): adds `MortgageGroup.incomeCategoryIDsRaw` (income that counts against a mortgage, e.g. rent received).
+/// Version 10 (current): adds `Receipt`, a picture or PDF kept with a transaction.
+/// Version 9 (frozen in `SchemaV9.swift`): adds `MortgageGroup.incomeCategoryIDsRaw` (income that counts against a mortgage, e.g. rent received).
 /// Version 8 (frozen in `SchemaV8.swift`): adds `MortgageGroup` (a loan account and its interest category, shown together).
 /// Version 7 (frozen in `SchemaV7.swift`): adds `RecurringBill.toAccountID` (recurring transfers).
 /// Version 6 (frozen in `SchemaV6.swift`): adds `RecurringBill.monthPricesRaw` (a planned price for single months).
@@ -15,22 +16,23 @@ import SwiftData
 /// (`MoneyTransaction.givePercent` and `MoneyCategory.isGiving`; see `Giving`).
 ///
 /// When you change the models again: copy the live model classes, frozen, into a new
-/// `SchemaV9.swift` (nested, like `SchemaV8.swift`), add `SchemaV10` pointing to the live classes
-/// here, and add a stage from V9 to V10 to `FourFoldMigrationPlan`.
-enum SchemaV9: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(9, 0, 0) }
+/// `SchemaV10.swift` (nested, like `SchemaV9.swift`), add `SchemaV11` pointing to the live classes
+/// here, and add a stage from V10 to V11 to `FourFoldMigrationPlan`.
+enum SchemaV10: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(10, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [Account.self, MoneyCategory.self, MoneyTransaction.self, CategorySplit.self, Budget.self,
-         RecurringBill.self, MortgageGroup.self]
+         RecurringBill.self, MortgageGroup.self, Receipt.self]
     }
 }
 
 enum FourFoldMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self, SchemaV9.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self, SchemaV9.self,
+         SchemaV10.self]
     }
-    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8, v8ToV9] }
+    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8, v8ToV9, v9ToV10] }
 
     /// Only adds a field with a default value (budgets start as not archived).
     static let v1ToV2 = MigrationStage.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)
@@ -48,12 +50,16 @@ enum FourFoldMigrationPlan: SchemaMigrationPlan {
     static let v7ToV8 = MigrationStage.lightweight(fromVersion: SchemaV7.self, toVersion: SchemaV8.self)
     /// Only adds a field with a default value (no income counted against a mortgage yet).
     static let v8ToV9 = MigrationStage.lightweight(fromVersion: SchemaV8.self, toVersion: SchemaV9.self)
+    /// Only adds a new table and its relationship (existing transactions have no receipt).
+    static let v9ToV10 = MigrationStage.lightweight(fromVersion: SchemaV9.self, toVersion: SchemaV10.self)
 }
 
 enum Persistence {
     static func makeContainer(inMemory: Bool = false) -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV9.self)
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
+        let schema = Schema(versionedSchema: SchemaV10.self)
+        // `groupContainer: .none` keeps the database in the app's own folder. Without it, SwiftData moves to the app group
+        // (which is only for `SharedReceipts`) and starts with an empty database there.
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, groupContainer: .none)
         do {
             return try ModelContainer(for: schema,
                                       migrationPlan: FourFoldMigrationPlan.self,

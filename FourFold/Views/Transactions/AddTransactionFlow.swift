@@ -17,6 +17,12 @@ import SwiftData
 /// (`.payBill`) opens the flow filled in from the bill, on the summary (or on the price when it varies).
 /// A bill can also be a transfer (e.g. monthly saving): it skips the categories and asks for the
 /// account the money leaves (FROM) and the one it goes to (TO), as two steps.
+///
+/// An expense can have a receipt: SCAN RECEIPT on the first step (or the icon at the top of the next ones)
+/// takes a picture or a file (or one shared from another app opens the flow), fills in the shop, amount, date and category from it, and goes on to the first
+/// step that still needs an answer, or the summary. A receipt added on the summary is only kept with the expense.
+/// When its items belong in different categories the purchase is divided by them; CHECK THE ITEMS on the summary
+/// shows which went where (see `ReceiptItemsView`).
 struct AddTransactionFlow: View {
     enum Purpose {
         case transaction
@@ -46,6 +52,8 @@ struct AddTransactionFlow: View {
 
     @State private var step: Step
     @State private var movingForward = true
+    /// Set while one thing is changed from the summary: what it was before. DONE leads straight back to the summary.
+    @State private var before: Answers?
     @State private var kind: CategoryKind
     /// False until expense or income has been picked, so NEXT/swipe waits for a choice.
     @State private var hasChosenKind: Bool
@@ -80,6 +88,23 @@ struct AddTransactionFlow: View {
     @State private var priceVaries = false
     /// Bills are filled in once the categories and accounts have loaded.
     @State private var didPrefill = false
+    @State private var receipt: ReceiptFile?
+    @State private var receiptScanner = ReceiptScanner()
+    /// Who was paid. Read from the receipt, and can be changed on the summary.
+    @State private var payee = ""
+    @FocusState private var payeeFocused: Bool
+    /// The amount came from the receipt, so the summary asks to check it.
+    @State private var filledInFromReceipt = false
+    /// The items on the receipt and the category each one is in. Empty when none were read.
+    @State private var items: [PlacedItem] = []
+    /// The categories and amounts come from `items`, and have not been changed by hand since.
+    @State private var followsItems = false
+    /// The item list, when it is open.
+    @State private var itemList: ItemList?
+    /// You chose to type what each category gets, instead of sorting the items.
+    @State private var typesAmounts = false
+    /// A receipt from the share menu of another app, scanned as soon as the flow opens.
+    @State private var sharedReceipt: [Data]?
 
     /// - Parameters:
     ///   - kind: skip the "expense or income" question.
@@ -95,6 +120,12 @@ struct AddTransactionFlow: View {
         _account = State(initialValue: presetAccount)
         _accountIsFixed = State(initialValue: presetAccount != nil)
         purpose = .transaction
+    }
+
+    /// A new expense from a receipt that was shared from another app: a PDF, or a picture of each page.
+    init(sharedReceipt: [Data]) {
+        self.init()
+        _sharedReceipt = State(initialValue: sharedReceipt)
     }
 
     /// Set up a recurring bill, change one, or pay one month of it.
@@ -133,6 +164,15 @@ struct AddTransactionFlow: View {
         }
     }
 
+    /// An ordinary new expense or income (not a bill).
+    private var isTransaction: Bool {
+        if case .transaction = purpose { return true }
+        return false
+    }
+
+    /// Receipts belong to expenses that have been paid.
+    private var canHaveReceipt: Bool { !isBillSetup && !isTransfer && kind == .expense }
+
     /// The price is left open: a bill whose price varies (being set up).
     private var leavesPriceOpen: Bool { isBillSetup && priceVaries }
 
@@ -163,6 +203,14 @@ struct AddTransactionFlow: View {
         guard let value = Money.parse(amountText), value > 0 else { return nil }
         return value
     }
+
+    /// Items that must have a category before saving (unless you divide the expense by hand instead).
+    private var unsortedCount: Int {
+        followsItems ? items.unsorted.count : 0
+    }
+
+    /// The price page changes only the total; the items decide what each category gets.
+    private var editsItemsTotal: Bool { followsItems && !items.isEmpty }
 
     private var currency: String { account?.currencyCode ?? "NOK" }
 
@@ -197,6 +245,7 @@ struct AddTransactionFlow: View {
     /// Progress bar: filled a quarter more by each of the four middle steps.
     /// Hidden on the first and last screen.
     private var progress: Double? {
+        if before != nil { return nil }
         switch step {
         case .kind, .summary: return nil
         default:
@@ -211,7 +260,7 @@ struct AddTransactionFlow: View {
         switch step {
         case .kind: return hasChosenKind
         case .category: return !chosen.isEmpty
-        case .amount: return amountMinor != nil || leavesPriceOpen
+        case .amount: return amountMinor != nil || leavesPriceOpen || (editsItemsTotal && (Money.parse(amountText) ?? 0) > 0)
         case .date: return true
         case .account: return account != nil
         case .toAccount: return toAccount != nil && toAccount?.id != account?.id
@@ -221,7 +270,7 @@ struct AddTransactionFlow: View {
 
     /// The NEXT button at the bottom of a step.
     private var next: StepAction {
-        StepAction(isEnabled: canGoForward, action: forward)
+        StepAction(title: before == nil ? "Next" : "Done", isEnabled: canGoForward, action: forward)
     }
 
     // MARK: Body
@@ -251,9 +300,18 @@ struct AddTransactionFlow: View {
         } message: {
             Text("How many percent of this income to set aside for giving.")
         }
+        .sheet(item: $itemList) { list in
+            ReceiptItemsView(items: items, categories: categories, picked: list.picked, currency: currency,
+                             onMove: move, onTotal: setItemsTotal, onEdit: editItems, onTypeAmounts: typeAmounts)
+        }
+        .receiptReading(receiptScanner)
         .onAppear {
             prefillFromBill()
             if account == nil { account = startAccount(for: kind) }
+            if let files = sharedReceipt {
+                sharedReceipt = nil
+                scan(.shared(files))
+            }
         }
     }
 
@@ -330,8 +388,28 @@ struct AddTransactionFlow: View {
                         chooseTransfer()
                     }
                 }
+                if isTransaction {
+                    ReceiptPicker(onPick: scan) {
+                        Label("SCAN RECEIPT", systemImage: "doc.text.viewfinder")
+                            .font(AppFont.button)
+                            .tracking(Tracking.caps)
+                            .foregroundStyle(Theme.ink)
+                            .frame(maxWidth: Size.buttonMaxWidth, minHeight: Size.primaryButtonHeight)
+                            .background(Theme.beige, in: RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
+                    }
+                    .accessibilityLabel("Scan receipt")
+                }
             }
             .padding(.horizontal, Spacing.xl)
+        }
+    }
+
+    /// The scan icon at the top right of the category and price steps.
+    @ViewBuilder
+    private var scanButton: some View {
+        if canHaveReceipt && receipt == nil && before == nil {
+            ReceiptPicker(onPick: scan) { ToolbarIcon(symbol: "doc.text.viewfinder") }
+                .accessibilityLabel("Scan receipt")
         }
     }
 
@@ -354,6 +432,8 @@ struct AddTransactionFlow: View {
                 }
                 .padding(Spacing.screen)
             }
+        } accessory: {
+            scanButton
         }
         .sensoryFeedback(.selection, trigger: chosen.map(\.id))
     }
@@ -374,7 +454,7 @@ struct AddTransactionFlow: View {
 
     private var amountStep: some View {
         // When dividing, the TOTAL row takes the title's place, leaving room for the category boxes.
-        StepScreen(title: isDividing && !leavesPriceOpen ? nil : (kind == .income || isTransfer ? "Amount" : "Price"),
+        StepScreen(title: isDividing && !leavesPriceOpen && !editsItemsTotal ? nil : (kind == .income || isTransfer ? "Amount" : "Price"),
                    progress: progress, bottomAction: next, onBack: back) {
             VStack(spacing: Spacing.s) {
                 if isBillSetup {
@@ -382,7 +462,7 @@ struct AddTransactionFlow: View {
                 }
                 if leavesPriceOpen {
                     variesNote
-                } else if isDividing {
+                } else if isDividing && !editsItemsTotal {
                     SplitAmountsEditor(totalText: $amountText, partTexts: $partTexts,
                                        categories: chosen, currency: currency)
                 } else {
@@ -392,9 +472,15 @@ struct AddTransactionFlow: View {
         } accessory: {
             if kind == .income && !isTransfer {
                 givePercentButton
+            } else {
+                scanButton
             }
         }
-        .onAppear { if !isDividing { amountFocused = true } }
+        .onAppear { if !isDividing || editsItemsTotal { amountFocused = true } }
+        .onChange(of: amountFocused) { _, focused in
+            // The calculator's own DONE is enough when only the price is being changed.
+            if !focused, before != nil, step == .amount, !isBillSetup, kind == .expense { forward() }
+        }
     }
 
     /// Bills: FIXED PRICE or VARIES, side by side.
@@ -517,7 +603,7 @@ struct AddTransactionFlow: View {
                 accountIsFixed = true
                 if isTransfer {
                     if toAccount?.id == item.id { toAccount = nil }
-                    go(to: .toAccount)
+                    if before != nil, toAccount != nil { go(to: .summary) } else { go(to: .toAccount) }
                 } else {
                     go(to: .summary)
                 }
@@ -564,7 +650,7 @@ struct AddTransactionFlow: View {
         StepScreen(title: nil, progress: progress,
                    bottomAction: StepAction(title: isBillSetup ? "Save bill" : "Save", tint: saveTint,
                                             font: AppFont.primaryButton,
-                                            isEnabled: (amountMinor != nil || leavesPriceOpen) && account != nil
+                                            isEnabled: (amountMinor != nil || leavesPriceOpen) && account != nil && unsortedCount == 0
                                                 && (!isTransfer || (toAccount != nil && toAccount?.id != account?.id)),
                                             action: save),
                    onBack: back) {
@@ -600,7 +686,7 @@ struct AddTransactionFlow: View {
                                     .monospacedDigit()
                             }
                             VStack(spacing: Spacing.s) {
-                                Button { go(to: .amount) } label: {
+                                Button { change(.amount) } label: {
                                     StatBox(label: "Give away", value: percentText, tint: Theme.givingBox,
                                             height: Size.pillHeight)
                                         .frame(width: Size.pillWidth)
@@ -622,6 +708,9 @@ struct AddTransactionFlow: View {
                     } else {
                         summaryAccount
                     }
+                    if canHaveReceipt {
+                        summaryReceipt
+                    }
                     noteField
                 }
                 .foregroundStyle(Theme.ink)
@@ -637,6 +726,12 @@ struct AddTransactionFlow: View {
                     withAnimation { proxy.scrollTo("note", anchor: .bottom) }
                 }
             }
+            .onChange(of: payeeFocused) { _, focused in
+                guard focused else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    withAnimation { proxy.scrollTo("payee", anchor: .bottom) }
+                }
+            }
             }
         }
     }
@@ -645,7 +740,7 @@ struct AddTransactionFlow: View {
     private var summaryParts: some View {
         let parts = leavesPriceOpen ? chosen.map { (category: Optional($0), amountMinor: 0) } : split.parts
         let rows = stride(from: 0, to: parts.count, by: 3).map { Array(parts[$0..<min($0 + 3, parts.count)]) }
-        return Button { go(to: .category) } label: {
+        return Button { change(.category) } label: {
             VStack(spacing: Spacing.m) {
                 ForEach(rows.indices, id: \.self) { row in
                     HStack(alignment: .top, spacing: Spacing.m) {
@@ -676,7 +771,7 @@ struct AddTransactionFlow: View {
 
     /// Income divided across categories: the give-away share under the total.
     private var summaryGiving: some View {
-        Button { go(to: .amount) } label: {
+        Button { change(.amount) } label: {
             StatBox(label: "Give away \(percentText)",
                     value: leavesPriceOpen ? "Each month" : Money.format(giveAmount, currency: currency),
                     tint: Theme.givingBox, height: Size.pillHeight)
@@ -687,7 +782,7 @@ struct AddTransactionFlow: View {
     }
 
     private var summaryCategory: some View {
-        Button { go(to: .category) } label: {
+        Button { change(.category) } label: {
             CircleTile(symbol: category?.symbol ?? "questionmark",
                        title: category?.name ?? "Uncategorized",
                        colorHex: category?.colorHex ?? Theme.beigeHex)
@@ -698,8 +793,8 @@ struct AddTransactionFlow: View {
     }
 
     private var summaryAmount: some View {
-        Button { go(to: .amount) } label: {
-            Text(leavesPriceOpen ? "Price varies" : Money.format(amountMinor ?? 0, currency: currency, decimals: true))
+        Button { change(.amount) } label: {
+            Text(leavesPriceOpen ? "Price varies" : Money.format(amountMinor ?? Money.parse(amountText) ?? 0, currency: currency, decimals: true))
                 .font(leavesPriceOpen ? AppFont.stepTitle : AppFont.display)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -708,24 +803,74 @@ struct AddTransactionFlow: View {
         .accessibilityHint("Change amount")
     }
 
+    /// The receipt and who was paid, or a button to add a receipt.
+    @ViewBuilder
+    private var summaryReceipt: some View {
+        if let receipt {
+            VStack(spacing: Spacing.s) {
+                if unsortedCount > 0 {
+                    Text(unsortedCount == 1 ? "1 item needs a category before you can save."
+                                            : "\(unsortedCount) items need a category before you can save.")
+                        .font(AppFont.caption)
+                        .foregroundStyle(Theme.warningText)
+                } else if followsItems, items.isFarFromTotal {
+                    Text("The items add up to \(Money.format(items.itemsSum, currency: currency, decimals: true)). Is the total right?")
+                        .font(AppFont.caption)
+                        .foregroundStyle(Theme.warningText)
+                } else if filledInFromReceipt {
+                    Text("Filled in from the receipt. Check that it's right.")
+                        .font(AppFont.caption)
+                        .foregroundStyle(Theme.ink.opacity(0.6))
+                }
+                ReceiptCard(id: receipt.id, load: { receipt }) {
+                    withAnimation {
+                        self.receipt = nil
+                        items = []
+                    }
+                }
+                .padding(.leading, Spacing.s)
+                .padding(.vertical, Spacing.xs)
+                .background(.white, in: RoundedRectangle(cornerRadius: Radius.box - 4, style: .continuous))
+                .padding(.horizontal, Spacing.screen)
+                if !items.isEmpty {
+                    Button { itemList = ItemList() } label: { receiptPill(unsortedCount > 0 ? "Sort the items" : "Check the items", symbol: "list.bullet") }
+                        .buttonStyle(PressableStyle())
+                }
+            }
+        } else {
+            ReceiptPicker(onPick: scan) {
+                receiptPill("Add receipt", symbol: "doc.text.viewfinder")
+            }
+        }
+        if isTransaction && (receipt != nil || !payee.isEmpty) {
+            TextField("Paid to, e.g. Rema 1000", text: $payee)
+                .focused($payeeFocused)
+                .submitLabel(.done)
+                .modifier(SummaryFieldStyle(isFocused: payeeFocused))
+                .padding(.bottom, -Spacing.s)   // closer to the description than to the receipt
+                .id("payee")
+                .accessibilityLabel("Paid to")
+        }
+    }
+
+    private func receiptPill(_ title: String, symbol: String) -> some View {
+        Label(title, systemImage: symbol)
+            .font(AppFont.body)
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, Spacing.l)
+            .frame(minHeight: Size.tapTarget)
+            .background(Theme.beige, in: Capsule())
+    }
+
     /// "Add a description" box, e.g. "Birthday present for Anna". Grows to a few lines.
     private var noteField: some View {
         TextField(isBillSetup ? "Add a description, e.g. \(isTransfer ? "Savings" : kind == .income ? "Salary" : "Netflix")"
                               : "Add a description",
                   text: $note, axis: .vertical)
-            .font(AppFont.body)
             .lineLimit(1...4)
             .focused($noteFocused)
             .submitLabel(.done)
-            .padding(.horizontal, Spacing.m)
-            .padding(.vertical, Spacing.s)
-            .frame(minHeight: 48)
-            .background(.white, in: RoundedRectangle(cornerRadius: Radius.box - 4, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.box - 4, style: .continuous)
-                    .strokeBorder(Theme.ink.opacity(noteFocused ? 0.8 : 0.12), lineWidth: noteFocused ? 1.5 : 1)
-            }
-            .padding(.horizontal, Spacing.screen)
+            .modifier(SummaryFieldStyle(isFocused: noteFocused))
             .padding(.bottom, Spacing.s)
             .id("note")
             .onChange(of: note) { _, text in
@@ -739,7 +884,7 @@ struct AddTransactionFlow: View {
     }
 
     private var summaryDate: some View {
-        Button { go(to: .date) } label: {
+        Button { change(.date) } label: {
             if isBillSetup {
                 VStack(spacing: Spacing.xxs) {
                     Text("Every month on the \(Self.ordinalDay(date))")
@@ -770,7 +915,7 @@ struct AddTransactionFlow: View {
         if let account {
             VStack(spacing: Spacing.xs) {
                 SectionHeader(text: account.type.group.title)
-                Button { go(to: .account) } label: {
+                Button { change(.account) } label: {
                     AccountTile(account: account)
                         .frame(width: 120)
                 }
@@ -797,7 +942,7 @@ struct AddTransactionFlow: View {
     private func transferTile(label: String, account: Account?, step target: Step) -> some View {
         VStack(spacing: Spacing.xs) {
             SectionHeader(text: label)
-            Button { go(to: target) } label: {
+            Button { change(target) } label: {
                 if let account {
                     AccountTile(account: account)
                         .frame(width: 120)
@@ -829,7 +974,39 @@ struct AddTransactionFlow: View {
             }
     }
 
+    private struct ItemList: Identifiable {
+        let id = UUID()
+        /// The categories just picked for the items, shown even before there is anything in them.
+        var picked: [MoneyCategory] = []
+    }
+
+    /// The answers that can be changed from the summary.
+    private struct Answers {
+        let chosen: [MoneyCategory]
+        let partTexts: [UUID: String]
+        let amountText: String
+        let priceVaries: Bool
+        let account: Account?
+        let toAccount: Account?
+        let followsItems: Bool
+    }
+
+    /// Changes one thing on the summary, and nothing else.
+    private func change(_ target: Step) {
+        before = Answers(chosen: chosen, partTexts: partTexts, amountText: amountText, priceVaries: priceVaries,
+                         account: account, toAccount: toAccount, followsItems: followsItems)
+        go(to: target)
+    }
+
+    /// Several categories need an amount each before the summary makes sense.
+    private var needsAmounts: Bool { amountMinor == nil && !leavesPriceOpen && !editsItemsTotal }
+
     private func go(to next: Step) {
+        if step == .amount { useTypedTotal() }
+        if next == .summary {
+            before = nil
+            openedParent = nil
+        }
         amountFocused = false
         withAnimation(.easeInOut(duration: 0.3)) {
             movingForward = next > step
@@ -838,13 +1015,34 @@ struct AddTransactionFlow: View {
     }
 
     private func forward() {
-        guard canGoForward, let next = step(after: step) else { return }
+        guard canGoForward else { return }
+        if step == .category, sortItemsIntoChosen() { return }
+        if before != nil {
+            go(to: needsAmounts ? .amount : .summary)
+            return
+        }
+        guard let next = step(after: step) else { return }
         go(to: next)
     }
 
     private func back() {
         if step == .category, openedParent != nil {
             withAnimation { openedParent = nil }
+            return
+        }
+        if let before {
+            // Half-finished changes are dropped.
+            if !canGoForward || needsAmounts || (step == .category && !items.isEmpty) {
+                chosen = before.chosen
+                partTexts = before.partTexts
+                amountText = before.amountText
+                priceVaries = before.priceVaries
+                account = before.account
+                toAccount = before.toAccount
+                followsItems = before.followsItems
+                if followsItems { typesAmounts = false }
+            }
+            go(to: .summary)
             return
         }
         guard step != firstStep, let previous = step(before: step) else {
@@ -855,6 +1053,11 @@ struct AddTransactionFlow: View {
     }
 
     private func choose(_ newKind: CategoryKind) {
+        setKind(newKind)
+        go(to: .category)
+    }
+
+    private func setKind(_ newKind: CategoryKind) {
         if newKind != kind {
             chosen = []           // a category only fits one kind
             partTexts = [:]
@@ -865,7 +1068,146 @@ struct AddTransactionFlow: View {
         kind = newKind
         hasChosenKind = true
         if !accountIsFixed { account = startAccount(for: newKind) }
-        go(to: .category)
+    }
+
+    // MARK: Receipt
+
+    private func scan(_ source: ReceiptSource) {
+        // Categories you have chosen yourself are kept, but one can still be divided by the items.
+        let sorting: ReceiptItemSorting
+        if step == .kind || (chosen.isEmpty && !isTransfer) {
+            sorting = .sort
+        } else if isTransaction, let category {
+            sorting = .keepTogether(in: category)
+        } else {
+            sorting = .ignore
+        }
+        var hasBlanks = step != .summary || (isTransaction && payee.isEmpty)
+        if case .keepTogether = sorting { hasBlanks = true }
+        receiptScanner.read(source, fillsIn: hasBlanks, items: sorting, categories: categories, in: context, onAttach: { file in
+            receipt = file
+            filledInFromReceipt = false
+            items = []
+            followsItems = false
+            guard step == .kind else { return }
+            // Starting (over) from a receipt: it decides everything.
+            setKind(.expense)
+            chosen = []
+            partTexts = [:]
+            openedParent = nil
+            amountText = ""
+            payee = ""
+            date = .now
+        }, onRead: fillIn)
+    }
+
+    /// Uses what was read from the receipt. On the summary everything is already filled in, so only the shop is added.
+    private func fillIn(from info: ReceiptInfo, suggested: MoneyCategory?, listed: [PlacedItem]) {
+        if isTransaction, payee.isEmpty, let merchant = info.merchant { payee = merchant }
+        guard step != .summary else {
+            // The items are only of use when they are for the amount that was typed.
+            if info.foreignCurrency == nil, !listed.isEmpty, listed.totalMinor == amountMinor {
+                items = listed
+                divideByItems()
+            }
+            return
+        }
+
+        if isTransaction, let day = info.date {
+            // That day, at the time it is now (like picking a day in the calendar).
+            let time = Calendar.current.dateComponents([.hour, .minute, .second], from: .now)
+            date = Calendar.current.date(byAdding: time, to: day) ?? day
+        }
+        if chosen.isEmpty, let suggested { chosen = [suggested] }
+        // Without a total, the items added up.
+        if let total = info.totalMinor ?? (listed.isEmpty ? nil : listed.totalMinor) {
+            if let foreign = info.foreignCurrency, foreign != currency {
+                receiptScanner.message = "The receipt is in \(foreign) (\(Money.format(total, currency: foreign, decimals: true))). Type in what it cost in \(currency)."
+            } else {
+                amountText = Money.editableString(total)
+                filledInFromReceipt = true
+                items = listed
+                if !items.isEmpty { divideByItems() }
+                if info.totalMinor == nil {
+                    receiptScanner.message = "The total could not be read. The amount is the items added up, so check it."
+                }
+            }
+        }
+        if unsortedCount > 0 {
+            go(to: .summary)
+            // Straight to the list, unless there is a message to read first.
+            if receiptScanner.message == nil { itemList = ItemList() }
+            return
+        }
+        go(to: chosen.isEmpty ? .category : (amountMinor == nil ? .amount : .summary))
+    }
+
+    /// One category per kind of item, each with what its items come to.
+    private func divideByItems() {
+        let parts = items.parts
+        chosen = parts.map(\.category)
+        amountText = Money.editableString(items.totalMinor)
+        followsItems = true
+        typesAmounts = false
+        partTexts = parts.count < 2 ? [:] : Dictionary(uniqueKeysWithValues: parts.map {
+            ($0.category.id, Money.editableString($0.amountMinor))
+        })
+    }
+
+    /// Leaving the category page with items from a receipt: they go in the categories chosen there. The list opens
+    /// when some of them have to be moved. False when the page goes on as usual.
+    private func sortItemsIntoChosen() -> Bool {
+        guard !items.isEmpty, !typesAmounts, kind == .expense, !isTransfer else { return false }
+        let picked = chosen
+        let current = before?.chosen ?? items.compactMap(\.category)
+        if Set(picked.map(\.id)) == Set(current.map(\.id)) {
+            divideByItems()
+            return false
+        }
+        items.keep(in: picked)
+        divideByItems()
+        go(to: .summary)
+        let empty = picked.filter { category in !items.contains { $0.category?.id == category.id } }
+        if !items.unsorted.isEmpty || !empty.isEmpty {
+            // The new ones on top, where there is something to do.
+            itemList = ItemList(picked: empty + picked.filter { category in !empty.contains { $0.id == category.id } })
+        }
+        return true
+    }
+
+    /// From the item list: type what each category gets, starting with what its items come to.
+    private func typeAmounts(for categories: [MoneyCategory]) {
+        change(.amount)
+        chosen = categories
+        followsItems = false
+        typesAmounts = true
+    }
+
+    private func setItemsTotal(_ total: Int) {
+        items.setTotal(total)
+        divideByItems()
+    }
+
+    private func editItems(_ change: (inout [PlacedItem]) -> Void) {
+        items.edit(change)
+        divideByItems()
+    }
+
+    /// Leaving the price page: the items follow the total that was typed there.
+    private func useTypedTotal() {
+        guard !items.isEmpty else { return }
+        let typed = amountMinor ?? Money.parse(amountText) ?? 0
+        if typed > 0, typed != items.totalMinor { items.setTotal(typed) }
+        if followsItems { divideByItems() }
+    }
+
+    private func move(_ moved: [PlacedItem], to category: MoneyCategory) {
+        let ids = Set(moved.map(\.id))
+        for index in items.indices where ids.contains(items[index].id) {
+            items[index].category = category
+            items[index].isMoved = true
+        }
+        divideByItems()
     }
 
     /// A transfer has no categories; its money leaves the everyday account by default.
@@ -899,6 +1241,7 @@ struct AddTransactionFlow: View {
 
     /// Tapping a category picks it, or un-picks it when it was already picked.
     private func toggle(_ category: MoneyCategory) {
+        followsItems = false
         if let index = chosen.firstIndex(where: { $0.id == category.id }) {
             chosen.remove(at: index)
             partTexts[category.id] = nil
@@ -965,6 +1308,11 @@ struct AddTransactionFlow: View {
         }
         t.givePercent = kind == .income && !isTransfer ? givePercent : 0
         t.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if canHaveReceipt {
+            t.payee = payee.trimmingCharacters(in: .whitespacesAndNewlines)
+            t.setReceipt(receipt, in: context)
+            Preferences.rememberMovedItems(items)
+        }
         if let bill, let due {
             t.billID = bill.id
             t.billDueDate = Calendar.current.startOfDay(for: due)
@@ -973,6 +1321,25 @@ struct AddTransactionFlow: View {
         }
         try? context.save()
         dismiss()
+    }
+}
+
+/// The white boxes for text on the summary page.
+private struct SummaryFieldStyle: ViewModifier {
+    let isFocused: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.box - 4, style: .continuous)
+        content
+            .font(AppFont.body)
+            .padding(.horizontal, Spacing.m)
+            .padding(.vertical, Spacing.s)
+            .frame(minHeight: 48)
+            .background(.white, in: shape)
+            .overlay {
+                shape.strokeBorder(Theme.ink.opacity(isFocused ? 0.8 : 0.12), lineWidth: isFocused ? 1.5 : 1)
+            }
+            .padding(.horizontal, Spacing.screen)
     }
 }
 

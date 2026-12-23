@@ -1,0 +1,190 @@
+import SwiftUI
+
+/// What the item editor is for.
+enum ReceiptItemTask: Identifiable {
+    case add
+    case change(PlacedItem)
+    case split(PlacedItem)
+
+    var id: String {
+        switch self {
+        case .add: return "add"
+        case .change(let item): return "change \(item.id)"
+        case .split(let item): return "split \(item.id)"
+        }
+    }
+}
+
+/// Adds an item that was missed on the receipt, corrects one, or splits one in two.
+struct ReceiptItemEditor: View {
+    let task: ReceiptItemTask
+    /// The categories to choose from.
+    let options: [MoneyCategory]
+    let currency: String
+    /// The item, or both parts of a split one.
+    var onSave: ([PlacedItem]) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    @State private var amountText: String
+    @State private var amountFocused = false
+    @State private var categoryID: UUID?
+    @State private var isDiscount: Bool
+    /// The second part of a split item. It gets what the first one leaves.
+    @State private var restName: String
+    @State private var restCategoryID: UUID?
+
+    init(task: ReceiptItemTask, options: [MoneyCategory], currency: String, onSave: @escaping ([PlacedItem]) -> Void) {
+        self.task = task
+        self.options = options
+        self.currency = currency
+        self.onSave = onSave
+        var item: PlacedItem?
+        var amount = 0
+        switch task {
+        case .add: break
+        case .change(let changing):
+            item = changing
+            amount = abs(changing.amountMinor)
+        case .split(let splitting):
+            item = splitting
+            amount = splitting.amountMinor / 2
+        }
+        _name = State(initialValue: item?.name ?? "")
+        _amountText = State(initialValue: amount == 0 ? "" : Money.editableString(amount))
+        _categoryID = State(initialValue: item?.category?.id)
+        _isDiscount = State(initialValue: (item?.amountMinor ?? 0) < 0)
+        _restName = State(initialValue: item?.name ?? "")
+        _restCategoryID = State(initialValue: item?.category?.id)
+    }
+
+    /// The item being split.
+    private var whole: PlacedItem? {
+        if case .split(let item) = task { return item }
+        return nil
+    }
+
+    private var title: String {
+        switch task {
+        case .add: return "Add item"
+        case .change: return "Change item"
+        case .split: return "Split item"
+        }
+    }
+
+    private var amount: Int? {
+        guard let amount = Money.parse(amountText), amount > 0 else { return nil }
+        if let whole, amount >= whole.amountMinor { return nil }
+        return amount
+    }
+
+    private var canSave: Bool {
+        !trimmed(name).isEmpty && amount != nil && (whole == nil || !trimmed(restName).isEmpty)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $name)
+                    AmountRow(title: "Price", text: $amountText, currency: currency, isFocused: $amountFocused)
+                    categoryPicker($categoryID)
+                    if whole == nil {
+                        Toggle("Discount", isOn: $isDiscount)
+                            .tint(Theme.slate)
+                    }
+                } header: {
+                    if whole != nil { Text("First part") }
+                } footer: {
+                    if isDiscount { Text("The price is taken off the total.") }
+                }
+                if let whole {
+                    Section {
+                        TextField("Name", text: $restName)
+                        LabeledContent("Price", value: amount.map { money(whole.amountMinor - $0) } ?? "–")
+                            .monospacedDigit()
+                        categoryPicker($restCategoryID)
+                    } header: {
+                        Text("Second part")
+                    } footer: {
+                        Text(amount == nil ? "The first part must be less than \(money(whole.amountMinor))."
+                                           : "Together \(money(whole.amountMinor)). How you split an item is not remembered for next time.")
+                    }
+                }
+            }
+            .font(AppFont.body)
+            .scrollContentBackground(.hidden)
+            .background(Theme.background.ignoresSafeArea())
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        save()
+                        dismiss()
+                    }
+                    .disabled(!canSave)
+                }
+            }
+        }
+    }
+
+    private func categoryPicker(_ selection: Binding<UUID?>) -> some View {
+        Picker("Category", selection: selection) {
+            Text("Not sorted").tag(nil as UUID?)
+            ForEach(options) { category in
+                Label(category.fullName, systemImage: category.symbol).tag(Optional(category.id))
+            }
+        }
+        .tint(Theme.slate)
+    }
+
+    private func save() {
+        guard let amount else { return }
+        let category = options.first { $0.id == categoryID }
+        switch task {
+        case .add:
+            onSave([PlacedItem(name: trimmed(name), amountMinor: isDiscount ? -amount : amount,
+                               category: category, isMoved: category != nil)])
+        case .change(var item):
+            if item.category?.id != category?.id { item.isMoved = category != nil }
+            item.rename(trimmed(name))
+            item.amountMinor = isDiscount ? -amount : amount
+            item.category = category
+            onSave([item])
+        case .split(let item):
+            onSave(item.split(first: amount, named: trimmed(name), in: category,
+                              restNamed: trimmed(restName), in: options.first { $0.id == restCategoryID }))
+        }
+    }
+
+    private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private func money(_ amount: Int) -> String { Money.format(amount, currency: currency, decimals: true) }
+}
+
+/// "Total   300 kr", with the calculator for typing the amount.
+struct AmountRow: View {
+    let title: String
+    @Binding var text: String
+    let currency: String
+    @Binding var isFocused: Bool
+    var font = AppFont.uiFont(size: 17)
+
+    var body: some View {
+        HStack(spacing: Spacing.s) {
+            Text(title)
+            CalculatorField(text: $text, font: font, alignment: .right, currencySymbol: Money.symbol(for: currency),
+                            isFocused: $isFocused, shrinksToFit: true)
+                .accessibilityLabel(title)
+            Text(Money.symbol(for: currency))
+                .foregroundStyle(Theme.ink.opacity(0.6))
+        }
+        .font(AppFont.body)
+        .foregroundStyle(Theme.ink)
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
+    }
+}

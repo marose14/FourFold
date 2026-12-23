@@ -11,11 +11,13 @@ import UniformTypeIdentifiers
 // Amounts are in minor units (øre): 12345 = kr 123,45.
 
 struct BackupFile: Codable {
+    static let currentVersion = 5
+
     var format: String = "fourfold-backup"
     /// 2 added the giving fields (`isGiving`, `givePercent`); 3 added `splits` on transactions;
-    /// 4 added `bills` and the bill fields on transactions.
+    /// 4 added `bills` and the bill fields on transactions; 5 added `receipt` on transactions.
     /// Older backups still import (the newer fields are optional).
-    var schemaVersion: Int = 4
+    var schemaVersion: Int = BackupFile.currentVersion
     var exportedAt: Date = Date()
     var accounts: [AccountDTO] = []
     var categories: [CategoryDTO] = []
@@ -55,6 +57,8 @@ struct CategoryDTO: Codable {
     var sortOrder: Int
     var createdAt: Date
     var isGiving: Bool? = nil
+    /// Marked as a gift category (see `Preferences.isMarkedAsGift`); nil in backups from before that.
+    var isGift: Bool? = nil
 }
 
 struct TransactionDTO: Codable {
@@ -77,6 +81,16 @@ struct TransactionDTO: Codable {
     /// The recurring bill this transaction paid, and for which due date.
     var billID: UUID? = nil
     var billDueDate: Date? = nil
+    var receipt: ReceiptDTO? = nil
+}
+
+/// The receipt of a transaction. The picture or PDF is stored as base64 text.
+struct ReceiptDTO: Codable {
+    var id: UUID
+    /// "jpeg" or "pdf".
+    var kind: String
+    var data: Data
+    var createdAt: Date
 }
 
 /// A recurring bill. `categoryParts` is in the same text form as the database ("<id>=<amount>;…").
@@ -178,7 +192,8 @@ enum BackupService {
         file.categories = categories.map {
             CategoryDTO(id: $0.id, name: $0.name, kind: $0.kindRaw, symbol: $0.symbol, colorHex: $0.colorHex,
                         parentID: $0.parent?.id, isArchived: $0.isArchived, sortOrder: $0.sortOrder,
-                        createdAt: $0.createdAt, isGiving: $0.isGiving)
+                        createdAt: $0.createdAt, isGiving: $0.isGiving,
+                        isGift: Preferences.isMarkedAsGift($0))
         }
         file.transactions = transactions.map {
             TransactionDTO(id: $0.id, date: $0.date, amountMinor: $0.amountMinor, kind: $0.kindRaw,
@@ -189,7 +204,10 @@ enum BackupService {
                            splits: $0.isSplit
                                ? $0.sortedSplits.map { SplitDTO(categoryID: $0.category?.id, amountMinor: $0.amountMinor) }
                                : nil,
-                           billID: $0.billID, billDueDate: $0.billDueDate)
+                           billID: $0.billID, billDueDate: $0.billDueDate,
+                           receipt: $0.receipt.map {
+                               ReceiptDTO(id: $0.id, kind: $0.kindRaw, data: $0.data, createdAt: $0.createdAt)
+                           })
         }
         file.budgets = budgets.map {
             BudgetDTO(id: $0.id, name: $0.name, amountMinor: $0.amountMinor, period: $0.periodRaw,
@@ -224,7 +242,7 @@ enum BackupService {
               ["fourfold-backup", "spendly-backup"].contains(backup.format) else {
             throw BackupError.notABackup
         }
-        if backup.schemaVersion > 4 { throw BackupError.newerVersion(backup.schemaVersion) }
+        if backup.schemaVersion > BackupFile.currentVersion { throw BackupError.newerVersion(backup.schemaVersion) }
         return backup
     }
 
@@ -340,6 +358,7 @@ enum BackupService {
             c.sortOrder = dto.sortOrder
             c.createdAt = dto.createdAt
             c.isGiving = dto.isGiving ?? false
+            if let isGift = dto.isGift { Preferences.markAsGift(c, isGift) }
             summary.categories += 1
         }
         for dto in backup.categories {
@@ -379,6 +398,13 @@ enum BackupService {
             } else if t.isSplit {
                 for old in t.splits ?? [] { context.delete(old) }
                 t.splits = []
+            }
+            // A backup without this receipt (e.g. made before it was added) leaves it in place.
+            if let receipt = dto.receipt, receipt.id != t.receipt?.id {
+                t.setReceipt(ReceiptFile(id: receipt.id, data: receipt.data,
+                                         kind: ReceiptFile.Kind(rawValue: receipt.kind) ?? .jpeg),
+                             in: context)
+                t.receipt?.createdAt = receipt.createdAt
             }
             summary.transactions += 1
         }

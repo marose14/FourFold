@@ -76,7 +76,7 @@ struct MenuView: View {
                 } header: {
                     Text("Your data")
                 } footer: {
-                    Text("A backup contains everything: accounts, categories, budgets, recurring bills and transactions. Save it to Files, iCloud Drive or send it to your Mac. The CSV opens in Numbers, Excel or Google Sheets.")
+                    Text("A backup contains everything: accounts, categories, budgets, recurring bills, transactions and receipts. Save it to Files, iCloud Drive or send it to your Mac. The CSV opens in Numbers, Excel or Google Sheets.")
                 }
 
                 Section {
@@ -203,6 +203,8 @@ struct MenuView: View {
     private func deleteAll() {
         do {
             try SeedData.deleteEverything(in: context)
+            UserDefaults.standard.removeObject(forKey: Preferences.itemCategoriesKey)
+            UserDefaults.standard.removeObject(forKey: Preferences.giftCategoriesKey)
             SeedData.insertDefaults(into: context)
             message = "All data deleted."
         } catch {
