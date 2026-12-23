@@ -125,7 +125,7 @@ extension Preferences {
     static func rememberMovedItems(_ items: [PlacedItem]) {
         var all = itemCategories
         for item in items where item.isMoved && !item.isDifference && !item.isPart {
-            guard let category = item.category, !isGift(category) else { continue }
+            guard let category = item.category, !isGift(category), !isTravel(category) else { continue }
             for name in [item.name, item.receiptName] {
                 if let key = name.flatMap(itemKey) { all[key] = category.id.uuidString }
             }
@@ -149,6 +149,23 @@ extension Preferences {
         var ids = Set(UserDefaults.standard.stringArray(forKey: giftCategoriesKey) ?? [])
         if isGift { ids.insert(category.id.uuidString) } else { ids.remove(category.id.uuidString) }
         UserDefaults.standard.set(ids.sorted(), forKey: giftCategoriesKey)
+    }
+
+    /// Travel destinations. Receipts are only put in one when you choose it: at home, food is not "England 2026 › Food".
+    static let travelCategoriesKey = "travelCategories"
+
+    /// A travel destination, or a category inside one.
+    static func isTravel(_ category: MoneyCategory) -> Bool {
+        isMarkedAsTravel(category) || (category.parent.map(isMarkedAsTravel) ?? false)
+    }
+
+    static func isMarkedAsTravel(_ category: MoneyCategory) -> Bool {
+        UserDefaults.standard.stringArray(forKey: travelCategoriesKey)?.contains(category.id.uuidString) ?? false
+    }
+
+    static func markAsTravel(_ category: MoneyCategory) {
+        let ids = Set(UserDefaults.standard.stringArray(forKey: travelCategoriesKey) ?? []).union([category.id.uuidString])
+        UserDefaults.standard.set(ids.sorted(), forKey: travelCategoriesKey)
     }
 
     private static var itemCategories: [String: String] {

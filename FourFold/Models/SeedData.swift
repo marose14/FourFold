@@ -33,6 +33,11 @@ enum SeedData {
         ("Salary", "Lønn"),
         ("Refunds", "Refusjon"),
         ("Other income", "Annen inntekt"),
+        // In a travel destination
+        ("Soap++", "Såpe++"),
+        ("Cafes", "Kafeer"),
+        ("Utilities", "Nødvendigheter"),
+        ("Shopping", "Shopping"),
         // -----
         ("Rent / mortgage", "Husleie / boliglån"),
         ("Electricity & utilities", "Strøm og kommunale avgifter"),
@@ -144,6 +149,27 @@ enum SeedData {
         }
 
         try? context.save()
+    }
+
+    /// Creates a category for a trip, e.g. "England 2026", with its own set of sub-categories.
+    static func insertTravelDestination(named name: String, into context: ModelContext) -> MoneyCategory {
+        let color = "C9C08F"
+        var order = ((try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []).map(\.sortOrder).max() ?? -1
+        func category(_ name: String, _ symbol: String) -> MoneyCategory {
+            order += 1
+            let c = MoneyCategory(name: name, kind: .expense, symbol: symbol, colorHex: color, sortOrder: order)
+            context.insert(c)
+            return c
+        }
+        let trip = category(name, "airplane")
+        for (name, symbol) in [("Transport", "bus.fill"), ("Soap++", "bubbles.and.sparkles.fill"), ("Gifts", "gift.fill"),
+                               ("Housing", "bed.double.fill"), ("Food", "fork.knife"), ("Cafes", "cup.and.saucer.fill"),
+                               ("Utilities", "backpack.fill"), ("Shopping", "bag.fill")] {
+            category(Self.name(name), symbol).parent = trip
+        }
+        Preferences.markAsTravel(trip)
+        try? context.save()
+        return trip
     }
 
     /// Adds 12 months of realistic-looking data so the charts have something to show.

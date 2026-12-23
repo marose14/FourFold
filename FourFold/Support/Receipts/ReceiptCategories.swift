@@ -25,9 +25,12 @@ enum ReceiptCategories {
         }
     }
 
-    /// Gift categories are never suggested: only you know when something is a gift.
+    /// Gift categories and travel destinations are never suggested: only you know when something is a gift or from a trip.
     private static func usable(_ categories: [MoneyCategory]) -> [MoneyCategory] {
-        categories.filter { $0.kind == .expense && !$0.isArchived && !($0.parent?.isArchived ?? false) && !Preferences.isGift($0) }
+        categories.filter {
+            $0.kind == .expense && !$0.isArchived && !($0.parent?.isArchived ?? false)
+                && !Preferences.isGift($0) && !Preferences.isTravel($0)
+        }
     }
 
     // MARK: Items

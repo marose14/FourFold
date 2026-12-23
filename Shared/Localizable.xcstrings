@@ -4938,6 +4938,36 @@
           }
         }
       }
+    },
+    "New travel destination" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nytt reisemål"
+          }
+        }
+      }
+    },
+    "Name, e.g. England 2026" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navn, f.eks. England 2026"
+          }
+        }
+      }
+    },
+    "Makes a category for the trip, with sub-categories for transport, food, gifts and more." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lager en kategori for reisen, med underkategorier for transport, mat, gaver og mer."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

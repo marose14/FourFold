@@ -230,6 +230,7 @@ struct MenuView: View {
             try SeedData.deleteEverything(in: context)
             UserDefaults.standard.removeObject(forKey: Preferences.itemCategoriesKey)
             UserDefaults.standard.removeObject(forKey: Preferences.giftCategoriesKey)
+            UserDefaults.standard.removeObject(forKey: Preferences.travelCategoriesKey)
             SeedData.insertDefaults(into: context)
             message = L("All data deleted.")
         } catch {

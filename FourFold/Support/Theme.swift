@@ -68,7 +68,8 @@ enum Theme {
         "film.fill", "music.note", "book.fill", "graduationcap.fill", "airplane", "bed.double.fill",
         "wrench.and.screwdriver.fill", "doc.text.fill", "percent", "briefcase.fill", "banknote.fill", "plus.circle.fill",
         "arrow.uturn.backward.circle.fill", "ellipsis.circle.fill", "tag.fill", "leaf.fill", "cup.and.saucer.fill", "sparkles",
-        "carrot.fill", "popcorn.fill", toiletRollSymbol, "sofa.fill", "key.fill", "questionmark.circle.fill"
+        "carrot.fill", "popcorn.fill", toiletRollSymbol, "sofa.fill", "key.fill", "questionmark.circle.fill",
+        "backpack.fill", "bubbles.and.sparkles.fill"
     ]
 }
 

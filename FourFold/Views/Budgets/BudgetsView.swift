@@ -3,6 +3,7 @@ import SwiftData
 
 /// Tab 4: budgets and the category list.
 struct BudgetsView: View {
+    @Environment(\.modelContext) private var context
     @Query(sort: \Budget.createdAt) private var budgets: [Budget]
     @Query(sort: [SortDescriptor(\MoneyCategory.sortOrder), SortDescriptor(\MoneyCategory.name)])
     private var categories: [MoneyCategory]
@@ -13,6 +14,8 @@ struct BudgetsView: View {
     @State private var editingCategory: MoneyCategory?
     @State private var addingCategory: NewCategoryRequest?
     @State private var openedCategory: MoneyCategory?
+    @State private var addingDestination = false
+    @State private var destinationName = ""
     /// Show archived budgets and categories (dimmed). Off by default, like on Accounts.
     @State private var showArchived = false
 
@@ -56,6 +59,10 @@ struct BudgetsView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     HamburgerMenu {
+                        Button(L("New travel destination"), systemImage: "airplane") {
+                            destinationName = ""
+                            addingDestination = true
+                        }
                         Toggle(isOn: $showArchived) {
                             Label("Show archived", systemImage: "archivebox")
                         }
@@ -74,10 +81,24 @@ struct BudgetsView: View {
             .sheet(item: $addingCategory) { request in
                 CategoryEditor(kind: request.kind, parent: request.parent)
             }
+            .alert(L("New travel destination"), isPresented: $addingDestination) {
+                TextField(L("Name, e.g. England 2026"), text: $destinationName)
+                Button(L("Cancel"), role: .cancel) {}
+                Button(L("Add"), action: addDestination)
+                    .disabled(destinationName.trimmingCharacters(in: .whitespaces).isEmpty)
+            } message: {
+                Text(L("Makes a category for the trip, with sub-categories for transport, food, gifts and more."))
+            }
             .navigationDestination(item: $openedCategory) { category in
                 CategoryGroupView(parent: category, showArchived: showArchived)
             }
         }
+    }
+
+    private func addDestination() {
+        let name = destinationName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        openedCategory = SeedData.insertTravelDestination(named: name, into: context)
     }
 
     private func categorySection(_ kind: CategoryKind, title: String) -> some View {
