@@ -164,6 +164,8 @@ enum AppFont {
 
     /// The amount on the summary screen ("4 306,37 kr") and the amount input.
     static let display = make(size: 44, weight: .regular)
+    /// The headline of the welcome screen.
+    static let welcome = make(size: 34, weight: .semibold)
     /// Titles of step screens ("PRICE", "DATE").
     static let stepTitle = make(size: 26, weight: .regular)
     /// Medium text, e.g. the date on the summary screen.

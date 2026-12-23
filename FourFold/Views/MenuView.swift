@@ -27,6 +27,11 @@ struct MenuView: View {
     /// Whether the home pages count giving (see `Stats.totals`).
     @AppStorage(Preferences.homeIncludesGivingKey) private var includeGiving = true
 
+    /// The usual share of a new income to give.
+    @AppStorage(Preferences.defaultGivePercentKey) private var givePercent = Preferences.defaultGivePercent
+    @State private var editingGivePercent = false
+    @State private var givePercentText = ""
+
     var body: some View {
         NavigationStack {
             List {
@@ -57,6 +62,21 @@ struct MenuView: View {
                     .tint(Theme.slate)
                 } footer: {
                     Text("For the home screen's graphs, the This month gauge and the pie. Off: incomes count without the share set aside for giving, and gifts don't count as expenses.")
+                }
+
+                Section {
+                    Button {
+                        givePercentText = TransactionEditor.percentString(givePercent)
+                        editingGivePercent = true
+                    } label: {
+                        LabeledContent {
+                            Text(verbatim: "\(TransactionEditor.percentString(givePercent))%")
+                        } label: {
+                            Label("Give away", systemImage: "gift")
+                        }
+                    }
+                } footer: {
+                    Text("The share of each new income to set aside for giving. You can still change it for each income.")
                 }
 
                 Section {
@@ -139,7 +159,19 @@ struct MenuView: View {
                 Button(L("Delete everything"), role: .destructive) { deleteAll() }
                 Button(L("Cancel"), role: .cancel) {}
             } message: {
-                Text(L("This cannot be undone. Export a backup first if you want to keep anything. Default categories and an everyday account will be recreated."))
+                Text(L("This cannot be undone. Export a backup first if you want to keep anything. Then you start again from the welcome screen."))
+            }
+            .alert(L("Give away"), isPresented: $editingGivePercent) {
+                TextField(L("Percent"), text: $givePercentText)
+                    .keyboardType(.decimalPad)
+                Button(L("Cancel"), role: .cancel) {}
+                Button(L("Save")) {
+                    if let value = Double(givePercentText.replacingOccurrences(of: ",", with: ".")) {
+                        Preferences.setGivePercent(value)
+                    }
+                }
+            } message: {
+                Text(L("How many percent of each new income to set aside for giving. Incomes you have already saved are not changed."))
             }
             .alert(L("Rename categories too?"), isPresented: $askRename) {
                 Button(L("Rename")) { SeedData.renameDefaults(in: context) }
@@ -202,11 +234,8 @@ struct MenuView: View {
         case .failure(let error):
             message = L("Could not open file: \(error.localizedDescription)")
         case .success(let url):
-            let accessing = url.startAccessingSecurityScopedResource()
-            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
             do {
-                let data = try Data(contentsOf: url)
-                pendingBackup = try BackupService.decode(data)
+                pendingBackup = try BackupService.read(url)
                 showImportChoice = true
             } catch {
                 message = error.localizedDescription
@@ -231,8 +260,10 @@ struct MenuView: View {
             UserDefaults.standard.removeObject(forKey: Preferences.itemCategoriesKey)
             UserDefaults.standard.removeObject(forKey: Preferences.giftCategoriesKey)
             UserDefaults.standard.removeObject(forKey: Preferences.travelCategoriesKey)
-            SeedData.insertDefaults(into: context)
-            message = L("All data deleted.")
+            UserDefaults.standard.removeObject(forKey: Preferences.defaultGivePercentKey)
+            // Closes the menu and starts over with the welcome.
+            dismiss()
+            UserDefaults.standard.set(false, forKey: Preferences.hasStartedKey)
         } catch {
             message = L("Could not delete: \(error.localizedDescription)")
         }

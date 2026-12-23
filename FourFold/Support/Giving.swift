@@ -69,8 +69,10 @@ enum Giving {
     }
 }
 
-/// Small settings kept on the phone (not in the database or backups).
+/// Small settings kept on the phone (not in the database).
 enum Preferences {
+    /// True once the welcome is done and the categories and accounts are there (also read in `LanguageSetting`).
+    static let hasStartedKey = "hasSeededDefaults"
     /// Default share of an income to give, in percent.
     static let defaultGivePercentKey = "defaultGivePercent"
     static let defaultGivePercent: Double = 10
@@ -82,6 +84,11 @@ enum Preferences {
 
     static var givePercent: Double {
         UserDefaults.standard.object(forKey: defaultGivePercentKey) as? Double ?? defaultGivePercent
+    }
+
+    /// Used for new incomes; the ones already saved keep their share.
+    static func setGivePercent(_ percent: Double) {
+        UserDefaults.standard.set(min(max(percent, 0), 100), forKey: defaultGivePercentKey)
     }
 
     static func lastAccountKey(for kind: CategoryKind) -> String {

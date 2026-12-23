@@ -684,16 +684,6 @@
         }
       }
     },
-    "All data deleted." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle data er slettet."
-          }
-        }
-      }
-    },
     "All time" : {
       "localizations" : {
         "nb" : {
@@ -4419,16 +4409,6 @@
         }
       }
     },
-    "This cannot be undone. Export a backup first if you want to keep anything. Default categories and an everyday account will be recreated." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dette kan ikke angres. Eksporter en sikkerhetskopi først hvis du vil beholde noe. Standardkategoriene og en brukskonto lages på nytt."
-          }
-        }
-      }
-    },
     "This changes all %lld transactions in %@." : {
       "localizations" : {
         "nb" : {
@@ -4965,6 +4945,186 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lager en kategori for reisen, med underkategorier for transport, mat, gaver og mer."
+          }
+        }
+      }
+    },
+    "This cannot be undone. Export a backup first if you want to keep anything. Then you start again from the welcome screen." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette kan ikke angres. Eksporter en sikkerhetskopi først hvis du vil beholde noe. Deretter starter du på nytt fra velkomstskjermen."
+          }
+        }
+      }
+    },
+    "Take control of your money" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta kontroll over økonomien din"
+          }
+        }
+      }
+    },
+    "Know where it goes." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se hvor pengene går."
+          }
+        }
+      }
+    },
+    "Get started" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kom i gang"
+          }
+        }
+      }
+    },
+    "Choose language" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg språk"
+          }
+        }
+      }
+    },
+    "Do you have a student loan?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har du studielån?"
+          }
+        }
+      }
+    },
+    "How much do you owe?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor mye skylder du?"
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja"
+          }
+        }
+      }
+    },
+    "No" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nei"
+          }
+        }
+      }
+    },
+    "Start" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
+    "You can follow the loan on the Loans page. Leave it empty if you don't know the amount right now." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kan følge lånet på Lån-siden. La feltet stå tomt hvis du ikke vet beløpet nå."
+          }
+        }
+      }
+    },
+    "Your accounts" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dine kontoer"
+          }
+        }
+      }
+    },
+    "Enter what is in each account today. You can skip any of them, and change it all later." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv inn hva som står på hver konto i dag. Du kan hoppe over dem du vil, og endre alt senere."
+          }
+        }
+      }
+    },
+    "I have a backup" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruk sikkerhetskopi"
+          }
+        }
+      }
+    },
+    "How much do you want to give away?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor mye vil du gi bort?"
+          }
+        }
+      }
+    },
+    "This share of each income is set aside in your gift bucket. The money stays in your account until you give it. You can change it for each income, and in the menu." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne andelen av hver inntekt settes av til givertjeneste. Pengene blir på kontoen til du gir dem. Du kan endre det for hver inntekt, og i menyen."
+          }
+        }
+      }
+    },
+    "The share of each new income to set aside for giving. You can still change it for each income." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andelen av hver ny inntekt som settes av til givertjeneste. Du kan fortsatt endre den for hver inntekt."
+          }
+        }
+      }
+    },
+    "How many percent of each new income to set aside for giving. Incomes you have already saved are not changed." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor mange prosent av hver ny inntekt som skal settes av til givertjeneste. Inntekter du allerede har lagret, endres ikke."
           }
         }
       }

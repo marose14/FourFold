@@ -16,10 +16,46 @@ struct FourFoldApp: App {
 struct RootView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("hasSeededDefaults") private var hasSeededDefaults = false
+    /// False until the welcome is done.
+    @AppStorage(Preferences.hasStartedKey) private var hasSeededDefaults = false
     @State private var tab: AppTab = .home
+    /// What was imported, when the welcome ended with a backup.
+    @State private var imported: String?
 
     var body: some View {
+        Group {
+            if hasSeededDefaults {
+                tabs
+            } else {
+                // The first time, and after all data is deleted.
+                WelcomeFlow { message in
+                    tab = .home
+                    withAnimation { hasSeededDefaults = true }
+                    imported = message
+                    if message == nil { showSharedReceipt() }
+                }
+            }
+        }
+        .alert("FourFold", isPresented: Binding(get: { imported != nil }, set: { if !$0 { imported = nil } })) {
+            Button("OK", role: .cancel) { showSharedReceipt() }
+        } message: {
+            Text(imported ?? "")
+        }
+        .environment(\.locale, LanguageSetting.shared.locale)   // the language chosen in the menu
+        .tint(Theme.slate)
+        .background(Theme.background.ignoresSafeArea())
+        .preferredColorScheme(.light)   // the design is light-only for now
+        .task { showSharedReceipt() }
+        // The share extension opens the app when a receipt is waiting. If that failed, opening it yourself works too.
+        .onOpenURL { _ in showSharedReceipt() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { showSharedReceipt() }
+        }
+    }
+}
+
+extension RootView {
+    private var tabs: some View {
         // Apple's own tab bar: on iOS 26 and later it floats over the page as Liquid Glass.
         TabView(selection: $tab) {
             ForEach(AppTab.allCases) { item in
@@ -30,27 +66,9 @@ struct RootView: View {
                     .tag(item)
             }
         }
-        .environment(\.locale, LanguageSetting.shared.locale)   // the language chosen in the menu
-        .tint(Theme.slate)
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .background(Theme.background.ignoresSafeArea())
-        .preferredColorScheme(.light)   // the design is light-only for now
-        .task {
-            if !hasSeededDefaults {
-                SeedData.insertDefaults(into: context)
-                hasSeededDefaults = true
-            }
-            showSharedReceipt()
-        }
-        // The share extension opens the app when a receipt is waiting. If that failed, opening it yourself works too.
-        .onOpenURL { _ in showSharedReceipt() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { showSharedReceipt() }
-        }
     }
-}
 
-extension RootView {
     private func showSharedReceipt() {
         // The very first time, the categories have to be there to sort the receipt into.
         guard hasSeededDefaults else { return }

@@ -57,7 +57,7 @@ enum SeedData {
     ]
 
     /// One of the names above in the chosen language.
-    private static func name(_ english: String) -> String {
+    static func name(_ english: String) -> String {
         guard LanguageSetting.shared.current == .norwegian else { return english }
         return (categoryNames + accountNames).first { $0.english == english }?.norwegian ?? english
     }
@@ -91,8 +91,19 @@ enum SeedData {
         try? context.save()
     }
 
+    /// The accounts to start with, by their English name.
+    static let defaultAccounts: [(name: String, type: AccountType, color: String)] = [
+        ("Bank account", .checking, "56656F"),
+        ("Cash", .cash, "D9B98C"),
+        ("Savings account", .savings, "9BAA92"),
+        ("Student loan", .loan, "8A9EA8"),
+    ]
+
     /// Creates a starting set of categories and accounts.
-    static func insertDefaults(into context: ModelContext) {
+    /// - Parameters:
+    ///   - balances: what is in each account now (less than nothing for the loan).
+    ///   - hasStudentLoan: false leaves out the loan's account and category. Otherwise they are also put together on the Loans page.
+    static func insertDefaults(into context: ModelContext, balances: [AccountType: Int] = [:], hasStudentLoan: Bool = true) {
         var order = 0
         func category(_ name: String, _ kind: CategoryKind, _ symbol: String, _ color: String,
                       parent: MoneyCategory? = nil) -> MoneyCategory {
@@ -126,7 +137,7 @@ enum SeedData {
         charity.isGiving = true
         let gifts = category("Gifts", .expense, "gift.fill", "D6A6C4")
         Preferences.markAsGift(gifts, true)
-        _ = category("Student loan", .expense, "graduationcap.fill", "9DB4D3")
+        let loanCategory = hasStudentLoan ? category("Student loan", .expense, "graduationcap.fill", "9DB4D3") : nil
         _ = category("Fees", .expense, "banknote.fill", "A7C4C2")
         // For when an account has less in it than it should.
         _ = category("Missing money", .expense, "questionmark.circle.fill", "E3A59B")
@@ -138,14 +149,13 @@ enum SeedData {
         _ = category("Other income", .income, "plus.circle.fill", "B9CFB0")
 
         // Accounts
-        let accounts: [(name: String, type: AccountType, color: String)] = [
-            ("Bank account", .checking, "56656F"),
-            ("Cash", .cash, "D9B98C"),
-            ("Savings account", .savings, "9BAA92"),
-            ("Student loan", .loan, "8A9EA8"),
-        ]
-        for (index, account) in accounts.enumerated() {
-            context.insert(Account(name: name(account.name), type: account.type, colorHex: account.color, sortOrder: index))
+        for (index, start) in defaultAccounts.enumerated() where start.type != .loan || hasStudentLoan {
+            let account = Account(name: name(start.name), type: start.type, openingBalanceMinor: balances[start.type] ?? 0,
+                                  colorHex: start.color, sortOrder: index)
+            context.insert(account)
+            if start.type == .loan {
+                context.insert(MortgageGroup(name: account.name, accountID: account.id, categoryID: loanCategory?.id))
+            }
         }
 
         try? context.save()

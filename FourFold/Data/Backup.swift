@@ -26,6 +26,8 @@ struct BackupFile: Codable {
     var bills: [BillDTO]? = nil
     /// Mortgage groups (a loan account + its interest category). Optional, so older files still import.
     var mortgages: [MortgageDTO]? = nil
+    /// The usual share of an income to give. Optional, so older files still import.
+    var givePercent: Double? = nil
 }
 
 struct AccountDTO: Codable {
@@ -228,6 +230,7 @@ enum BackupService {
             MortgageDTO(id: $0.id, name: $0.name, accountID: $0.accountID, categoryID: $0.categoryID,
                         createdAt: $0.createdAt, incomeCategoryIDs: $0.incomeCategoryIDsRaw)
         }
+        file.givePercent = Preferences.givePercent
         return file
     }
 
@@ -236,6 +239,13 @@ enum BackupService {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
         return try encoder.encode(backup)
+    }
+
+    /// Reads a file picked by the user.
+    static func read(_ url: URL) throws -> BackupFile {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        return try decode(Data(contentsOf: url))
     }
 
     static func decode(_ data: Data) throws -> BackupFile {
@@ -480,6 +490,7 @@ enum BackupService {
         }
 
         try context.save()
+        if mode == .replace, let percent = backup.givePercent { Preferences.setGivePercent(percent) }
         return summary
     }
 }
