@@ -234,7 +234,7 @@ struct TransactionEditor: View {
             }
             .confirmationDialog(L("Delete this transaction?"), isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(L("Delete"), role: .destructive) {
-                    if let existing { context.delete(existing) }
+                    if let existing { context.remove(existing) }
                     try? context.save()
                     dismiss()
                 }

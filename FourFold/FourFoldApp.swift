@@ -45,7 +45,10 @@ struct RootView: View {
         .tint(Theme.slate)
         .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(.light)   // the design is light-only for now
-        .task { showSharedReceipt() }
+        .task {
+            context.clearLeftovers()
+            showSharedReceipt()
+        }
         // The share extension opens the app when a receipt is waiting. If that failed, opening it yourself works too.
         .onOpenURL { _ in showSharedReceipt() }
         .onChange(of: scenePhase) { _, phase in

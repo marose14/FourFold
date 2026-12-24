@@ -94,7 +94,7 @@ struct AccountEditor: View {
                     TextField("Notes", text: $notes, axis: .vertical)
                         .lineLimit(1...4)
                 } footer: {
-                    Text("Archived accounts are hidden but their history is kept. To delete an account, swipe left on it in the list.")
+                    Text("Archived accounts are hidden but their history is kept. To delete an account, press and hold it on the Accounts page.")
                 }
             }
             .navigationTitle(existing == nil ? "New account" : "Edit account")

@@ -774,12 +774,12 @@
         }
       }
     },
-    "Archived accounts are hidden but their history is kept. To delete an account, swipe left on it in the list." : {
+    "Archived accounts are hidden but their history is kept. To delete an account, press and hold it on the Accounts page." : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arkiverte kontoer er skjult, men historikken beholdes. Sveip til venstre på en konto i listen for å slette den."
+            "value" : "Arkiverte kontoer er skjult, men historikken beholdes. For å slette en konto, trykk og hold på den på Kontoer-siden."
           }
         }
       }

@@ -133,7 +133,7 @@ struct CategoryEditor: View {
                 Button(L("Delete"), role: .destructive) {
                     let target = existing
                     dismiss()
-                    if let target { context.delete(target) }
+                    if let target { context.remove(target) }
                     try? context.save()
                 }
                 Button(L("Cancel"), role: .cancel) {}

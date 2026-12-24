@@ -296,7 +296,7 @@ private struct TransactionList: View {
                         .buttonStyle(.plain)
                     }
                     .onDelete { offsets in
-                        for index in offsets { context.delete(group.items[index]) }
+                        for index in offsets { context.remove(group.items[index]) }
                         try? context.save()
                     }
                 } header: {

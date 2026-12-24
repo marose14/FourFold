@@ -81,7 +81,7 @@ struct AccountsView: View {
                                 titleVisibility: .visible) {
                 Button(L("Delete account and its transactions"), role: .destructive) {
                     if let account = pendingDelete {
-                        context.delete(account)
+                        context.remove(account)
                         try? context.save()
                     }
                     pendingDelete = nil

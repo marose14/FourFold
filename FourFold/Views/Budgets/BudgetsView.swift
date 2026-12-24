@@ -11,7 +11,6 @@ struct BudgetsView: View {
 
     @State private var editingBudget: Budget?
     @State private var addingBudget = false
-    @State private var editingCategory: MoneyCategory?
     @State private var addingCategory: NewCategoryRequest?
     @State private var openedCategory: MoneyCategory?
     @State private var addingDestination = false
@@ -75,9 +74,6 @@ struct BudgetsView: View {
             .sheet(isPresented: $addingBudget) {
                 BudgetEditor()
             }
-            .sheet(item: $editingCategory) { c in
-                CategoryEditor(existing: c)
-            }
             .sheet(item: $addingCategory) { request in
                 CategoryEditor(kind: request.kind, parent: request.parent)
             }
@@ -90,7 +86,7 @@ struct BudgetsView: View {
                 Text(L("Makes a category for the trip, with sub-categories for transport, food, gifts and more."))
             }
             .navigationDestination(item: $openedCategory) { category in
-                CategoryGroupView(parent: category, showArchived: showArchived)
+                CategoryView(category: category, showArchived: showArchived)
             }
         }
     }
@@ -106,12 +102,7 @@ struct BudgetsView: View {
             CategoryGrid(categories: categories.filter {
                 $0.kind == kind && $0.parent == nil && (showArchived || !$0.isArchived)
             }) { category in
-                // Categories with sub-categories open a screen with them; others open the editor.
-                if (category.children ?? []).isEmpty {
-                    editingCategory = category
-                } else {
-                    openedCategory = category
-                }
+                openedCategory = category
             } onAdd: {
                 addingCategory = NewCategoryRequest(kind: kind)
             }
@@ -159,46 +150,6 @@ struct CategoryGrid: View {
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Add category")
-        }
-    }
-}
-
-/// The sub-categories of one category, e.g. Food › Groceries, Eating out.
-struct CategoryGroupView: View {
-    let parent: MoneyCategory
-    /// Same setting as the Budgets tab's "Show archived".
-    var showArchived = false
-
-    @State private var editingCategory: MoneyCategory?
-    @State private var addingCategory: NewCategoryRequest?
-
-    private var children: [MoneyCategory] {
-        (parent.children ?? [])
-            .filter { showArchived || !$0.isArchived }
-            .sorted { ($0.sortOrder, $0.name) < ($1.sortOrder, $1.name) }
-    }
-
-    var body: some View {
-        ScrollView {
-            CategoryGrid(categories: children) { child in
-                editingCategory = child
-            } onAdd: {
-                addingCategory = NewCategoryRequest(kind: parent.kind, parent: parent)
-            }
-            .padding(Spacing.screen)
-        }
-        .background(Theme.background.ignoresSafeArea())
-        .navigationTitle(parent.name)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Edit") { editingCategory = parent }
-            }
-        }
-        .sheet(item: $editingCategory) { c in
-            CategoryEditor(existing: c)
-        }
-        .sheet(item: $addingCategory) { request in
-            CategoryEditor(kind: request.kind, parent: request.parent)
         }
     }
 }
