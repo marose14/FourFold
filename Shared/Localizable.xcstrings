@@ -295,6 +295,16 @@
         }
       }
     },
+    "%lld transactions, %lld accounts, %lld categories, %lld budgets, %lld recurring bills and %lld loans imported." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transaksjoner, %lld kontoer, %lld kategorier, %lld budsjetter, %lld faste regninger og %lld lån importert."
+          }
+        }
+      }
+    },
     "%lld unchecked" : {
       "localizations" : {
         "nb" : {
@@ -1270,6 +1280,16 @@
         }
       }
     },
+    "Choose language" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg språk"
+          }
+        }
+      }
+    },
     "Choose month" : {
       "localizations" : {
         "nb" : {
@@ -1690,6 +1710,16 @@
         }
       }
     },
+    "Do you have a student loan?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har du studielån?"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "nb" : {
@@ -1816,6 +1846,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Endre kategori"
+          }
+        }
+      }
+    },
+    "Enter what is in each account today. You can skip any of them, and change it all later." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv inn hva som står på hver konto i dag. Du kan hoppe over dem du vil, og endre alt senere."
           }
         }
       }
@@ -2020,6 +2060,16 @@
         }
       }
     },
+    "For example rent, if the loan is for a home you let out. This income counts against the interest, so you see what the loan really cost (net). Choosing a category includes its sub-categories." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For eksempel leieinntekter, hvis lånet gjelder en bolig du leier ut. Inntekten trekkes fra rentene, så du ser hva lånet egentlig kostet (netto). Velger du en kategori, er underkategoriene med."
+          }
+        }
+      }
+    },
     "For the home screen's graphs, the This month gauge and the pie. Off: incomes count without the share set aside for giving, and gifts don't count as expenses." : {
       "localizations" : {
         "nb" : {
@@ -2059,6 +2109,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fra konto"
+          }
+        }
+      }
+    },
+    "Get started" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kom i gang"
           }
         }
       }
@@ -2213,12 +2273,52 @@
         }
       }
     },
+    "How many percent of each new income to set aside for giving. Incomes you have already saved are not changed." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor mange prosent av hver ny inntekt som skal settes av til givertjeneste. Inntekter du allerede har lagret, endres ikke."
+          }
+        }
+      }
+    },
     "How many percent of this income to set aside for giving." : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hvor mange prosent av inntekten som skal settes av til gaver."
+          }
+        }
+      }
+    },
+    "How much do you owe?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor mye skylder du?"
+          }
+        }
+      }
+    },
+    "How much do you want to give away?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor mye vil du gi bort?"
+          }
+        }
+      }
+    },
+    "I have a backup" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruk sikkerhetskopi"
           }
         }
       }
@@ -2333,6 +2433,26 @@
         }
       }
     },
+    "Income and expenses in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekter og utgifter i %@"
+          }
+        }
+      }
+    },
+    "Income and expenses in %@, with your monthly budget of %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekter og utgifter i %1$@, med månedsbudsjettet ditt på %2$@"
+          }
+        }
+      }
+    },
     "Income categories" : {
       "localizations" : {
         "nb" : {
@@ -2343,22 +2463,32 @@
         }
       }
     },
-    "Income that covers the interest (optional)" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inntekt som dekker rentene (valgfritt)"
-          }
-        }
-      }
-    },
     "Income minus expenses for the last 12 months, %@ in all, %@ a month on average" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inntekter minus utgifter de siste 12 månedene, %@ totalt, %@ i måneden i snitt"
+          }
+        }
+      }
+    },
+    "Income minus expenses in %@, %@ in all, %@ a month on average" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekter minus utgifter i %1$@, %2$@ totalt, %3$@ i måneden i snitt"
+          }
+        }
+      }
+    },
+    "Income that covers the interest (optional)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inntekt som dekker rentene (valgfritt)"
           }
         }
       }
@@ -2415,6 +2545,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rentekategori"
+          }
+        }
+      }
+    },
+    "Interest minus the income that covers it, each month. Above 0 the loan cost you money; below 0 the income was more than the interest." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renter minus inntekten som dekker dem, hver måned. Over 0 kostet lånet deg penger. Under 0 var inntekten høyere enn rentene."
           }
         }
       }
@@ -2505,6 +2645,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beholdt %@ av inntekten"
+          }
+        }
+      }
+    },
+    "Know where it goes." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se hvor pengene går."
           }
         }
       }
@@ -2619,6 +2769,16 @@
         }
       }
     },
+    "loan" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lån"
+          }
+        }
+      }
+    },
     "Loan" : {
       "localizations" : {
         "nb" : {
@@ -2639,12 +2799,32 @@
         }
       }
     },
+    "Loan payments count as spent" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nedbetaling av lån regnes som brukt"
+          }
+        }
+      }
+    },
     "Loans" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lån"
+          }
+        }
+      }
+    },
+    "Makes a category for the trip, with sub-categories for transport, food, gifts and more." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lager en kategori for reisen, med underkategorier for transport, mat, gaver og mer."
           }
         }
       }
@@ -2739,6 +2919,16 @@
         }
       }
     },
+    "Money back: goes into the account and lowers what you have spent in the category." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penger tilbake: går inn på kontoen og senker det du har brukt i kategorien."
+          }
+        }
+      }
+    },
     "Money moved into this account counts as paying the loan back." : {
       "localizations" : {
         "nb" : {
@@ -2779,6 +2969,16 @@
         }
       }
     },
+    "MORE BACK\nTHAN SPENT" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MER TILBAKE\nENN BRUKT"
+          }
+        }
+      }
+    },
     "More in" : {
       "localizations" : {
         "nb" : {
@@ -2795,26 +2995,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mer ut"
-          }
-        }
-      }
-    },
-    "loan" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "lån"
-          }
-        }
-      }
-    },
-    "Loan payments count as spent" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nedbetaling av lån regnes som brukt"
           }
         }
       }
@@ -2885,6 +3065,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Navn (f.eks. DNB Brukskonto)"
+          }
+        }
+      }
+    },
+    "Name, e.g. England 2026" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navn, f.eks. England 2026"
           }
         }
       }
@@ -2999,6 +3189,16 @@
         }
       }
     },
+    "New travel destination" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nytt reisemål"
+          }
+        }
+      }
+    },
     "Newest first" : {
       "localizations" : {
         "nb" : {
@@ -3039,7 +3239,18 @@
         }
       }
     },
+    "No" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nei"
+          }
+        }
+      }
+    },
     "NO %@\nTHIS MONTH" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nb" : {
           "stringUnit" : {
@@ -3100,6 +3311,7 @@
       }
     },
     "NO EXPENSES\nTHIS MONTH" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nb" : {
           "stringUnit" : {
@@ -3115,6 +3327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ingen utgifter dette året."
+          }
+        }
+      }
+    },
+    "No income or expenses in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen inntekter eller utgifter i %@"
           }
         }
       }
@@ -3165,6 +3387,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ikke avkrysset"
+          }
+        }
+      }
+    },
+    "Not counted: %@ paid down in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke med: %1$@ nedbetalt i %2$@"
           }
         }
       }
@@ -3839,16 +4071,6 @@
         }
       }
     },
-    "Set up loan" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sett opp lån"
-          }
-        }
-      }
-    },
     "Set price" : {
       "localizations" : {
         "nb" : {
@@ -3875,6 +4097,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sett prisen for %@"
+          }
+        }
+      }
+    },
+    "Set up loan" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sett opp lån"
           }
         }
       }
@@ -4129,6 +4361,16 @@
         }
       }
     },
+    "Start" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
     "Starting %@" : {
       "localizations" : {
         "nb" : {
@@ -4175,6 +4417,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Underkategorier"
+          }
+        }
+      }
+    },
+    "Take control of your money" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta kontroll over økonomien din"
           }
         }
       }
@@ -4349,6 +4601,16 @@
         }
       }
     },
+    "The share of each new income to set aside for giving. You can still change it for each income." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andelen av hver ny inntekt som settes av til givertjeneste. Du kan fortsatt endre den for hver inntekt."
+          }
+        }
+      }
+    },
     "the start" : {
       "localizations" : {
         "nb" : {
@@ -4409,6 +4671,16 @@
         }
       }
     },
+    "This cannot be undone. Export a backup first if you want to keep anything. Then you start again from the welcome screen." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette kan ikke angres. Eksporter en sikkerhetskopi først hvis du vil beholde noe. Deretter starter du på nytt fra velkomstskjermen."
+          }
+        }
+      }
+    },
     "This changes all %lld transactions in %@." : {
       "localizations" : {
         "nb" : {
@@ -4465,6 +4737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Denne PDF-en er for stor. Maksimal størrelse er 15 MB."
+          }
+        }
+      }
+    },
+    "This share of each income is set aside in your gift bucket. The money stays in your account until you give it. You can change it for each income, and in the menu." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne andelen av hver inntekt settes av til givertjeneste. Pengene blir på kontoen til du gir dem. Du kan endre det for hver inntekt, og i menyen."
           }
         }
       }
@@ -4819,6 +5101,26 @@
         }
       }
     },
+    "Yes" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja"
+          }
+        }
+      }
+    },
+    "You can follow the loan on the Loans page. Leave it empty if you don't know the amount right now." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kan følge lånet på Lån-siden. La feltet stå tomt hvis du ikke vet beløpet nå."
+          }
+        }
+      }
+    },
     "You have %lld bills due!" : {
       "localizations" : {
         "nb" : {
@@ -4859,6 +5161,16 @@
         }
       }
     },
+    "Your accounts" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dine kontoer"
+          }
+        }
+      }
+    },
     "Your data" : {
       "localizations" : {
         "nb" : {
@@ -4885,296 +5197,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Null"
-          }
-        }
-      }
-    },
-    "%lld transactions, %lld accounts, %lld categories, %lld budgets, %lld recurring bills and %lld loans imported." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld transaksjoner, %lld kontoer, %lld kategorier, %lld budsjetter, %lld faste regninger og %lld lån importert."
-          }
-        }
-      }
-    },
-    "For example rent, if the loan is for a home you let out. This income counts against the interest, so you see what the loan really cost (net). Choosing a category includes its sub-categories." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For eksempel leieinntekter, hvis lånet gjelder en bolig du leier ut. Inntekten trekkes fra rentene, så du ser hva lånet egentlig kostet (netto). Velger du en kategori, er underkategoriene med."
-          }
-        }
-      }
-    },
-    "Interest minus the income that covers it, each month. Above 0 the loan cost you money; below 0 the income was more than the interest." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renter minus inntekten som dekker dem, hver måned. Over 0 kostet lånet deg penger. Under 0 var inntekten høyere enn rentene."
-          }
-        }
-      }
-    },
-    "New travel destination" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nytt reisemål"
-          }
-        }
-      }
-    },
-    "Name, e.g. England 2026" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Navn, f.eks. England 2026"
-          }
-        }
-      }
-    },
-    "Makes a category for the trip, with sub-categories for transport, food, gifts and more." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lager en kategori for reisen, med underkategorier for transport, mat, gaver og mer."
-          }
-        }
-      }
-    },
-    "This cannot be undone. Export a backup first if you want to keep anything. Then you start again from the welcome screen." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dette kan ikke angres. Eksporter en sikkerhetskopi først hvis du vil beholde noe. Deretter starter du på nytt fra velkomstskjermen."
-          }
-        }
-      }
-    },
-    "Take control of your money" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta kontroll over økonomien din"
-          }
-        }
-      }
-    },
-    "Know where it goes." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se hvor pengene går."
-          }
-        }
-      }
-    },
-    "Get started" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kom i gang"
-          }
-        }
-      }
-    },
-    "Choose language" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Velg språk"
-          }
-        }
-      }
-    },
-    "Do you have a student loan?" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Har du studielån?"
-          }
-        }
-      }
-    },
-    "How much do you owe?" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hvor mye skylder du?"
-          }
-        }
-      }
-    },
-    "Yes" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ja"
-          }
-        }
-      }
-    },
-    "No" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nei"
-          }
-        }
-      }
-    },
-    "Start" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start"
-          }
-        }
-      }
-    },
-    "You can follow the loan on the Loans page. Leave it empty if you don't know the amount right now." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kan følge lånet på Lån-siden. La feltet stå tomt hvis du ikke vet beløpet nå."
-          }
-        }
-      }
-    },
-    "Your accounts" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dine kontoer"
-          }
-        }
-      }
-    },
-    "Enter what is in each account today. You can skip any of them, and change it all later." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skriv inn hva som står på hver konto i dag. Du kan hoppe over dem du vil, og endre alt senere."
-          }
-        }
-      }
-    },
-    "I have a backup" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bruk sikkerhetskopi"
-          }
-        }
-      }
-    },
-    "How much do you want to give away?" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hvor mye vil du gi bort?"
-          }
-        }
-      }
-    },
-    "This share of each income is set aside in your gift bucket. The money stays in your account until you give it. You can change it for each income, and in the menu." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Denne andelen av hver inntekt settes av til givertjeneste. Pengene blir på kontoen til du gir dem. Du kan endre det for hver inntekt, og i menyen."
-          }
-        }
-      }
-    },
-    "The share of each new income to set aside for giving. You can still change it for each income." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andelen av hver ny inntekt som settes av til givertjeneste. Du kan fortsatt endre den for hver inntekt."
-          }
-        }
-      }
-    },
-    "How many percent of each new income to set aside for giving. Incomes you have already saved are not changed." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hvor mange prosent av hver ny inntekt som skal settes av til givertjeneste. Inntekter du allerede har lagret, endres ikke."
-          }
-        }
-      }
-    },
-    "Income and expenses in %@" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inntekter og utgifter i %@"
-          }
-        }
-      }
-    },
-    "Income and expenses in %@, with your monthly budget of %@" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inntekter og utgifter i %1$@, med månedsbudsjettet ditt på %2$@"
-          }
-        }
-      }
-    },
-    "No income or expenses in %@" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ingen inntekter eller utgifter i %@"
-          }
-        }
-      }
-    },
-    "Income minus expenses in %@, %@ in all, %@ a month on average" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inntekter minus utgifter i %1$@, %2$@ totalt, %3$@ i måneden i snitt"
-          }
-        }
-      }
-    },
-    "Not counted: %@ paid down in %@" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ikke med: %1$@ nedbetalt i %2$@"
           }
         }
       }

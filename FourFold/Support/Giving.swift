@@ -7,6 +7,7 @@ import Foundation
 ///   The whole income still goes into its account.
 /// - Out: an expense in a giving category (`MoneyCategory.isGiving`, or a sub-category of one)
 ///   takes its full amount out of the bucket, as well as out of the account it is paid from.
+///   A negative expense there (a gift paid back) puts it back.
 /// - Left to give = in − out, over all time, so what is left carries over to next year.
 enum Giving {
     struct Summary {
@@ -50,7 +51,8 @@ enum Giving {
         var result = Summary()
         for t in transactions where interval.map({ Stats.isInside(t.date, $0) }) ?? true {
             let change = change(by: t)
-            if change > 0 { result.setAside += change } else { result.given -= change }
+            // A gift that was paid back lowers what was given; it is not new money set aside.
+            if t.kind == .income { result.setAside += change } else { result.given -= change }
         }
         return result
     }

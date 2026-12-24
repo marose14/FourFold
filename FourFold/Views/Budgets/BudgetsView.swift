@@ -171,7 +171,7 @@ struct BudgetRow: View {
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(over ? Theme.expenseText : Color.secondary)
             }
-            ProgressView(value: Double(min(spent, budget.amountMinor)), total: Double(max(budget.amountMinor, 1)))
+            ProgressView(value: Double(max(min(spent, budget.amountMinor), 0)), total: Double(max(budget.amountMinor, 1)))
                 .tint(over ? Theme.expenseArc : Theme.incomeArc)
             Text(budget.period == .monthly ? "This month" : "This year")
                 .font(.caption)

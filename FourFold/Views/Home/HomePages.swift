@@ -433,6 +433,8 @@ struct TrendPage: View {
                               months: months,
                               series: series,
                               legend: legend,
+                              // More money back than spent puts a month below 0.
+                              showsZeroLine: points.contains { $0.income < 0 || $0.expenses < 0 },
                               accessibilityLabel: spokenLabel,
                               includeGiving: $includeGiving) {
             if let year = choice.emptyYear(points) { EmptyYearNote(year: year) }
@@ -618,6 +620,9 @@ struct CategoryPage: View {
 
     private var shown: [CategorySlice] { opened.map(breakdown) ?? slices }
     private var total: Int { shown.reduce(0) { $0 + $1.amountMinor } }
+    /// What the whole pie stands for: the categories money was spent in. One with more money back
+    /// than spent can't be a slice; it is only in the list under the pie.
+    private var pieTotal: Int { shown.reduce(0) { $0 + max($1.amountMinor, 0) } }
 
     var body: some View {
         let items = shown
@@ -642,8 +647,8 @@ struct CategoryPage: View {
                     // between them swipes the old pie up and fades the new one in.
                     ZStack {
                         Group {
-                            if items.isEmpty {
-                                emptyPie
+                            if pieTotal == 0 {
+                                emptyPie(items)
                             } else {
                                 pie(items)
                             }
@@ -729,7 +734,9 @@ struct CategoryPage: View {
                 Text(highlighted.name)
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
-                Text("\(Money.format(highlighted.amountMinor)) · \(percent(highlighted))")
+                Text(highlighted.amountMinor > 0
+                     ? "\(Money.format(highlighted.amountMinor)) · \(percent(highlighted))"
+                     : Money.format(highlighted.amountMinor))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             } else {
@@ -743,7 +750,7 @@ struct CategoryPage: View {
     }
 
     private func pie(_ items: [CategorySlice]) -> some View {
-        Chart(items) { slice in
+        Chart(items.filter { $0.amountMinor > 0 }) { slice in
             SectorMark(angle: .value("Amount", slice.amountMinor),
                        outerRadius: .ratio(slice.id == highlightedID ? 1 : 0.94),
                        angularInset: 1.5)
@@ -769,10 +776,10 @@ struct CategoryPage: View {
         .accessibilityLabel(items.map { "\($0.name) \(Money.format($0.amountMinor))" }.joined(separator: ", "))
     }
 
-    private var emptyPie: some View {
+    private func emptyPie(_ items: [CategorySlice]) -> some View {
         ZStack {
             Circle().fill(Theme.beige)
-            Text(opened.map { "NO \($0.name.uppercased())\nTHIS MONTH" } ?? "NO EXPENSES\nTHIS MONTH")
+            Text(!items.isEmpty ? L("MORE BACK\nTHAN SPENT") : opened.map { "NO \($0.name.uppercased())\nTHIS MONTH" } ?? "NO EXPENSES\nTHIS MONTH")
                 .multilineTextAlignment(.center)
                 .font(.system(size: 16))
                 .foregroundStyle(Theme.ink)
@@ -853,16 +860,17 @@ struct CategoryPage: View {
     private func slice(at point: CGPoint, in size: CGSize, items: [CategorySlice]) -> CategorySlice? {
         let dx = point.x - size.width / 2
         let dy = point.y - size.height / 2
-        guard hypot(dx, dy) <= min(size.width, size.height) / 2, total > 0 else { return nil }
+        guard hypot(dx, dy) <= min(size.width, size.height) / 2, pieTotal > 0 else { return nil }
         var angle = atan2(dx, -dy)
         if angle < 0 { angle += 2 * .pi }
-        let target = angle / (2 * .pi) * Double(total)
+        let target = angle / (2 * .pi) * Double(pieTotal)
+        let drawn = items.filter { $0.amountMinor > 0 }
         var running = 0.0
-        for slice in items {
+        for slice in drawn {
             running += Double(slice.amountMinor)
             if target <= running { return slice }
         }
-        return items.last
+        return drawn.last
     }
 
     // MARK: Transactions under the pie
@@ -891,7 +899,7 @@ struct CategoryPage: View {
             let amount = t.categoryParts
                 .filter { belongs($0.category, to: slice) && (includeGiving || !Giving.isGiving($0.category)) }
                 .reduce(0) { $0 + $1.amountMinor }
-            return amount > 0 ? (t, amount) : nil
+            return amount != 0 ? (t, amount) : nil
         }
         .sorted { $0.transaction.date > $1.transaction.date }
     }
@@ -932,7 +940,7 @@ struct CategoryPage: View {
     }
 
     private func percent(_ slice: CategorySlice) -> String {
-        (Double(slice.amountMinor) / Double(max(total, 1))).text(.percent.precision(.fractionLength(0)))
+        (Double(slice.amountMinor) / Double(max(pieTotal, 1))).text(.percent.precision(.fractionLength(0)))
     }
 }
 

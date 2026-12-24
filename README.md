@@ -60,7 +60,7 @@ The texts are in `Shared/Localizable.xcstrings`; open it in Xcode to change a tr
 
 Rules:
 
-- Amounts are whole numbers in øre (kr 123,45 = `12345`), so there are no rounding errors. Transaction amounts are always positive; `kind` gives the direction.
+- Amounts are whole numbers in øre (kr 123,45 = `12345`), so there are no rounding errors. `kind` gives a transaction's direction, so amounts are positive, with one exception: an **expense may be negative**. That is money back (a refund, a friend paying their share): it goes into the account and lowers what was spent in its category, and is never counted as income.
 - **Balances are calculated**, not stored: starting balance + income + transfers in − expenses − transfers out.
 - **Transfers** (paying the credit card, saving, paying down a loan) move money between your accounts and are never counted as income or spending.
 - **Loans and credit cards** have negative balances (what you owe). A credit card purchase is an expense on the card; paying the bill is a transfer from your debit account to the card.

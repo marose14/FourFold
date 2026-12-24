@@ -5,7 +5,8 @@ import SwiftData
 //
 // • Every amount is stored as an Int in *minor units* (øre / cents):
 //   kr 123,45 is stored as 12345. This avoids floating-point rounding errors.
-// • Amounts on transactions are always positive. `kind` decides the direction.
+// • `kind` decides a transaction's direction. Amounts are positive, except that an expense may be negative:
+//   money back (a refund, a friend paying their share), which lowers what was spent in its category.
 // • Enums are stored as their raw String value (e.g. `typeRaw`) with a typed
 //   computed property next to it. This keeps the database simple, makes queries
 //   reliable and keeps the backup format readable.
@@ -160,7 +161,8 @@ final class MoneyCategory {
 final class MoneyTransaction {
     var id: UUID = UUID()
     var date: Date = Date()
-    /// Always positive, in minor units. `kind` decides the direction.
+    /// In minor units; `kind` decides the direction. Positive, except that an expense may be negative:
+    /// money back, which goes into the account and lowers what was spent in the category.
     var amountMinor: Int = 0
     var kindRaw: String = TransactionKind.expense.rawValue
     /// Who you paid / who paid you, e.g. "Rema 1000".
@@ -260,6 +262,9 @@ final class MoneyTransaction {
         let amountMinor: Int
     }
 
+    /// An expense with a negative amount: money that came back.
+    var isMoneyBack: Bool { kind == .expense && amountMinor < 0 }
+
     /// True when the amount is divided across categories.
     var isSplit: Bool { !(splits ?? []).isEmpty }
 
@@ -298,7 +303,7 @@ final class MoneyTransaction {
     func setCategoryParts(_ parts: [(category: MoneyCategory?, amountMinor: Int)], in context: ModelContext) {
         for old in splits ?? [] { context.delete(old) }
         splits = []
-        let kept = parts.filter { $0.amountMinor > 0 }
+        let kept = parts.filter { $0.amountMinor != 0 }
         if kept.count <= 1 {
             category = kept.first?.category ?? parts.first?.category
             return
@@ -330,7 +335,7 @@ final class MoneyTransaction {
 @Model
 final class CategorySplit {
     var id: UUID = UUID()
-    /// Always positive, in minor units. The parts of a transaction add up to its amount.
+    /// In minor units, with the same sign as the transaction's amount. The parts add up to it.
     var amountMinor: Int = 0
     /// The order the parts were entered in.
     var sortOrder: Int = 0

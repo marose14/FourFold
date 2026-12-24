@@ -206,7 +206,7 @@ struct InsightsSnapshot {
         var repeating = bills
         for group in groups.values where group.count >= 3 {
             for row in group {
-                let tolerance = Double(row.amount) * 0.1
+                let tolerance = abs(Double(row.amount)) * 0.1
                 let months = Set(group.filter { abs(Double($0.amount - row.amount)) <= tolerance }.map(\.month))
                 if months.count >= 3 { repeating.insert(row.id) }
             }
@@ -265,7 +265,7 @@ struct InsightsSnapshot {
     /// The year's expenses for "Biggest one-off expenses", largest first.
     func biggest(in year: Int, includeGiving: Bool, excluded: Set<UUID>, hidesRepeating: Bool) -> [Row] {
         rows.filter { row in
-            guard row.kind == .expense, row.year == year else { return false }
+            guard row.kind == .expense, row.amount > 0, row.year == year else { return false }
             if !includeGiving, !row.parts.isEmpty, row.parts.allSatisfy(\.isGiving) { return false }
             if hidesRepeating, repeating.contains(row.id) { return false }
             if !excluded.isEmpty, !row.parts.isEmpty, row.parts.allSatisfy({ part in
@@ -608,7 +608,8 @@ struct InsightsView: View {
     private func categories(for year: Int, snapshot: InsightsSnapshot) -> some View {
         let slices = snapshot.slices(in: year, includeGiving: includeGiving)
         let before = snapshot.slices(in: year - 1, includeGiving: includeGiving)
-        let total = max(slices.reduce(0) { $0 + $1.amountMinor }, 1)
+        // The bars compare what was spent; a category with more money back than spent has no share.
+        let total = max(slices.reduce(0) { $0 + max($1.amountMinor, 0) }, 1)
         // Compare only when the year before has anything to compare with.
         let compares = !before.isEmpty
         return card(title: L("Where the money went")) {
@@ -680,7 +681,7 @@ struct InsightsView: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(ratio > 0 ? Theme.warningText : Theme.okText)
             }
-        } else {
+        } else if (before ?? 0) == 0 {
             Text("new")
                 .font(.caption)
                 .foregroundStyle(Theme.ink.opacity(0.45))

@@ -11,6 +11,8 @@ struct SplitAmounts {
     var totalText: String
     /// Each category's box, as typed. A box can hold a sum, e.g. "25 + 12,50 + 8".
     var partTexts: [UUID: String]
+    /// An expense may be money back: a negative total, divided in negative parts.
+    var allowsNegative = false
 
     /// "25 + 12,50" → 3750 (minor units); any calculator sum works. Empty → 0. nil when not a number.
     static func evaluate(_ text: String) -> Int? {
@@ -27,7 +29,7 @@ struct SplitAmounts {
     var partsTotal: Int { categories.reduce(0) { $0 + (value(of: $1) ?? 0) } }
 
     var typedTotal: Int? {
-        guard let value = Money.parse(totalText), value > 0 else { return nil }
+        guard let value = Money.parse(totalText), value > 0 || (allowsNegative && value < 0) else { return nil }
         return value
     }
 
@@ -36,6 +38,9 @@ struct SplitAmounts {
 
     /// How much of the typed total is not in a category yet (negative when the parts are too much).
     var remaining: Int { total - partsTotal }
+
+    /// -1 when dividing money back, so the checks below work the same way for both.
+    var sign: Int { allowsNegative && total < 0 ? -1 : 1 }
 
     enum Status: Equatable {
         /// Nothing typed yet.
@@ -55,9 +60,9 @@ struct SplitAmounts {
     var status: Status {
         if let bad = categories.first(where: { value(of: $0) == nil }) { return .notANumber(bad.name) }
         if partsTotal == 0 && typedTotal == nil { return .empty }
-        if remaining < 0 { return .tooMuch(-remaining) }
-        if remaining > 0 { return .left(remaining) }
-        if let empty = categories.first(where: { (value(of: $0) ?? 0) <= 0 }) { return .missing(empty.name) }
+        if remaining * sign < 0 { return .tooMuch(abs(remaining)) }
+        if remaining * sign > 0 { return .left(abs(remaining)) }
+        if let empty = categories.first(where: { (value(of: $0) ?? 0) * sign <= 0 }) { return .missing(empty.name) }
         return .done(total)
     }
 
@@ -80,6 +85,7 @@ struct SplitAmountsEditor: View {
     @Binding var partTexts: [UUID: String]
     let categories: [MoneyCategory]
     let currency: String
+    var allowsNegative = false
 
     private enum Field: Hashable {
         case total
@@ -89,7 +95,7 @@ struct SplitAmountsEditor: View {
     @State private var focus: Field?
 
     private var split: SplitAmounts {
-        SplitAmounts(categories: categories, totalText: totalText, partTexts: partTexts)
+        SplitAmounts(categories: categories, totalText: totalText, partTexts: partTexts, allowsNegative: allowsNegative)
     }
 
     private var symbol: String { Money.symbol(for: currency) }
@@ -100,7 +106,7 @@ struct SplitAmountsEditor: View {
             totalRow(split)
                 .padding(.horizontal, Spacing.screen)
             VStack(spacing: Spacing.xs) {
-                SplitBar(parts: categories.map { ($0.colorHex, split.value(of: $0) ?? 0) }, total: split.total)
+                SplitBar(parts: categories.map { ($0.colorHex, (split.value(of: $0) ?? 0) * split.sign) }, total: split.total * split.sign)
                 statusText(split.status)
             }
             .padding(.horizontal, Spacing.screen)
@@ -152,7 +158,7 @@ struct SplitAmountsEditor: View {
             Spacer(minLength: Spacing.s)
             VStack(spacing: Spacing.xxs) {
                 // With no total typed, the parts added up show as a hint.
-                CalculatorField(placeholder: split.partsTotal > 0 ? Money.editableString(split.partsTotal) : "0",
+                CalculatorField(placeholder: split.partsTotal * split.sign > 0 ? Money.editableString(split.partsTotal) : "0",
                                 text: $totalText, font: AppFont.uiFont(size: 28, weight: .semibold),
                                 alignment: .right, currencySymbol: symbol,
                                 isFocused: focusBinding(.total), shrinksToFit: true)
@@ -271,14 +277,15 @@ struct SplitAmountsEditor: View {
         let current = split.text(for: category).trimmingCharacters(in: .whitespaces)
         let canAdd = !current.isEmpty && !current.hasSuffix("+")
         let rest = split.typedTotal != nil ? split.remaining : 0
+        let hasRest = rest * split.sign > 0
 
         return HStack(spacing: Spacing.s) {
             pill(title: L("Add item"), symbol: "plus", isEnabled: canAdd) {
                 partTexts[category.id] = current + " + "
             }
             .accessibilityHint("Adds another receipt line to \(category.name)")
-            pill(title: rest > 0 ? L("Rest \(Money.format(rest, currency: currency, decimals: true))") : L("Rest"),
-                 symbol: "arrow.down.to.line", isEnabled: rest > 0) {
+            pill(title: hasRest ? L("Rest \(Money.format(rest, currency: currency, decimals: true))") : L("Rest"),
+                 symbol: "arrow.down.to.line", isEnabled: hasRest) {
                 let restText = Money.editableString(rest)
                 if current.isEmpty || current.hasSuffix("+") {
                     partTexts[category.id] = current.isEmpty ? restText : current + " " + restText

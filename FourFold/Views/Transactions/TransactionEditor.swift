@@ -78,7 +78,7 @@ struct TransactionEditor: View {
     }
 
     private var amountMinor: Int? {
-        guard let value = Money.parse(amountText), value > 0 else { return nil }
+        guard let value = Money.parse(amountText), value > 0 || (kind == .expense && value < 0) else { return nil }
         return value
     }
 
@@ -104,7 +104,7 @@ struct TransactionEditor: View {
     /// A divided amount is valid when every part has an amount and they add up to the total.
     private var partsAddUp: Bool {
         let values = partValues
-        guard let amountMinor, values.allSatisfy({ ($0 ?? 0) > 0 }) else { return false }
+        guard let amountMinor, values.allSatisfy({ ($0 ?? 0) * amountMinor.signum() > 0 }) else { return false }
         return values.reduce(0) { $0 + ($1 ?? 0) } == amountMinor
     }
 
@@ -139,6 +139,8 @@ struct TransactionEditor: View {
                                         isFocused: $amountFocused, shrinksToFit: true)
                     }
                     .padding(.vertical, 6)
+                } footer: {
+                    if (amountMinor ?? 0) < 0 { MoneyBackNote() }
                 }
 
                 Section {
@@ -309,9 +311,10 @@ struct TransactionEditor: View {
         let sum = values.reduce(0) { $0 + ($1 ?? 0) }
         let total = amountMinor ?? 0
         let currency = account?.currencyCode ?? "NOK"
-        if sum > total { return L("\(Money.format(sum - total, currency: currency, decimals: true)) more than the amount.") }
-        if sum < total { return L("\(Money.format(total - sum, currency: currency, decimals: true)) left to place.") }
-        if values.contains(where: { ($0 ?? 0) <= 0 }) { return L("Every category needs an amount, or swipe it away.") }
+        let sign = total < 0 ? -1 : 1   // money back is divided in negative parts
+        if sum * sign > total * sign { return L("\(Money.format(abs(sum - total), currency: currency, decimals: true)) more than the amount.") }
+        if sum * sign < total * sign { return L("\(Money.format(abs(total - sum), currency: currency, decimals: true)) left to place.") }
+        if values.contains(where: { ($0 ?? 0) * sign <= 0 }) { return L("Every category needs an amount, or swipe it away.") }
         return L("Adds up to \(Money.format(total, currency: currency, decimals: true)) ✓")
     }
 
@@ -363,6 +366,16 @@ struct TransactionEditor: View {
         t.updatedAt = .now
         try? context.save()
         dismiss()
+    }
+}
+
+/// Shown under a negative price, so a minus typed by mistake is noticed.
+struct MoneyBackNote: View {
+    var body: some View {
+        Text("Money back: goes into the account and lowers what you have spent in the category.")
+            .font(.footnote)
+            .foregroundStyle(Theme.ink.opacity(0.6))
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -301,7 +301,7 @@ struct BillsView: View {
         switch bill.kind {
         case .income: return "+ \(text)"
         case .transfer: return text
-        case .expense: return "- \(text)"
+        case .expense: return Money.format(-amount, currency: currency, showSign: true)
         }
     }
 

@@ -355,7 +355,7 @@ struct TransactionRow: View {
     private var color: String {
         if transaction.kind == .transfer { return "8A9EA8" }
         if transaction.isSplit {
-            return transaction.categoryParts.max { $0.amountMinor < $1.amountMinor }?.category?.colorHex ?? "BFBFBF"
+            return transaction.categoryParts.max { abs($0.amountMinor) < abs($1.amountMinor) }?.category?.colorHex ?? "BFBFBF"
         }
         return transaction.category?.colorHex ?? "BFBFBF"
     }
@@ -391,7 +391,7 @@ struct TransactionRow: View {
         }
         switch transaction.kind {
         case .income: return Theme.incomeArc
-        case .expense: return Theme.ink
+        case .expense: return transaction.isMoneyBack ? Theme.incomeArc : Theme.ink
         case .transfer: return Theme.slateLight
         }
     }

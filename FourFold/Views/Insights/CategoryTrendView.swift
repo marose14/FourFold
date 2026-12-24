@@ -56,7 +56,7 @@ struct CategoryTrendView: View {
                     byChild[c.id, default: 0] += part.amountMinor
                 }
             }
-            if total > 0 {
+            if total != 0 {
                 entries.append(Entry(transaction: t, date: t.date, amount: total, byChild: byChild))
             }
         }

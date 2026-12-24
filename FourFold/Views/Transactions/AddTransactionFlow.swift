@@ -191,8 +191,11 @@ struct AddTransactionFlow: View {
     private var isDividing: Bool { chosen.count > 1 }
 
     private var split: SplitAmounts {
-        SplitAmounts(categories: chosen, totalText: amountText, partTexts: partTexts)
+        SplitAmounts(categories: chosen, totalText: amountText, partTexts: partTexts, allowsNegative: allowsNegative)
     }
+
+    /// A negative expense is money back. Not for a bill being set up, or an amount that follows a receipt's items.
+    private var allowsNegative: Bool { kind == .expense && !isTransfer && !isBillSetup && !editsItemsTotal }
 
     /// The transaction's amount (for a divided purchase: the total, once the parts add up).
     private var amountMinor: Int? {
@@ -200,7 +203,7 @@ struct AddTransactionFlow: View {
             let split = split
             return split.isReady ? split.total : nil
         }
-        guard let value = Money.parse(amountText), value > 0 else { return nil }
+        guard let value = Money.parse(amountText), value > 0 || (allowsNegative && value < 0) else { return nil }
         return value
     }
 
@@ -464,7 +467,7 @@ struct AddTransactionFlow: View {
                     variesNote
                 } else if isDividing && !editsItemsTotal {
                     SplitAmountsEditor(totalText: $amountText, partTexts: $partTexts,
-                                       categories: chosen, currency: currency)
+                                       categories: chosen, currency: currency, allowsNegative: allowsNegative)
                 } else {
                     singleAmount
                 }
@@ -542,6 +545,12 @@ struct AddTransactionFlow: View {
                     AmountField(text: $amountText,
                                 currencySymbol: Money.symbol(for: currency),
                                 focused: $amountFocused)
+                    if (amountMinor ?? 0) < 0 {
+                        MoneyBackNote()
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, Spacing.xl)
+                            .padding(.top, Spacing.m)
+                    }
                     if kind == .income && !isTransfer {
                         givingSplit
                             .padding(.top, Spacing.l)
