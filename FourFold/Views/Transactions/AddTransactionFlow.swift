@@ -11,6 +11,7 @@ import SwiftData
 /// across them (see `SplitAmountsEditor`); it is still one transaction on the account.
 /// For income, part of the amount (10% by default) is set aside in the giving bucket.
 /// The account remembers: a new expense or income starts on the account used for the last one.
+/// An expense isn't asked about it: it goes straight from the date to the summary, where the account can be changed.
 /// Editing an existing transaction still uses `TransactionEditor`.
 ///
 /// The same steps set up a recurring bill (`Purpose.newBill` / `.editBill`): the date is the
@@ -79,6 +80,8 @@ struct AddTransactionFlow: View {
     /// Incomes: the share to give when it was typed here or comes from the bill. Otherwise the category decides.
     @State private var chosenGivePercent: Double?
     @State private var editingGivePercent = false
+    /// The accounts are open over the summary, to change it for an expense.
+    @State private var choosingAccount = false
     @State private var givePercentText = ""
     @State private var addingCategory: NewCategoryRequest?
     /// The calculator is open on the amount.
@@ -236,11 +239,15 @@ struct AddTransactionFlow: View {
         categories.filter { $0.kind == kind && $0.parent == nil && !$0.isArchived }
     }
 
+    /// A new expense takes the account of the last one, and it is changed on the summary (see `accountSheet`).
+    private var skipsAccount: Bool { isTransaction && kind == .expense && !activeAccounts.isEmpty }
+
     /// The steps this flow goes through: categories for expenses and income,
     /// FROM and TO accounts instead for transfers.
     private func isUsed(_ step: Step) -> Bool {
         switch step {
         case .category: return !isTransfer
+        case .account: return !skipsAccount
         case .toAccount: return isTransfer
         default: return true
         }
@@ -341,6 +348,7 @@ struct AddTransactionFlow: View {
         .sheet(item: $addingCategory) { request in
             CategoryEditor(kind: request.kind, parent: request.parent)
         }
+        .sheet(isPresented: $choosingAccount) { accountSheet }
         .alert(L("Give away"), isPresented: $editingGivePercent) {
             TextField(L("Percent"), text: $givePercentText)
                 .keyboardType(.decimalPad)
@@ -703,6 +711,22 @@ struct AddTransactionFlow: View {
         }
     }
 
+    /// The accounts to choose from when there is no step for it.
+    private var accountSheet: some View {
+        VStack(spacing: 0) {
+            StepTopBar(closes: true) { choosingAccount = false }
+            StepPage(title: L("Choose account")) {
+                accountGrid(selected: account?.id) { item in
+                    account = item
+                    accountIsFixed = true
+                    choosingAccount = false
+                }
+            }
+        }
+        .padding(.top, Spacing.s)
+        .background(Theme.background.ignoresSafeArea())
+    }
+
     /// Transfers: where the money goes. The FROM account can't be picked again.
     private var toAccountStep: some View {
         StepPage(title: L("To account")) {
@@ -1001,7 +1025,9 @@ struct AddTransactionFlow: View {
         if let account {
             VStack(spacing: Spacing.xs) {
                 SectionHeader(text: account.type.group.title)
-                Button { change(.account) } label: {
+                Button {
+                    if skipsAccount { choosingAccount = true } else { change(.account) }
+                } label: {
                     AccountTile(account: account)
                         .frame(width: 120)
                 }

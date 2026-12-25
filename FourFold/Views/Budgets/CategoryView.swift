@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// One category: its sub-categories as circles (when it has any), then its transactions month by month.
+/// One category: its sub-categories as circles, with one to add more, then its transactions month by month.
 /// A category with sub-categories lists theirs too. "Edit" opens the category's editor.
 struct CategoryView: View {
     let category: MoneyCategory
@@ -42,8 +42,11 @@ struct CategoryView: View {
 
     private var page: some View {
         CategoryTransactionList(ids: CategoryHistory.ids(of: category), start: $start) {
-            if !(category.children ?? []).isEmpty {
-                CategoryGrid(categories: children, onEdit: { editingCategory = $0 }, onDelete: { deletingChild = $0 }) { child in
+            // A sub-category can't have its own.
+            if category.parent == nil {
+                CategoryGrid(categories: children,
+                             addTitle: children.isEmpty ? L("Add new subcategory") : L("Add new"),
+                             onEdit: { editingCategory = $0 }, onDelete: { deletingChild = $0 }) { child in
                     openedCategory = child
                 } onAdd: {
                     addingCategory = NewCategoryRequest(kind: category.kind, parent: category)

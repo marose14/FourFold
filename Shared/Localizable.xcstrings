@@ -5268,6 +5268,16 @@
           }
         }
       }
+    },
+    "Add new subcategory" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ny underkategori"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

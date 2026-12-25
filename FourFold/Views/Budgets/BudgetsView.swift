@@ -154,6 +154,8 @@ struct CategoryGrid: View {
     var showsBadges: Bool = true
     /// The chosen categories, shown with a border.
     var selectedIDs: Set<UUID> = []
+    /// The text on the last circle.
+    var addTitle: String = L("Add new")
     /// With these, holding a circle shows a menu, and it can be dragged to another place. Not inside a `List` (see `RowBox`).
     var onEdit: ((MoneyCategory) -> Void)? = nil
     var onDelete: ((MoneyCategory) -> Void)? = nil
@@ -177,7 +179,7 @@ struct CategoryGrid: View {
             circle(for: category)
         } trailing: {
             Button(action: onAdd) {
-                CircleTile(symbol: "plus", title: L("Add new"), colorHex: Theme.beigeHex)
+                CircleTile(symbol: "plus", title: addTitle, colorHex: Theme.beigeHex)
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Add category")
