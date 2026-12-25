@@ -13,6 +13,8 @@ struct BudgetsView: View {
     @State private var addingBudget = false
     @State private var addingCategory: NewCategoryRequest?
     @State private var openedCategory: MoneyCategory?
+    @State private var editingCategory: MoneyCategory?
+    @State private var deletingCategory: MoneyCategory?
     @State private var addingDestination = false
     @State private var destinationName = ""
     /// Show archived budgets and categories (dimmed). Off by default, like on Accounts.
@@ -40,35 +42,39 @@ struct BudgetsView: View {
     var body: some View {
         let categories = sort.sorted(categories) { CategorySort.counts(in: transactions) }
         NavigationStack {
-            List {
-                Section {
-                    if budgets.isEmpty {
-                        Text("No budgets yet").foregroundStyle(.secondary)
-                    } else if visibleBudgets.isEmpty {
-                        Text("All budgets are archived").foregroundStyle(.secondary)
-                    }
-                    ForEach(visibleBudgets) { budget in
-                        Button {
-                            editingBudget = budget
-                        } label: {
-                            BudgetRow(budget: budget, spent: Stats.spent(on: budget, transactions))
-                                .opacity(budget.isArchived ? 0.45 : 1)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.l) {
+                    RowBox {
+                        Text("Budgets")
+                    } content: {
+                        if budgets.isEmpty {
+                            Text("No budgets yet").foregroundStyle(.secondary).boxRow(divider: true)
+                        } else if visibleBudgets.isEmpty {
+                            Text("All budgets are archived").foregroundStyle(.secondary).boxRow(divider: true)
                         }
-                        .buttonStyle(.plain)
+                        ForEach(visibleBudgets) { budget in
+                            Button {
+                                editingBudget = budget
+                            } label: {
+                                BudgetRow(budget: budget, spent: Stats.spent(on: budget, transactions))
+                                    .opacity(budget.isArchived ? 0.45 : 1)
+                                    .boxRow(divider: true)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Button {
+                            addingBudget = true
+                        } label: {
+                            Label("Add budget", systemImage: "plus").boxRow()
+                        }
                     }
-                    Button {
-                        addingBudget = true
-                    } label: {
-                        Label("Add budget", systemImage: "plus")
-                    }
-                } header: {
-                    Text("Budgets")
-                }
 
-                categorySection(.expense, title: L("Expense categories"), categories)
-                categorySection(.income, title: L("Income categories"), categories)
+                    categorySection(.expense, title: L("Expense categories"), categories)
+                    categorySection(.income, title: L("Income categories"), categories)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, Spacing.s)
             }
-            .scrollContentBackground(.hidden)
             .background(Theme.background)
             .navigationTitle(L("Budgets"))   // L: an open page's heading follows a change of language
             .toolbar {
@@ -94,6 +100,10 @@ struct BudgetsView: View {
             .sheet(item: $addingCategory) { request in
                 CategoryEditor(kind: request.kind, parent: request.parent)
             }
+            .sheet(item: $editingCategory) { category in
+                CategoryEditor(existing: category)
+            }
+            .confirmsDeleting($deletingCategory)
             .alert(L("New travel destination"), isPresented: $addingDestination) {
                 TextField(L("Name, e.g. England 2026"), text: $destinationName)
                 Button(L("Cancel"), role: .cancel) {}
@@ -115,16 +125,15 @@ struct BudgetsView: View {
     }
 
     private func categorySection(_ kind: CategoryKind, title: String, _ categories: [MoneyCategory]) -> some View {
-        Section(title) {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            RowBoxHeader { Text(title) }
             CategoryGrid(categories: categories.filter {
                 $0.kind == kind && $0.parent == nil && (showArchived || !$0.isArchived)
-            }) { category in
+            }, onEdit: { editingCategory = $0 }, onDelete: { deletingCategory = $0 }) { category in
                 openedCategory = category
             } onAdd: {
                 addingCategory = NewCategoryRequest(kind: kind)
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: Spacing.xs, leading: 0, bottom: Spacing.xs, trailing: 0))
         }
     }
 }
@@ -145,28 +154,96 @@ struct CategoryGrid: View {
     var showsBadges: Bool = true
     /// The chosen categories, shown with a border.
     var selectedIDs: Set<UUID> = []
+    /// With these, holding a circle shows a menu, and it can be dragged to another place. Not inside a `List` (see `RowBox`).
+    var onEdit: ((MoneyCategory) -> Void)? = nil
+    var onDelete: ((MoneyCategory) -> Void)? = nil
     var onSelect: (MoneyCategory) -> Void
     var onAdd: () -> Void
 
+    @Environment(\.modelContext) private var context
+    @AppStorage(CategorySort.key) private var sort: CategorySort = .standard
+
+    /// Only your own order can be changed; the other ones decide the places themselves.
+    private var onMove: ((MoneyCategory, MoneyCategory) -> Void)? {
+        guard onEdit != nil, sort == .standard else { return nil }
+        return { category, target in
+            let all = FetchDescriptor<MoneyCategory>(sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.name)])
+            context.move(category, to: target, in: (try? context.fetch(all)) ?? [])
+        }
+    }
+
     var body: some View {
-        TileSection(title: nil, items: categories) { category in
-            Button {
-                onSelect(category)
-            } label: {
-                CircleTile(symbol: category.symbol,
-                           title: category.name,
-                           colorHex: category.colorHex,
-                           badge: showsBadges ? category.children?.count : nil,
-                           dimmed: category.isArchived,
-                           isSelected: selectedIDs.contains(category.id))
-            }
-            .buttonStyle(PressableStyle())
+        TileSection(title: nil, items: categories, onMove: onMove) { category in
+            circle(for: category)
         } trailing: {
             Button(action: onAdd) {
                 CircleTile(symbol: "plus", title: L("Add new"), colorHex: Theme.beigeHex)
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Add category")
+        }
+    }
+
+    @ViewBuilder
+    private func circle(for category: MoneyCategory) -> some View {
+        let button = Button {
+            onSelect(category)
+        } label: {
+            CircleTile(symbol: category.symbol,
+                       title: category.name,
+                       colorHex: category.colorHex,
+                       badge: showsBadges ? category.children?.count : nil,
+                       dimmed: category.isArchived,
+                       isSelected: selectedIDs.contains(category.id))
+        }
+        .buttonStyle(PressableStyle())
+
+        if let onEdit, let onDelete {
+            button
+                .tileOutline(Circle())
+                .contextMenu {
+                    Button(L("Edit"), systemImage: "pencil") { onEdit(category) }
+                    Button(category.isArchived ? L("Unarchive") : L("Archive"), systemImage: "archivebox") {
+                        category.isArchived.toggle()
+                        try? context.save()
+                    }
+                    if sort != .standard {
+                        Button(L("Sort by Default to move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {
+                            withAnimation { sort = .standard }
+                        }
+                    }
+                    Button(L("Delete"), systemImage: "trash", role: .destructive) { onDelete(category) }
+                }
+        } else {
+            button
+        }
+    }
+}
+
+extension View {
+    /// Asks before deleting the category, when there is one.
+    func confirmsDeleting(_ category: Binding<MoneyCategory?>) -> some View {
+        modifier(DeleteCategoryDialog(category: category))
+    }
+}
+
+private struct DeleteCategoryDialog: ViewModifier {
+    @Binding var category: MoneyCategory?
+    @Environment(\.modelContext) private var context
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(L("Delete \(category?.name ?? "")?"),
+                                   isPresented: Binding(get: { category != nil }, set: { if !$0 { category = nil } }),
+                                   titleVisibility: .visible) {
+            Button(L("Delete"), role: .destructive) {
+                let target = category
+                category = nil
+                if let target { context.remove(target) }
+                try? context.save()
+            }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L("Transactions in this category become uncategorized. Sub-categories and budgets for it are deleted."))
         }
     }
 }

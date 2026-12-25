@@ -47,7 +47,9 @@ struct AccountsView: View {
                             ForEach(AccountGroup.allCases) { group in
                                 let items = visible.filter { $0.type.group == group }
                                 if !items.isEmpty {
-                                    TileSection(title: group.title, items: items) { account in
+                                    TileSection(title: group.title, items: items, onMove: { account, target in
+                                        context.move(account, to: target, in: accounts)
+                                    }) { account in
                                         tile(for: account)
                                     }
                                 }
@@ -117,6 +119,7 @@ struct AccountsView: View {
             AccountTile(account: account)
         }
         .buttonStyle(PressableStyle())
+        .tileOutline(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
         .contextMenu {
             Button(L("Edit"), systemImage: "pencil") { sheet = .edit(account) }
             Button(account.isArchived ? L("Unarchive") : L("Archive"), systemImage: "archivebox") {

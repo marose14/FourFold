@@ -14,6 +14,7 @@ struct CategoryView: View {
     @State private var start = CategoryHistory.firstStart()
     @State private var openedCategory: MoneyCategory?
     @State private var editingCategory: MoneyCategory?
+    @State private var deletingChild: MoneyCategory?
     @State private var addingCategory: NewCategoryRequest?
 
     /// The category was deleted in its editor, so there is nothing left to read from it.
@@ -30,6 +31,7 @@ struct CategoryView: View {
         .sheet(item: $editingCategory, onDismiss: { if isGone { dismiss() } }) { c in
             CategoryEditor(existing: c)
         }
+        .confirmsDeleting($deletingChild)
         .sheet(item: $addingCategory) { request in
             CategoryEditor(kind: request.kind, parent: request.parent)
         }
@@ -41,14 +43,10 @@ struct CategoryView: View {
     private var page: some View {
         CategoryTransactionList(ids: CategoryHistory.ids(of: category), start: $start) {
             if !(category.children ?? []).isEmpty {
-                Section {
-                    CategoryGrid(categories: children) { child in
-                        openedCategory = child
-                    } onAdd: {
-                        addingCategory = NewCategoryRequest(kind: category.kind, parent: category)
-                    }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: Spacing.xs, leading: 0, bottom: Spacing.xs, trailing: 0))
+                CategoryGrid(categories: children, onEdit: { editingCategory = $0 }, onDelete: { deletingChild = $0 }) { child in
+                    openedCategory = child
+                } onAdd: {
+                    addingCategory = NewCategoryRequest(kind: category.kind, parent: category)
                 }
             }
         }
@@ -89,40 +87,43 @@ private struct CategoryTransactionList<Header: View>: View {
     var body: some View {
         let months = CategoryHistory.months(in: ids, transactions: transactions, splits: splits, from: start)
         let earlier = CategoryHistory.earlierStart(in: ids, splits: splits, before: start, context: context)
-        List {
-            header
-            ForEach(months) { month in
-                Section {
-                    ForEach(month.entries) { entry in
-                        Button {
-                            editing = entry.transaction
-                        } label: {
-                            TransactionRow(transaction: entry.transaction,
-                                           partAmount: entry.transaction.kind == .expense ? entry.amount : nil)
+        ScrollView {
+            LazyVStack(spacing: Spacing.l) {
+                header
+                ForEach(months) { month in
+                    RowBox {
+                        HStack {
+                            Text(month.id.heading(.dateTime.month(.wide).year()))
+                            Spacer()
+                            Text(Money.format(month.total, showSign: true))
                         }
-                        .buttonStyle(.plain)
-                    }
-                } header: {
-                    HStack {
-                        Text(month.id.heading(.dateTime.month(.wide).year()))
-                        Spacer()
-                        Text(Money.format(month.total, showSign: true))
+                    } content: {
+                        ForEach(month.entries) { entry in
+                            Button {
+                                editing = entry.transaction
+                            } label: {
+                                TransactionRow(transaction: entry.transaction,
+                                               partAmount: entry.transaction.kind == .expense ? entry.amount : nil)
+                                    .boxRow(divider: entry.id != month.entries.last?.id)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
+                if let earlier {
+                    // Reaching the end of the list fetches more months; the button is there in case it doesn't.
+                    Button("Show earlier months") { start = earlier }
+                        .frame(maxWidth: .infinity)
+                        .onAppear { start = earlier }
+                        // A new row each time, so it asks again if it is still on screen after more were fetched.
+                        .id(earlier)
+                } else if months.isEmpty {
+                    RowBox { Text("No transactions yet").foregroundStyle(.secondary).boxRow() }
+                }
             }
-            if let earlier {
-                // Reaching the end of the list fetches more months; the button is there in case it doesn't.
-                Button("Show earlier months") { start = earlier }
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
-                    .onAppear { start = earlier }
-                    // A new row each time, so it asks again if it is still on screen after more were fetched.
-                    .id(earlier)
-            } else if months.isEmpty {
-                Text("No transactions yet").foregroundStyle(.secondary)
-            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, Spacing.s)
         }
-        .scrollContentBackground(.hidden)
         .background(Theme.background)
         .sheet(item: $editing) { t in
             TransactionEditor(existing: t)

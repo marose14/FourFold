@@ -60,6 +60,8 @@ struct TileSection<Item: Identifiable, Tile: View, Trailing: View>: View {
     var title: String?
     let items: [Item]
     var columns: Int = 3
+    /// Puts the first item where the second one is, when you hold and drag a tile. nil: they can't be moved.
+    var onMove: ((Item, Item) -> Void)? = nil
     @ViewBuilder var tile: (Item) -> Tile
     @ViewBuilder var trailing: () -> Trailing
 
@@ -72,6 +74,7 @@ struct TileSection<Item: Identifiable, Tile: View, Trailing: View>: View {
                       spacing: Spacing.tileGap) {
                 ForEach(items) { item in
                     tile(item)
+                        .movable(item, in: items, onMove: onMove)
                 }
                 trailing()
             }
@@ -80,8 +83,9 @@ struct TileSection<Item: Identifiable, Tile: View, Trailing: View>: View {
 }
 
 extension TileSection where Trailing == EmptyView {
-    init(title: String?, items: [Item], columns: Int = 3, @ViewBuilder tile: @escaping (Item) -> Tile) {
-        self.init(title: title, items: items, columns: columns, tile: tile, trailing: { EmptyView() })
+    init(title: String?, items: [Item], columns: Int = 3, onMove: ((Item, Item) -> Void)? = nil,
+         @ViewBuilder tile: @escaping (Item) -> Tile) {
+        self.init(title: title, items: items, columns: columns, onMove: onMove, tile: tile, trailing: { EmptyView() })
     }
 }
 

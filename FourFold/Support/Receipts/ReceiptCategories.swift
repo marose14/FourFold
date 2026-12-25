@@ -27,13 +27,14 @@ enum ReceiptCategories {
     }
 
     /// Gift categories and travel destinations are never suggested: only you know when something is a gift or from a trip.
-    /// Always in the default order, since the first that fits is used: how you sort them must not change what is suggested.
+    /// In the order they were made, since the first that fits is used: how you sort or move them must not change
+    /// what is suggested.
     private static func usable(_ categories: [MoneyCategory]) -> [MoneyCategory] {
         categories.filter {
             $0.kind == .expense && !$0.isArchived && !($0.parent?.isArchived ?? false)
                 && !Preferences.isGift($0) && !Preferences.isTravel($0)
         }
-        .sorted { ($0.sortOrder, $0.name) < ($1.sortOrder, $1.name) }
+        .sorted { ($0.createdAt, $0.sortOrder, $0.name) < ($1.createdAt, $1.sortOrder, $1.name) }
     }
 
     // MARK: Items
