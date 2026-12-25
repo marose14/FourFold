@@ -4,7 +4,8 @@ import SwiftData
 /// Adding an expense or income one step at a time:
 /// expense or income → categories → amount → date → account → summary → save.
 ///
-/// Swipe left (or NEXT) to go on once the step has a value, swipe right (or the arrow) to go back.
+/// The steps are pages: swipe left (or NEXT) to go on once the step has a value, swipe right to go back.
+/// The arrow at the top, the button and the dots stay in place. The arrow closes the flow from any step.
 /// Tapping a choice (expense/income, account) also goes on straight away. Categories are
 /// different: tap one or more, then NEXT. With several, the price page divides the total
 /// across them (see `SplitAmountsEditor`); it is still one transaction on the account.
@@ -32,7 +33,7 @@ struct AddTransactionFlow: View {
         case payBill(RecurringBill, due: Date)
     }
 
-    enum Step: Int, Comparable {
+    enum Step: Int, Comparable, CaseIterable {
         case kind, category, amount, date, account, toAccount, summary
 
         static func < (a: Step, b: Step) -> Bool { a.rawValue < b.rawValue }
@@ -46,12 +47,14 @@ struct AddTransactionFlow: View {
     @Query(sort: [SortDescriptor(\MoneyCategory.sortOrder), SortDescriptor(\MoneyCategory.name)])
     private var categories: [MoneyCategory]
 
-    /// The step the flow opened on; going back from it closes the flow.
+    /// The step the flow opened on. Expense or income can only be changed when the flow began by asking.
     private let firstStep: Step
     private let purpose: Purpose
 
+    /// The page shown. While swiping it changes halfway, see `settledStep`.
     @State private var step: Step
-    @State private var movingForward = true
+    /// The page the flow last came to rest on.
+    @State private var settledStep: Step
     /// Set while one thing is changed from the summary: what it was before. DONE leads straight back to the summary.
     @State private var before: Answers?
     @State private var kind: CategoryKind
@@ -114,6 +117,7 @@ struct AddTransactionFlow: View {
         let start: Step = presetCategory != nil ? .amount : (kind != nil ? .category : .kind)
         firstStep = start
         _step = State(initialValue: start)
+        _settledStep = State(initialValue: start)
         _kind = State(initialValue: presetCategory?.kind ?? kind ?? .expense)
         _hasChosenKind = State(initialValue: presetCategory != nil || kind != nil)
         _chosen = State(initialValue: presetCategory.map { [$0] } ?? [])
@@ -142,6 +146,7 @@ struct AddTransactionFlow: View {
         }
         firstStep = start
         _step = State(initialValue: start)
+        _settledStep = State(initialValue: start)
         let bill: RecurringBill? = {
             switch purpose {
             case .editBill(let bill), .payBill(let bill, _): return bill
@@ -235,33 +240,23 @@ struct AddTransactionFlow: View {
         }
     }
 
-    private func step(after current: Step) -> Step? {
-        var next = Step(rawValue: current.rawValue + 1)
-        while let candidate = next, !isUsed(candidate) { next = Step(rawValue: candidate.rawValue + 1) }
-        return next
+    /// Every step of this flow, in order.
+    private var steps: [Step] {
+        Step.allCases.filter { isUsed($0) && ($0 != .kind || firstStep == .kind) }
     }
 
-    private func step(before current: Step) -> Step? {
-        var previous = Step(rawValue: current.rawValue - 1)
-        while let candidate = previous, !isUsed(candidate) { previous = Step(rawValue: candidate.rawValue - 1) }
-        return previous
+    /// The steps that can be opened now: up to the first one, from the page shown, that still needs an answer.
+    private var openSteps: [Step] {
+        let steps = steps
+        let shown = steps.firstIndex(of: step) ?? 0
+        let unanswered = steps.indices.first { $0 >= shown && !isAnswered(steps[$0]) } ?? steps.count - 1
+        // A page on its way out stays until it is off the screen.
+        let leaving = steps.firstIndex(of: settledStep) ?? 0
+        return Array(steps[...max(unanswered, leaving)])
     }
 
-    /// Progress bar: filled a quarter more by each of the four middle steps.
-    /// Hidden on the first and last screen.
-    private var progress: Double? {
-        if before != nil { return nil }
-        switch step {
-        case .kind, .summary: return nil
-        default:
-            let middle = [Step.category, .amount, .date, .account, .toAccount].filter(isUsed)
-            guard let index = middle.firstIndex(of: step) else { return nil }
-            return Double(index + 1) / Double(middle.count)
-        }
-    }
-
-    /// Whether the current step has a value, so NEXT and swiping left can go on.
-    private var canGoForward: Bool {
+    /// Whether a step has a value, so NEXT and swiping left can go on from it.
+    private func isAnswered(_ step: Step) -> Bool {
         switch step {
         case .kind: return hasChosenKind
         case .category: return !chosen.isEmpty
@@ -273,23 +268,61 @@ struct AddTransactionFlow: View {
         }
     }
 
-    /// The NEXT button at the bottom of a step.
-    private var next: StepAction {
-        StepAction(title: before == nil ? L("Next") : L("Done"), isEnabled: canGoForward, action: forward)
+    private var canGoForward: Bool { isAnswered(step) }
+
+    /// The price page is in place, so its calculator can be open.
+    private var isOnAmount: Bool { step == .amount && settledStep == .amount }
+
+    /// The button at the bottom: NEXT, or SAVE on the summary.
+    private var bottomAction: StepAction {
+        if step == .summary {
+            return StepAction(title: isBillSetup ? L("Save bill") : L("Save"), tint: saveTint,
+                              font: AppFont.primaryButton, isEnabled: canSave) {
+                // Not on a second tap on NEXT, while the summary is still on its way in.
+                if settledStep == .summary { save() }
+            }
+        }
+        if before != nil {
+            // Changing one thing from the summary. A half-finished change can be dropped.
+            return canGoForward ? StepAction(title: L("Done"), action: forward)
+                                : StepAction(title: L("Cancel"), action: cancelChange)
+        }
+        return StepAction(isEnabled: canGoForward, action: forward)
+    }
+
+    private var canSave: Bool {
+        (amountMinor != nil || leavesPriceOpen) && account != nil && unsortedCount == 0
+            && (!isTransfer || (toAccount != nil && toAccount?.id != account?.id))
     }
 
     // MARK: Body
 
     var body: some View {
-        ZStack {
-            currentStep
-                .id(step)
-                .transition(.asymmetric(
-                    insertion: .move(edge: movingForward ? .trailing : .leading),
-                    removal: .move(edge: movingForward ? .leading : .trailing)))
+        let steps = steps, openSteps = openSteps
+        VStack(spacing: 0) {
+            StepTopBar { dismiss() }
+                .overlay(alignment: .topTrailing) {
+                    topAccessory
+                        .padding(.trailing, Spacing.screen)
+                }
+                .zIndex(1)   // GIVE AWAY hangs a little over the page
+            StepPager(pages: openSteps, current: $step, onSettle: settle, page: page)
+            StepButton(action: bottomAction)
+            PageDots(count: steps.count, openCount: openSteps.count, selection: Binding(
+                get: { steps.firstIndex(of: step) ?? 0 },
+                set: { if $0 < openSteps.count { go(to: steps[$0]) } }))
+                .padding(.bottom, Spacing.xxs)
         }
         .background(Theme.background.ignoresSafeArea())
-        .simultaneousGesture(swipe)
+        .onChange(of: step) { old, new in
+            noteFocused = false
+            payeeFocused = false
+            if old == .amount { useTypedTotal() }
+            if new == .summary { before = nil }
+        }
+        .onChange(of: isOnAmount, initial: true) {
+            amountFocused = isOnAmount && !leavesPriceOpen && (!isDividing || editsItemsTotal)
+        }
         .sheet(item: $addingCategory) { request in
             CategoryEditor(kind: request.kind, parent: request.parent)
         }
@@ -359,8 +392,18 @@ struct AddTransactionFlow: View {
         }
     }
 
+    /// At the right of the back arrow: the share to give away, or the scan icon.
     @ViewBuilder
-    private var currentStep: some View {
+    private var topAccessory: some View {
+        switch step {
+        case .amount where kind == .income && !isTransfer: givePercentButton
+        case .category, .amount: scanButton
+        default: EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ step: Step) -> some View {
         switch step {
         case .kind: kindStep
         case .category: categoryStep
@@ -375,7 +418,7 @@ struct AddTransactionFlow: View {
     // MARK: Steps
 
     private var kindStep: some View {
-        StepScreen(title: nil, progress: progress, bottomAction: next, onBack: back) {
+        StepPage {
             VStack(spacing: isBillSetup ? Spacing.xl : Spacing.xl * 2) {
                 BigButton(title: L("Expense"), tint: Theme.liabilityTile, height: Size.choiceButtonHeight,
                           isSelected: hasChosenKind && !isTransfer && kind == .expense) {
@@ -419,10 +462,13 @@ struct AddTransactionFlow: View {
     }
 
     private var categoryStep: some View {
-        StepScreen(title: openedParent?.name, progress: progress, bottomAction: next, onBack: back) {
+        StepPage {
             ScrollView {
                 let shown = openedParent.map { [$0] + sortedChildren(of: $0) } ?? topCategories
                 VStack(spacing: Spacing.m) {
+                    if let openedParent {
+                        allCategoriesButton(from: openedParent)
+                    }
                     chosenSummary
                     CategoryGrid(categories: shown, showsBadges: openedParent == nil,
                                  selectedIDs: selectedCategoryIDs(among: shown)) { tapped in
@@ -437,10 +483,28 @@ struct AddTransactionFlow: View {
                 }
                 .padding(Spacing.screen)
             }
-        } accessory: {
-            scanButton
         }
         .sensoryFeedback(.selection, trigger: chosen.map(\.id))
+    }
+
+    /// ‹ FOOD, above the sub-categories: back to all the categories.
+    private func allCategoriesButton(from parent: MoneyCategory) -> some View {
+        Button {
+            withAnimation { openedParent = nil }
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: "chevron.left")
+                    .font(AppFont.icon(17, weight: .semibold))
+                Text(parent.name.uppercased())
+                    .font(AppFont.stepTitle)
+                    .tracking(Tracking.caps)
+            }
+            .foregroundStyle(Theme.ink)
+            .frame(minHeight: Size.tapTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel("Back to all categories")
     }
 
     /// "Choose one or more" until something is picked, then the picks ("Groceries, Household").
@@ -459,8 +523,8 @@ struct AddTransactionFlow: View {
 
     private var amountStep: some View {
         // When dividing, the TOTAL row takes the title's place, leaving room for the category boxes.
-        StepScreen(title: isDividing && !leavesPriceOpen && !editsItemsTotal ? nil : (kind == .income || isTransfer ? L("Amount") : L("Price")),
-                   progress: progress, bottomAction: next, onBack: back) {
+        StepPage(title: isDividing && !leavesPriceOpen && !editsItemsTotal ? nil : (kind == .income || isTransfer ? L("Amount") : L("Price")),
+                 titleInset: kind == .income && !isTransfer ? Spacing.m : 0) {
             VStack(spacing: Spacing.s) {
                 if isBillSetup {
                     priceTypePicker
@@ -469,19 +533,14 @@ struct AddTransactionFlow: View {
                     variesNote
                 } else if isDividing && !editsItemsTotal {
                     SplitAmountsEditor(totalText: $amountText, partTexts: $partTexts,
-                                       categories: chosen, currency: currency, allowsNegative: allowsNegative)
+                                       categories: chosen, currency: currency, allowsNegative: allowsNegative,
+                                       isOpen: isOnAmount)
+                        .padding(.top, kind == .income ? Spacing.m : 0)   // below GIVE AWAY
                 } else {
                     singleAmount
                 }
             }
-        } accessory: {
-            if kind == .income && !isTransfer {
-                givePercentButton
-            } else {
-                scanButton
-            }
         }
-        .onAppear { if !isDividing || editsItemsTotal { amountFocused = true } }
         .onChange(of: amountFocused) { _, focused in
             // The calculator's own DONE is enough when only the price is being changed.
             if !focused, before != nil, step == .amount, !isBillSetup, kind == .expense { forward() }
@@ -595,8 +654,7 @@ struct AddTransactionFlow: View {
     private var percentText: String { "\(TransactionEditor.percentString(givePercent))%" }
 
     private var dateStep: some View {
-        StepScreen(title: isBillSetup ? L("Starting date") : L("Date"), progress: progress,
-                   bottomAction: next, onBack: back) {
+        StepPage(title: isBillSetup ? L("Starting date") : L("Date")) {
             VStack(spacing: Spacing.m) {
                 Spacer()
                 Card {
@@ -616,8 +674,7 @@ struct AddTransactionFlow: View {
     }
 
     private var accountStep: some View {
-        StepScreen(title: isTransfer ? L("From account") : L("Choose account"), progress: progress,
-                   bottomAction: next, onBack: back) {
+        StepPage(title: isTransfer ? L("From account") : L("Choose account")) {
             accountGrid(selected: account?.id) { item in
                 account = item
                 accountIsFixed = true
@@ -633,7 +690,7 @@ struct AddTransactionFlow: View {
 
     /// Transfers: where the money goes. The FROM account can't be picked again.
     private var toAccountStep: some View {
-        StepScreen(title: L("To account"), progress: progress, bottomAction: next, onBack: back) {
+        StepPage(title: L("To account")) {
             accountGrid(selected: toAccount?.id, excluding: account?.id) { item in
                 toAccount = item
                 go(to: .summary)
@@ -667,13 +724,7 @@ struct AddTransactionFlow: View {
 
     /// Everything chosen so far; tap a part to change it.
     private var summaryStep: some View {
-        StepScreen(title: nil, progress: progress,
-                   bottomAction: StepAction(title: isBillSetup ? L("Save bill") : L("Save"), tint: saveTint,
-                                            font: AppFont.primaryButton,
-                                            isEnabled: (amountMinor != nil || leavesPriceOpen) && account != nil && unsortedCount == 0
-                                                && (!isTransfer || (toAccount != nil && toAccount?.id != account?.id)),
-                                            action: save),
-                   onBack: back) {
+        StepPage {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: Spacing.l) {
@@ -981,19 +1032,6 @@ struct AddTransactionFlow: View {
 
     // MARK: Navigation
 
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 30)
-            .onEnded { value in
-                let dx = value.translation.width
-                guard abs(dx) > abs(value.translation.height), abs(dx) > 60 else { return }
-                if dx < 0 {
-                    if canGoForward { forward() }
-                } else {
-                    back()
-                }
-            }
-    }
-
     private struct ItemList: Identifiable {
         let id = UUID()
         /// The categories just picked for the items, shown even before there is anything in them.
@@ -1022,16 +1060,16 @@ struct AddTransactionFlow: View {
     private var needsAmounts: Bool { amountMinor == nil && !leavesPriceOpen && !editsItemsTotal }
 
     private func go(to next: Step) {
-        if step == .amount { useTypedTotal() }
-        if next == .summary {
-            before = nil
-            openedParent = nil
-        }
-        amountFocused = false
-        withAnimation(.easeInOut(duration: 0.3)) {
-            movingForward = next > step
-            step = next
-        }
+        withAnimation(.easeInOut(duration: 0.3)) { step = next }
+    }
+
+    /// The pages have come to rest, after a swipe or `go(to:)`.
+    private func settle(on settled: Step) {
+        guard settled == step, settled != settledStep else { return }
+        settledStep = settled
+        if settled == .kind || settled == .summary { openedParent = nil }
+        // Swiped on from the category page: the items follow, as they do with NEXT.
+        if settled > .category, !followsItems { _ = sortItemsIntoChosen() }
     }
 
     private func forward() {
@@ -1041,38 +1079,26 @@ struct AddTransactionFlow: View {
             go(to: needsAmounts ? .amount : .summary)
             return
         }
-        guard let next = step(after: step) else { return }
-        go(to: next)
+        guard let index = steps.firstIndex(of: step), index + 1 < steps.count else { return }
+        go(to: steps[index + 1])
     }
 
-    private func back() {
-        if step == .category, openedParent != nil {
-            withAnimation { openedParent = nil }
-            return
-        }
-        if let before {
-            // Half-finished changes are dropped.
-            if !canGoForward || needsAmounts || (step == .category && !items.isEmpty) {
-                chosen = before.chosen
-                partTexts = before.partTexts
-                amountText = before.amountText
-                priceVaries = before.priceVaries
-                account = before.account
-                toAccount = before.toAccount
-                followsItems = before.followsItems
-                if followsItems { typesAmounts = false }
-            }
-            go(to: .summary)
-            return
-        }
-        guard step != firstStep, let previous = step(before: step) else {
-            dismiss()
-            return
-        }
-        go(to: previous)
+    /// Back to the summary as it was before the change.
+    private func cancelChange() {
+        guard let before else { return }
+        chosen = before.chosen
+        partTexts = before.partTexts
+        amountText = before.amountText
+        priceVaries = before.priceVaries
+        account = before.account
+        toAccount = before.toAccount
+        followsItems = before.followsItems
+        if followsItems { typesAmounts = false }
+        go(to: .summary)
     }
 
     private func choose(_ newKind: CategoryKind) {
+        before = nil   // the other steps follow again
         setKind(newKind)
         go(to: .category)
     }
@@ -1232,6 +1258,7 @@ struct AddTransactionFlow: View {
 
     /// A transfer has no categories; its money leaves the everyday account by default.
     private func chooseTransfer() {
+        before = nil
         chosen = []
         partTexts = [:]
         openedParent = nil

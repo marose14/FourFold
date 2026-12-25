@@ -86,6 +86,8 @@ struct SplitAmountsEditor: View {
     let categories: [MoneyCategory]
     let currency: String
     var allowsNegative = false
+    /// The page with the boxes is in place, so the calculator can be open.
+    var isOpen = true
 
     private enum Field: Hashable {
         case total
@@ -137,7 +139,11 @@ struct SplitAmountsEditor: View {
         }
         .padding(.top, Spacing.xs)
         .animation(.easeOut(duration: 0.2), value: focus)
-        .onAppear {
+        .onChange(of: isOpen, initial: true) {
+            guard isOpen else {
+                focus = nil
+                return
+            }
             // Start where there is something to type: the total, else the first empty box.
             if split.typedTotal == nil {
                 focus = .total

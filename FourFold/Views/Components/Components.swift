@@ -101,9 +101,11 @@ struct PressableStyle: ButtonStyle {
     }
 }
 
-/// The page indicator dots under the home pager.
+/// The page indicator dots under the home pager, and under the steps of a new expense or income.
 struct PageDots: View {
     let count: Int
+    /// How many of the pages can be opened now, from the first. nil: all of them.
+    var openCount: Int? = nil
     @Binding var selection: Int
 
     var body: some View {
@@ -121,6 +123,7 @@ struct PageDots: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .allowsHitTesting(index < openCount ?? count)
                 .accessibilityLabel("Page \(index + 1) of \(count)")
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
