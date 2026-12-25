@@ -260,6 +260,7 @@ struct MenuView: View {
             UserDefaults.standard.removeObject(forKey: Preferences.itemCategoriesKey)
             UserDefaults.standard.removeObject(forKey: Preferences.giftCategoriesKey)
             UserDefaults.standard.removeObject(forKey: Preferences.travelCategoriesKey)
+            UserDefaults.standard.removeObject(forKey: Preferences.nonGivingIncomeKey)
             UserDefaults.standard.removeObject(forKey: Preferences.defaultGivePercentKey)
             // Closes the menu and starts over with the welcome.
             dismiss()

@@ -779,7 +779,7 @@ struct CategoryPage: View {
     private func emptyPie(_ items: [CategorySlice]) -> some View {
         ZStack {
             Circle().fill(Theme.beige)
-            Text(!items.isEmpty ? L("MORE BACK\nTHAN SPENT") : opened.map { "NO \($0.name.uppercased())\nTHIS MONTH" } ?? "NO EXPENSES\nTHIS MONTH")
+            Text(!items.isEmpty ? L("MORE BACK\nTHAN SPENT") : opened.map { L("NO \($0.name.uppercased())\nTHIS MONTH") } ?? L("NO EXPENSES\nTHIS MONTH"))
                 .multilineTextAlignment(.center)
                 .font(.system(size: 16))
                 .foregroundStyle(Theme.ink)

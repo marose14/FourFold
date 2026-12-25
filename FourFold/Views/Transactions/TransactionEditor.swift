@@ -53,7 +53,7 @@ struct TransactionEditor: View {
         })
         _payee = State(initialValue: existing?.payee ?? "")
         _note = State(initialValue: existing?.note ?? "")
-        _givePercentText = State(initialValue: Self.percentString(existing?.givePercent ?? Preferences.givePercent))
+        _givePercentText = State(initialValue: Self.percentString(existing?.givePercent ?? Preferences.givePercent(for: [presetCategory].compactMap { $0 })))
     }
 
     private var activeAccounts: [Account] {
@@ -83,6 +83,10 @@ struct TransactionEditor: View {
     }
 
     private var isDividing: Bool { kind != .transfer && parts.count > 1 }
+
+    private var chosenCategories: [MoneyCategory] {
+        isDividing ? parts.compactMap(\.category) : [category].compactMap { $0 }
+    }
 
     private var receiptID: UUID? {
         switch receiptChange {
@@ -215,6 +219,11 @@ struct TransactionEditor: View {
                     Button("Save") { save() }
                         .disabled(!isValid)
                 }
+            }
+            .onChange(of: chosenCategories.map(\.id)) {
+                // A new income starts with its category's share; a saved one keeps its own.
+                guard existing == nil, kind == .income else { return }
+                givePercentText = Self.percentString(Preferences.givePercent(for: chosenCategories))
             }
             .onChange(of: kind) { _, newKind in
                 if newKind == .transfer {

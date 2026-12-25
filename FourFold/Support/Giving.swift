@@ -93,6 +93,29 @@ enum Preferences {
         UserDefaults.standard.set(min(max(percent, 0), 100), forKey: defaultGivePercentKey)
     }
 
+    /// Income categories that new incomes give nothing from. Only the exceptions are kept, so any other category gives.
+    static let nonGivingIncomeKey = "nonGivingIncomeCategories"
+
+    /// Whether incomes in the category start with the usual share to give. Inside a category that doesn't, none do.
+    static func givesFromIncome(_ category: MoneyCategory) -> Bool {
+        !isMarkedAsNonGiving(category) && !(category.parent.map(isMarkedAsNonGiving) ?? false)
+    }
+
+    static func isMarkedAsNonGiving(_ category: MoneyCategory) -> Bool {
+        UserDefaults.standard.stringArray(forKey: nonGivingIncomeKey)?.contains(category.id.uuidString) ?? false
+    }
+
+    static func markAsNonGiving(_ category: MoneyCategory, _ isNonGiving: Bool) {
+        var ids = Set(UserDefaults.standard.stringArray(forKey: nonGivingIncomeKey) ?? [])
+        if isNonGiving { ids.insert(category.id.uuidString) } else { ids.remove(category.id.uuidString) }
+        UserDefaults.standard.set(ids.sorted(), forKey: nonGivingIncomeKey)
+    }
+
+    /// The share a new income starts with: 0 when none of its categories give, else the usual one.
+    static func givePercent(for categories: [MoneyCategory]) -> Double {
+        categories.isEmpty || categories.contains(where: givesFromIncome) ? givePercent : 0
+    }
+
     static func lastAccountKey(for kind: CategoryKind) -> String {
         kind == .income ? lastIncomeAccountKey : lastExpenseAccountKey
     }

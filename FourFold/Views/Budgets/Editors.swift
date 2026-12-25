@@ -21,6 +21,8 @@ struct CategoryEditor: View {
     @State private var isArchived: Bool
     @State private var isGiving: Bool
     @State private var isGift: Bool
+    /// Incomes: new ones start with the usual share to give.
+    @State private var givesFromIncome: Bool
     @State private var confirmDelete = false
 
     /// - Parameter parent: for a new category, puts it inside this one.
@@ -36,6 +38,7 @@ struct CategoryEditor: View {
         _isArchived = State(initialValue: existing?.isArchived ?? false)
         _isGiving = State(initialValue: existing?.isGiving ?? false)
         _isGift = State(initialValue: existing.map(Preferences.isMarkedAsGift) ?? false)
+        _givesFromIncome = State(initialValue: !(existing.map(Preferences.isMarkedAsNonGiving) ?? false))
     }
 
     /// Only top-level categories of the same kind can be parents (two levels max).
@@ -103,6 +106,14 @@ struct CategoryEditor: View {
                     }
                 }
 
+                if kind == .income && (parent.map(Preferences.givesFromIncome) ?? true) {
+                    Section {
+                        Toggle("Give away a share", isOn: $givesFromIncome)
+                    } footer: {
+                        Text("New incomes here (and in its sub-categories) start with the share set in the menu. When this is off, they start at 0%. You can still change it for each income.")
+                    }
+                }
+
                 Section {
                     Toggle("Archived", isOn: $isArchived)
                 } footer: {
@@ -160,6 +171,7 @@ struct CategoryEditor: View {
         category.isArchived = isArchived
         category.isGiving = kind == .expense && category.parent == nil && isGiving
         Preferences.markAsGift(category, kind == .expense && isGift)
+        Preferences.markAsNonGiving(category, kind == .income && !givesFromIncome)
         try? context.save()
         dismiss()
     }

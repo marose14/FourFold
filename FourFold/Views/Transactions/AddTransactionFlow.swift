@@ -73,8 +73,8 @@ struct AddTransactionFlow: View {
     /// True when the account came from the caller or was picked here, so it is not replaced
     /// by the remembered account when switching between expense and income.
     @State private var accountIsFixed: Bool
-    /// Incomes: the share set aside for giving, in percent.
-    @State private var givePercent = Preferences.givePercent
+    /// Incomes: the share to give when it was typed here or comes from the bill. Otherwise the category decides.
+    @State private var chosenGivePercent: Double?
     @State private var editingGivePercent = false
     @State private var givePercentText = ""
     @State private var addingCategory: NewCategoryRequest?
@@ -181,6 +181,8 @@ struct AddTransactionFlow: View {
     /// SAVE button colour: pink for expenses, beige for income (as in Figma).
     private var saveTint: Color { kind == .income || isTransfer ? Theme.beige : Theme.liabilityTile }
 
+    /// Incomes: the share set aside for giving, in percent.
+    private var givePercent: Double { chosenGivePercent ?? Preferences.givePercent(for: chosen) }
     private var giveAmount: Int { Giving.share(of: amountMinor ?? 0, percent: givePercent) }
     private var keepAmount: Int { (amountMinor ?? 0) - giveAmount }
 
@@ -297,7 +299,7 @@ struct AddTransactionFlow: View {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Save")) {
                 if let value = Double(givePercentText.replacingOccurrences(of: ",", with: ".")) {
-                    givePercent = min(max(value, 0), 100)
+                    chosenGivePercent = min(max(value, 0), 100)
                 }
             }
         } message: {
@@ -339,7 +341,7 @@ struct AddTransactionFlow: View {
         chosen = isTransfer ? [] : bill.categories(in: categories)
         account = activeAccounts.first { $0.id == bill.accountID }
         toAccount = bill.isTransfer ? activeAccounts.first { $0.id == bill.toAccountID } : nil
-        givePercent = bill.givePercent
+        chosenGivePercent = bill.givePercent
         // Bills made before the name field was removed keep their name as the description.
         note = bill.note.isEmpty ? bill.name : bill.note
         let monthPrice: Int? = {

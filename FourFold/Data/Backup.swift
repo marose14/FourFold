@@ -63,6 +63,8 @@ struct CategoryDTO: Codable {
     var isGift: Bool? = nil
     /// A travel destination (see `Preferences.isTravel`).
     var isTravel: Bool? = nil
+    /// An income category that gives nothing (see `Preferences.isMarkedAsNonGiving`); nil in backups from before that.
+    var isNonGiving: Bool? = nil
 }
 
 struct TransactionDTO: Codable {
@@ -198,7 +200,8 @@ enum BackupService {
                         parentID: $0.parent?.id, isArchived: $0.isArchived, sortOrder: $0.sortOrder,
                         createdAt: $0.createdAt, isGiving: $0.isGiving,
                         isGift: Preferences.isMarkedAsGift($0),
-                        isTravel: Preferences.isMarkedAsTravel($0))
+                        isTravel: Preferences.isMarkedAsTravel($0),
+                        isNonGiving: Preferences.isMarkedAsNonGiving($0))
         }
         file.transactions = transactions.map {
             TransactionDTO(id: $0.id, date: $0.date, amountMinor: $0.amountMinor, kind: $0.kindRaw,
@@ -373,6 +376,7 @@ enum BackupService {
             c.isGiving = dto.isGiving ?? false
             if let isGift = dto.isGift { Preferences.markAsGift(c, isGift) }
             if dto.isTravel == true { Preferences.markAsTravel(c) }
+            if let isNonGiving = dto.isNonGiving { Preferences.markAsNonGiving(c, isNonGiving) }
             summary.categories += 1
         }
         for dto in backup.categories {

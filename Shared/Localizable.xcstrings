@@ -2183,6 +2183,16 @@
         }
       }
     },
+    "Give away a share" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gi bort en andel"
+          }
+        }
+      }
+    },
     "Given" : {
       "localizations" : {
         "nb" : {
@@ -3189,6 +3199,16 @@
         }
       }
     },
+    "New incomes here (and in its sub-categories) start with the share set in the menu. When this is off, they start at 0%. You can still change it for each income." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nye inntekter her (og i underkategoriene) starter med andelen du har valgt i menyen. Når dette er av, starter de på 0 %. Du kan fortsatt endre den for hver inntekt."
+          }
+        }
+      }
+    },
     "New travel destination" : {
       "localizations" : {
         "nb" : {
@@ -3250,7 +3270,6 @@
       }
     },
     "NO %@\nTHIS MONTH" : {
-      "extractionState" : "stale",
       "localizations" : {
         "nb" : {
           "stringUnit" : {
@@ -3311,7 +3330,6 @@
       }
     },
     "NO EXPENSES\nTHIS MONTH" : {
-      "extractionState" : "stale",
       "localizations" : {
         "nb" : {
           "stringUnit" : {
