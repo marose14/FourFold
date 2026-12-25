@@ -6,8 +6,7 @@ import SwiftData
 struct CategoryEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: [SortDescriptor(\MoneyCategory.sortOrder), SortDescriptor(\MoneyCategory.name)])
-    private var categories: [MoneyCategory]
+    @SortedCategories() private var categories: [MoneyCategory]
 
     private let existing: MoneyCategory?
     private let existingID: UUID?
@@ -182,8 +181,7 @@ struct CategoryEditor: View {
 struct BudgetEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: [SortDescriptor(\MoneyCategory.sortOrder), SortDescriptor(\MoneyCategory.name)])
-    private var categories: [MoneyCategory]
+    @SortedCategories() private var categories: [MoneyCategory]
     @Query private var budgets: [Budget]
 
     private let existing: Budget?

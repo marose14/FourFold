@@ -44,8 +44,7 @@ struct AddTransactionFlow: View {
 
     @Query(sort: [SortDescriptor(\Account.sortOrder), SortDescriptor(\Account.name)])
     private var accounts: [Account]
-    @Query(sort: [SortDescriptor(\MoneyCategory.sortOrder), SortDescriptor(\MoneyCategory.name)])
-    private var categories: [MoneyCategory]
+    @SortedCategories() private var categories: [MoneyCategory]
 
     /// The step the flow opened on. Expense or income can only be changed when the flow began by asking.
     private let firstStep: Step
@@ -288,12 +287,18 @@ struct AddTransactionFlow: View {
             }
         }
         if before != nil {
-            // Changing one thing from the summary. A half-finished change can be dropped.
-            return canGoForward ? StepAction(title: L("Done"), action: forward)
-                                : StepAction(title: L("Cancel"), action: cancelChange)
+            // Changing one thing from the summary. BACK drops the change.
+            return StepAction(title: L("Done"), isEnabled: canGoForward, action: forward)
         }
-        return StepAction(isEnabled: canGoForward, action: forward)
+        return StepAction(isEnabled: canGoForward, hasArrow: true, action: forward)
     }
+
+    private var canGoBack: Bool {
+        before != nil || isInSubcategories || step != steps.first
+    }
+
+    /// The sub-categories of one category are shown, so BACK goes to all the categories first.
+    private var isInSubcategories: Bool { step == .category && openedParent != nil }
 
     private var canSave: Bool {
         (amountMinor != nil || leavesPriceOpen) && account != nil && unsortedCount == 0
@@ -305,14 +310,14 @@ struct AddTransactionFlow: View {
     var body: some View {
         let steps = steps, openSteps = openSteps
         VStack(spacing: 0) {
-            StepTopBar { dismiss() }
+            StepTopBar(closes: true) { dismiss() }
                 .overlay(alignment: .topTrailing) {
                     topAccessory
                         .padding(.trailing, Spacing.screen)
                 }
                 .zIndex(1)   // GIVE AWAY hangs a little over the page
             StepPager(pages: openSteps, current: $step, onSettle: settle, page: page)
-            StepButton(action: bottomAction)
+            StepButtons(action: bottomAction, canGoBack: canGoBack, onBack: back)
             PageDots(count: steps.count, openCount: openSteps.count, selection: Binding(
                 get: { steps.firstIndex(of: step) ?? 0 },
                 set: { if $0 < openSteps.count { go(to: steps[$0]) } }))
@@ -1089,6 +1094,18 @@ struct AddTransactionFlow: View {
         }
         guard let index = steps.firstIndex(of: step), index + 1 < steps.count else { return }
         go(to: steps[index + 1])
+    }
+
+    /// One step back: out of the sub-categories, back to the summary when changing something from there,
+    /// or else to the step before.
+    private func back() {
+        if isInSubcategories {
+            withAnimation { openedParent = nil }
+        } else if before != nil {
+            cancelChange()
+        } else if let index = steps.firstIndex(of: step), index > 0 {
+            go(to: steps[index - 1])
+        }
     }
 
     /// Back to the summary as it was before the change.

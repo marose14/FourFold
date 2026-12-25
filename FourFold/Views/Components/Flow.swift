@@ -11,6 +11,8 @@ struct StepAction {
     var tint: Color = Theme.beige
     var font: Font = AppFont.button
     var isEnabled: Bool = true
+    /// An arrow after the title, e.g. NEXT →
+    var hasArrow = false
     var action: () -> Void
 }
 
@@ -28,7 +30,7 @@ struct StepScreen<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            StepTopBar(onBack: onBack)
+            StepTopBar(action: onBack)
             StepPage(title: title, content: content)
 
             if let bottomAction {
@@ -45,13 +47,15 @@ struct StepScreen<Content: View>: View {
     }
 }
 
-/// The back arrow at the top of a flow.
+/// The button at the top left of a flow: a back arrow, or a cross where it closes the whole flow.
 struct StepTopBar: View {
-    var onBack: () -> Void
+    var closes = false
+    var action: () -> Void
 
     var body: some View {
         HStack {
-            ToolbarIconButton(symbol: "arrow.left", accessibilityLabel: L("Back"), action: onBack)
+            ToolbarIconButton(symbol: closes ? "xmark" : "arrow.left",
+                              accessibilityLabel: closes ? L("Cancel") : L("Back"), action: action)
             Spacer()
         }
         .padding(.horizontal, Spacing.xs)
@@ -67,6 +71,25 @@ struct StepButton: View {
                   isEnabled: action.isEnabled, action: action.action)
             .padding(.horizontal, Spacing.xl)
             .padding(.top, Spacing.m)
+    }
+}
+
+/// ← BACK and the step's own button, side by side under the steps of a flow.
+struct StepButtons: View {
+    let action: StepAction
+    /// False on the first step. BACK stays in its place, dimmed, so nothing moves.
+    var canGoBack: Bool
+    var onBack: () -> Void
+
+    var body: some View {
+        HStack(spacing: Spacing.s) {
+            BigButton(title: L("Back"), leadingSymbol: "arrow.left", isEnabled: canGoBack, action: onBack)
+            BigButton(title: action.title, tint: action.tint, font: action.font,
+                      trailingSymbol: action.hasArrow ? "arrow.right" : nil,
+                      isEnabled: action.isEnabled, action: action.action)
+        }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.top, Spacing.m)
     }
 }
 
@@ -167,6 +190,9 @@ struct BigButton: View {
     var tint: Color = Theme.beige
     var height: CGFloat = Size.primaryButtonHeight
     var font: Font = AppFont.button
+    /// Icons before and after the text, e.g. an arrow.
+    var leadingSymbol: String? = nil
+    var trailingSymbol: String? = nil
     var isEnabled: Bool = true
     /// Shows a border, e.g. the chosen option.
     var isSelected: Bool = false
@@ -175,10 +201,17 @@ struct BigButton: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.box, style: .continuous)
         Button(action: action) {
-            Text(title.uppercased())
-                .font(font)
-                .tracking(Tracking.caps)
+            HStack(spacing: Spacing.xs) {
+                if let leadingSymbol { icon(leadingSymbol) }
+                Text(title.uppercased())
+                    .font(font)
+                    .tracking(Tracking.caps)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let trailingSymbol { icon(trailingSymbol) }
+            }
                 .foregroundStyle(Theme.ink)
+                .padding(.horizontal, Spacing.xs)
                 .frame(maxWidth: Size.buttonMaxWidth, minHeight: height)
                 .background(tint, in: shape)
                 .overlay {
@@ -191,6 +224,12 @@ struct BigButton: View {
         .buttonStyle(PressableStyle())
         .disabled(!isEnabled)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func icon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(AppFont.icon(17, weight: .medium))
+            .accessibilityHidden(true)
     }
 }
 

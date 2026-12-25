@@ -854,8 +854,7 @@ struct OneOffSettings: View {
     @Binding var hidesRepeating: Bool
 
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: [SortDescriptor(\MoneyCategory.sortOrder), SortDescriptor(\MoneyCategory.name)])
-    private var categories: [MoneyCategory]
+    @SortedCategories() private var categories: [MoneyCategory]
 
     /// Expense categories, each top-level one followed by its sub-categories.
     private var expenseCategories: [MoneyCategory] {

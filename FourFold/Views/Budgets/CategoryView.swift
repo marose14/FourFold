@@ -9,6 +9,7 @@ struct CategoryView: View {
     var showArchived = false
 
     @Environment(\.dismiss) private var dismiss
+    @SortedCategories() private var categories: [MoneyCategory]
     /// Only transactions from this day on are fetched; scrolling to the end moves it back.
     @State private var start = CategoryHistory.firstStart()
     @State private var openedCategory: MoneyCategory?
@@ -60,9 +61,7 @@ struct CategoryView: View {
     }
 
     private var children: [MoneyCategory] {
-        (category.children ?? [])
-            .filter { showArchived || !$0.isArchived }
-            .sorted { ($0.sortOrder, $0.name) < ($1.sortOrder, $1.name) }
+        categories.filter { $0.parent?.id == category.id && (showArchived || !$0.isArchived) }
     }
 }
 

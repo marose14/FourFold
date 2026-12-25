@@ -375,6 +375,9 @@ struct BillCalendar: View {
     @Binding var selectedDay: Date
     /// Keyed by `Bills.key(day)`.
     let marks: [String: Mark]
+    /// The day of the month to select in every month you go to: the 31st becomes the 28th in February,
+    /// and the 31st again in March. nil until the month is changed after tapping a day.
+    @State private var dayToKeep: Int?
 
     private var calendar: Calendar { Calendar.current }
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
@@ -425,7 +428,13 @@ struct BillCalendar: View {
 
     private func changeMonth(by step: Int) {
         guard let next = calendar.date(byAdding: .month, value: step, to: month) else { return }
-        withAnimation(.easeInOut(duration: 0.2)) { month = next }
+        let wanted = dayToKeep ?? calendar.component(.day, from: selectedDay)
+        dayToKeep = wanted
+        let lastDay = calendar.range(of: .day, in: .month, for: next)?.count ?? wanted
+        withAnimation(.easeInOut(duration: 0.2)) {
+            month = next
+            selectedDay = calendar.date(byAdding: .day, value: min(wanted, lastDay) - 1, to: next) ?? next
+        }
     }
 
     private var weekdaySymbols: [String] {
@@ -460,6 +469,7 @@ struct BillCalendar: View {
 
         return Button {
             selectedDay = day
+            dayToKeep = nil
         } label: {
             ZStack {
                 Circle()

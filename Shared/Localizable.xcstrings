@@ -5218,6 +5218,46 @@
           }
         }
       }
+    },
+    "Default" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        }
+      }
+    },
+    "Most transactions" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flest transaksjoner"
+          }
+        }
+      }
+    },
+    "Alphabetical" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alfabetisk"
+          }
+        }
+      }
+    },
+    "Sort categories" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorter kategorier"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

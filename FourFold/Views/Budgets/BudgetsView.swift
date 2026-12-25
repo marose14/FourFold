@@ -17,12 +17,28 @@ struct BudgetsView: View {
     @State private var destinationName = ""
     /// Show archived budgets and categories (dimmed). Off by default, like on Accounts.
     @State private var showArchived = false
+    /// Also decides the order everywhere you choose a category (see `SortedCategories`).
+    @AppStorage(CategorySort.key) private var sort: CategorySort = .standard
 
     private var visibleBudgets: [Budget] {
         budgets.filter { showArchived || !$0.isArchived }
     }
 
+    private var sortMenu: some View {
+        Menu {
+            Picker("Sort by", selection: $sort) {
+                ForEach(CategorySort.allCases) { option in
+                    Label(option.title, systemImage: option.symbol).tag(option)
+                }
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down.circle")
+        }
+        .accessibilityLabel("Sort categories")
+    }
+
     var body: some View {
+        let categories = sort.sorted(categories) { CategorySort.counts(in: transactions) }
         NavigationStack {
             List {
                 Section {
@@ -49,8 +65,8 @@ struct BudgetsView: View {
                     Text("Budgets")
                 }
 
-                categorySection(.expense, title: L("Expense categories"))
-                categorySection(.income, title: L("Income categories"))
+                categorySection(.expense, title: L("Expense categories"), categories)
+                categorySection(.income, title: L("Income categories"), categories)
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
@@ -67,6 +83,7 @@ struct BudgetsView: View {
                         }
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) { sortMenu }
             }
             .sheet(item: $editingBudget) { b in
                 BudgetEditor(existing: b)
@@ -97,7 +114,7 @@ struct BudgetsView: View {
         openedCategory = SeedData.insertTravelDestination(named: name, into: context)
     }
 
-    private func categorySection(_ kind: CategoryKind, title: String) -> some View {
+    private func categorySection(_ kind: CategoryKind, title: String, _ categories: [MoneyCategory]) -> some View {
         Section(title) {
             CategoryGrid(categories: categories.filter {
                 $0.kind == kind && $0.parent == nil && (showArchived || !$0.isArchived)

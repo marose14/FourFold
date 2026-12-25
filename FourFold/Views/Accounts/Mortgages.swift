@@ -14,8 +14,7 @@ struct MortgageGroupEditor: View {
 
     @Query(sort: [SortDescriptor(\Account.sortOrder), SortDescriptor(\Account.name)])
     private var accounts: [Account]
-    @Query(sort: [SortDescriptor(\MoneyCategory.sortOrder), SortDescriptor(\MoneyCategory.name)])
-    private var categories: [MoneyCategory]
+    @SortedCategories() private var categories: [MoneyCategory]
 
     var existing: MortgageGroup? = nil
 
