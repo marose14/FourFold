@@ -58,14 +58,16 @@ enum Theme {
     ]
 
     /// The app's own symbols, drawn in Assets: Apple has no toilet roll,
-    /// and its motorcycle is missing on iOS 17.
+    /// and its motorcycle and helmet are missing on iOS 17.
     static let toiletRollSymbol = "toiletroll.fill"
     static let motorcycleSymbol = "motorcycle.fill"
-    static let ownSymbols: Set<String> = [toiletRollSymbol, motorcycleSymbol]
+    static let helmetSymbol = "helmet.fill"
+    static let ownSymbols: Set<String> = [toiletRollSymbol, motorcycleSymbol, helmetSymbol]
 
     /// Commonly useful symbols for categories.
     static let categorySymbols: [String] = [
-        "house.fill", "cart.fill", "fork.knife", "car.fill", motorcycleSymbol, "bus.fill", "fuelpump.fill",
+        "house.fill", "cart.fill", "fork.knife", "car.fill", motorcycleSymbol, helmetSymbol,
+        "bus.fill", "fuelpump.fill", "parkingsign.circle.fill",
         "bolt.fill", "wifi", "iphone", "cross.case.fill", "pills.fill", "bag.fill",
         "tshirt.fill", "gift.fill", "heart.fill", "pawprint.fill", "figure.run", "gamecontroller.fill",
         "film.fill", "music.note", "book.fill", "graduationcap.fill", "airplane", "bed.double.fill",

@@ -31,7 +31,6 @@ enum SeedData {
         ("Missing money", "Svinn"),
         ("Other", "Annet"),
         ("Salary", "Lønn"),
-        ("Rental income", "Leieinntekter"),
         ("Refunds", "Refusjon"),
         ("Other income", "Annen inntekt"),
         // In a travel destination
@@ -40,6 +39,7 @@ enum SeedData {
         ("Utilities", "Nødvendigheter"),
         ("Shopping", "Shopping"),
         // -----
+        ("Rental income", "Leieinntekter"),
         ("Rent / mortgage", "Husleie / boliglån"),
         ("Electricity & utilities", "Strøm og kommunale avgifter"),
         ("Giving", "Gaver og givertjeneste"),
@@ -146,7 +146,6 @@ enum SeedData {
 
         // Income categories. Nothing is given from gifts, or from money that was yours already.
         _ = category("Salary", .income, "briefcase.fill", "9BAA92")
-        _ = category("Rental income", .income, "house.fill", "8A9EA8")
         Preferences.markAsNonGiving(category("Gifts", .income, "gift.fill", "D6A6C4"), true)
         Preferences.markAsNonGiving(category("Refunds", .income, "arrow.uturn.backward.circle.fill", "A7C4C2"), true)
         _ = category("Other income", .income, "plus.circle.fill", "B9CFB0")

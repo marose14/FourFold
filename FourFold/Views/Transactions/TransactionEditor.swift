@@ -43,7 +43,7 @@ struct TransactionEditor: View {
         let startKind = existing?.kind ?? (presetCategory?.kind == .income ? .income : presetKind)
         _kind = State(initialValue: startKind)
         _amountText = State(initialValue: existing.map { Money.editableString($0.amountMinor) } ?? "")
-        _date = State(initialValue: existing?.date ?? .now)
+        _date = State(initialValue: existing?.date ?? Preferences.startDate)
         _account = State(initialValue: existing?.account ?? presetAccount)
         _toAccount = State(initialValue: existing?.toAccount)
         _category = State(initialValue: existing?.category ?? presetCategory)
@@ -374,6 +374,7 @@ struct TransactionEditor: View {
         } else {
             t = MoneyTransaction()
             context.insert(t)
+            Preferences.rememberDate(date)
         }
         t.kind = kind
         t.amountMinor = amountMinor

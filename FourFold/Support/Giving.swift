@@ -127,4 +127,19 @@ enum Preferences {
     static func rememberAccount(_ account: Account, for kind: CategoryKind) {
         UserDefaults.standard.set(account.id.uuidString, forKey: lastAccountKey(for: kind))
     }
+
+    /// The date of the last transaction you added, so the next one starts there. Paid bills don't count.
+    static let lastTransactionDateKey = "lastTransactionDate"
+
+    /// The date a new transaction starts with: the last one's day, at the time it is now. Today the first time.
+    static var startDate: Date {
+        guard let last = UserDefaults.standard.object(forKey: lastTransactionDateKey) as? Date else { return .now }
+        let calendar = Calendar.current
+        let time = calendar.dateComponents([.hour, .minute, .second], from: .now)
+        return calendar.date(byAdding: time, to: calendar.startOfDay(for: last)) ?? last
+    }
+
+    static func rememberDate(_ date: Date) {
+        UserDefaults.standard.set(date, forKey: lastTransactionDateKey)
+    }
 }

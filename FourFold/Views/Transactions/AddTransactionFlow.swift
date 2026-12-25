@@ -67,6 +67,7 @@ struct AddTransactionFlow: View {
     @State private var amountText = ""
     /// Each chosen category's part of a divided purchase, as typed ("25 + 12").
     @State private var partTexts: [UUID: String] = [:]
+    /// Bills start today; other transactions on the date of the last one.
     @State private var date = Date.now
     @State private var account: Account?
     /// Transfer bills: money moves from `account` to `toAccount`, and no categories are used.
@@ -127,6 +128,7 @@ struct AddTransactionFlow: View {
         _openedParent = State(initialValue: opened)
         _account = State(initialValue: presetAccount)
         _accountIsFixed = State(initialValue: presetAccount != nil)
+        _date = State(initialValue: Preferences.startDate)
         purpose = .transaction
     }
 
@@ -1168,7 +1170,7 @@ struct AddTransactionFlow: View {
             openedParent = nil
             amountText = ""
             payee = ""
-            date = .now
+            date = Preferences.startDate
         }, onRead: fillIn)
     }
 
@@ -1405,6 +1407,7 @@ struct AddTransactionFlow: View {
             t.billDueDate = Calendar.current.startOfDay(for: due)
         } else {
             Preferences.rememberAccount(account, for: kind)
+            Preferences.rememberDate(date)
         }
         try? context.save()
         dismiss()
