@@ -22,9 +22,9 @@ enum Theme {
     static let green = Color(hex: "B4CEB3")            // [Green] money you have
     static let pink = Color(hex: "FAD4D8")             // [Pink] money you owe
 
-    /// Tile colour for accounts you own (debit, savings).
+    /// The green of money coming in, e.g. the INCOME button.
     static var assetTile: Color { green }
-    /// Tile colour for accounts you owe on (credit cards, loans).
+    /// The pink of money going out, e.g. the EXPENSE button.
     static var liabilityTile: Color { pink }
     /// Boxes in the giving split (GIVE AWAY %, salary / give away amounts).
     static var givingBox: Color { slateLight }
@@ -57,12 +57,15 @@ enum Theme {
         "E3A59B", "C9C08F", "9DB4D3", "D6A6C4", "56656F", "BFAE9F"
     ]
 
-    /// The app's own symbol, drawn in Assets: Apple has no toilet roll.
+    /// The app's own symbols, drawn in Assets: Apple has no toilet roll,
+    /// and its motorcycle is missing on iOS 17.
     static let toiletRollSymbol = "toiletroll.fill"
+    static let motorcycleSymbol = "motorcycle.fill"
+    static let ownSymbols: Set<String> = [toiletRollSymbol, motorcycleSymbol]
 
     /// Commonly useful symbols for categories.
     static let categorySymbols: [String] = [
-        "house.fill", "cart.fill", "fork.knife", "car.fill", "bus.fill", "fuelpump.fill",
+        "house.fill", "cart.fill", "fork.knife", "car.fill", motorcycleSymbol, "bus.fill", "fuelpump.fill",
         "bolt.fill", "wifi", "iphone", "cross.case.fill", "pills.fill", "bag.fill",
         "tshirt.fill", "gift.fill", "heart.fill", "pawprint.fill", "figure.run", "gamecontroller.fill",
         "film.fill", "music.note", "book.fill", "graduationcap.fill", "airplane", "bed.double.fill",
@@ -78,6 +81,12 @@ enum Theme {
 extension Theme {
     /// Contrast needed for small text (WCAG AA is 4.5 : 1).
     static let minimumTextContrast: Double = 4.5
+
+    /// Black text and icons, or white where the background is too dark for black.
+    static func inkOrWhite(on backgroundHex: String) -> Color {
+        let background = RGB(hex: backgroundHex)
+        return RGB(hex: "1C1C1E").contrast(with: background) >= minimumTextContrast ? ink : .white
+    }
 
     /// The same hue as `backgroundHex`, darkened just enough that text on it is easy to read.
     /// Used for category names inside coloured circles.

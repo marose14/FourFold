@@ -9,19 +9,20 @@ import FoundationModels
 /// 2. a category whose name fits a known shop or kind of place (Rema 1000 → Groceries);
 /// 3. Apple Intelligence, on phones that have it (it runs on the phone, like the text recognition);
 /// 4. a category with a fitting icon.
-/// When nothing fits it is left open for you to choose.
+/// When nothing fits it is left open for you to choose. So is a category with sub-categories, when none of them fits.
 ///
 /// The items on it are sorted in much the same way, one by one (see `place`).
 @MainActor
 enum ReceiptCategories {
     static func suggest(for info: ReceiptInfo, among categories: [MoneyCategory], in context: ModelContext) async -> MoneyCategory? {
         let usable = usable(categories)
-        if let merchant = info.merchant, let used = usedBefore(for: merchant, among: usable, in: context) { return used }
+        let choices = usable.filter { !$0.hasSubcategories }
+        if let merchant = info.merchant, let used = usedBefore(for: merchant, among: choices, in: context) { return used }
         let topic = topic(of: info)
         if let topic, let named = named(for: topic, among: usable) { return named }
-        if let chosen = await askAppleIntelligence(about: info, among: usable) { return chosen }
+        if let chosen = await askAppleIntelligence(about: info, among: choices) { return chosen }
         return topic.flatMap { topic in
-            topic.symbols.lazy.compactMap { symbol in usable.first { $0.symbol == symbol } }.first
+            topic.symbols.lazy.compactMap { symbol in choices.first { $0.symbol == symbol } }.first
         }
     }
 
@@ -55,16 +56,17 @@ enum ReceiptCategories {
 
         if sorts {
             let usable = usable(categories)
+            let choices = usable.filter { !$0.hasSubcategories }
             let shop = topic(of: info)
             let usesWords = shop?.isOneKindOfThing != true
             found = info.items.map { item in
                 if item.amountMinor < 0 { return fallback }
-                if let moved = movedBefore(item.name, among: usable) { return moved }
+                if let moved = movedBefore(item.name, among: choices) { return moved }
                 return usesWords ? known(item.name, shop: shop, fallback: fallback, among: usable) : fallback
             }
             if usesWords {
                 let unknown = info.items.indices.filter { found[$0] == nil && info.items[$0].amountMinor > 0 }
-                let answers = await askAppleIntelligence(about: unknown.map { info.items[$0].name }, shop: info.merchant, among: usable)
+                let answers = await askAppleIntelligence(about: unknown.map { info.items[$0].name }, shop: info.merchant, among: choices)
                 for (index, category) in zip(unknown, answers) { found[index] = category }
             }
         }
@@ -136,8 +138,10 @@ enum ReceiptCategories {
         for word in topic.categoryWords {
             guard let match = names.first(where: { ReceiptParser.contains(word, in: $0.name) }) else { continue }
             // Its sub-category when that has the exact name: food goes in Groceries › Food.
-            return names.first { $0.category.parent?.id == match.category.id && topic.categoryWords.contains($0.name) }?.category
-                ?? match.category
+            if let inside = names.first(where: { $0.category.parent?.id == match.category.id && topic.categoryWords.contains($0.name) }) {
+                return inside.category
+            }
+            if !match.category.hasSubcategories { return match.category }
         }
         return nil
     }

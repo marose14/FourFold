@@ -191,7 +191,7 @@ enum AppTab: Int, CaseIterable, Identifiable {
 extension Image {
     /// A category's symbol: one of Apple's, or the app's own.
     init(symbol: String) {
-        if symbol == Theme.toiletRollSymbol { self.init(symbol) } else { self.init(systemName: symbol) }
+        if Theme.ownSymbols.contains(symbol) { self.init(symbol) } else { self.init(systemName: symbol) }
     }
 }
 

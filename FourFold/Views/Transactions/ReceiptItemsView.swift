@@ -33,11 +33,11 @@ struct ReceiptItemsView: View {
     /// The category an item is held over.
     @State private var target: UUID?
 
-    /// Each top category followed by its sub-categories.
+    /// The categories an item can go in: the sub-categories, or the top category when it has none.
     private var options: [MoneyCategory] {
         let usable = categories.filter { $0.kind == .expense && !$0.isArchived }
         return usable.filter { $0.parent == nil }.flatMap { top in
-            [top] + usable.filter { $0.parent?.id == top.id }
+            top.hasSubcategories ? usable.filter { $0.parent?.id == top.id } : [top]
         }
     }
 
@@ -49,7 +49,7 @@ struct ReceiptItemsView: View {
 
     private var shown: [MoneyCategory] {
         var seen: Set<UUID> = []
-        return (picked + kept + used).filter { seen.insert($0.id).inserted }
+        return (picked + kept + used).filter { !$0.hasSubcategories && seen.insert($0.id).inserted }
     }
 
     /// There is another category to drag something to.

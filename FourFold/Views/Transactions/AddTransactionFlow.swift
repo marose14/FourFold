@@ -111,16 +111,21 @@ struct AddTransactionFlow: View {
 
     /// - Parameters:
     ///   - kind: skip the "expense or income" question.
-    ///   - presetCategory: skip straight to the amount (e.g. "+" on the Left to give page).
+    ///   - presetCategory: skip straight to the amount (e.g. "+" on the Left to give page),
+    ///     or to its sub-categories when it has any.
     ///   - presetAccount: the account chosen to start with.
     init(kind: CategoryKind? = nil, presetCategory: MoneyCategory? = nil, presetAccount: Account? = nil) {
-        let start: Step = presetCategory != nil ? .amount : (kind != nil ? .category : .kind)
+        // Which of its sub-categories is still to be chosen, if it has any.
+        let opened = presetCategory.flatMap { $0.hasSubcategories ? $0 : nil }
+        let ready = opened == nil ? presetCategory : nil
+        let start: Step = ready != nil ? .amount : (presetCategory != nil || kind != nil ? .category : .kind)
         firstStep = start
         _step = State(initialValue: start)
         _settledStep = State(initialValue: start)
         _kind = State(initialValue: presetCategory?.kind ?? kind ?? .expense)
         _hasChosenKind = State(initialValue: presetCategory != nil || kind != nil)
-        _chosen = State(initialValue: presetCategory.map { [$0] } ?? [])
+        _chosen = State(initialValue: ready.map { [$0] } ?? [])
+        _openedParent = State(initialValue: opened)
         _account = State(initialValue: presetAccount)
         _accountIsFixed = State(initialValue: presetAccount != nil)
         purpose = .transaction
@@ -323,6 +328,9 @@ struct AddTransactionFlow: View {
         .onChange(of: isOnAmount, initial: true) {
             amountFocused = isOnAmount && !leavesPriceOpen && (!isDividing || editsItemsTotal)
         }
+        .onChange(of: categories.filter(\.hasSubcategories).map(\.id)) { old, new in
+            leave(Set(new).subtracting(old))
+        }
         .sheet(item: $addingCategory) { request in
             CategoryEditor(kind: request.kind, parent: request.parent)
         }
@@ -464,7 +472,7 @@ struct AddTransactionFlow: View {
     private var categoryStep: some View {
         StepPage {
             ScrollView {
-                let shown = openedParent.map { [$0] + sortedChildren(of: $0) } ?? topCategories
+                let shown = openedParent.map { sortedChildren(of: $0) } ?? topCategories
                 VStack(spacing: Spacing.m) {
                     if let openedParent {
                         allCategoriesButton(from: openedParent)
@@ -1292,9 +1300,24 @@ struct AddTransactionFlow: View {
         if let index = chosen.firstIndex(where: { $0.id == category.id }) {
             chosen.remove(at: index)
             partTexts[category.id] = nil
+        } else if let parent = category.parent, let index = chosen.firstIndex(where: { $0.id == parent.id }) {
+            // A bill from before the sub-categories were made: this one takes over from the parent.
+            chosen[index] = category
+            partTexts[category.id] = partTexts.removeValue(forKey: parent.id)
         } else {
             chosen.append(category)
         }
+    }
+
+    /// These categories just got their first sub-category, so what was going there has to be placed again.
+    private func leave(_ ids: Set<UUID>) {
+        guard !ids.isEmpty else { return }
+        chosen.removeAll { ids.contains($0.id) }
+        for id in ids { partTexts[id] = nil }
+        for index in items.indices {
+            if let id = items[index].category?.id, ids.contains(id) { items[index].category = nil }
+        }
+        if followsItems { divideByItems() }
     }
 
     private func sortedChildren(of parent: MoneyCategory) -> [MoneyCategory] {

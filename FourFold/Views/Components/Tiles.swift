@@ -13,6 +13,8 @@ struct IconTile: View {
     let title: String
     var subtitle: String? = nil
     var tint: Color = Theme.assetTile
+    /// Colour of the icon and the text.
+    var foreground: Color = Theme.ink
     var dimmed: Bool = false
     /// Shows a border, e.g. the chosen account.
     var isSelected: Bool = false
@@ -36,7 +38,7 @@ struct IconTile: View {
                 }
             }
         }
-        .foregroundStyle(Theme.ink)
+        .foregroundStyle(foreground)
         .padding(.horizontal, Spacing.xs)
         .frame(maxWidth: .infinity, minHeight: Size.tileHeight)
         .background(tint, in: RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))

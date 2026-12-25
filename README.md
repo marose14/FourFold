@@ -53,7 +53,7 @@ The texts are in `Shared/Localizable.xcstrings`; open it in Xcode to change a tr
 | Model | What it holds |
 |---|---|
 | `Account` | name, type (debit, cash, credit card, savings, loan, investment, other), currency, starting balance + date, bank, credit limit, interest rate, colour, archived, include in net worth |
-| `MoneyCategory` | name, expense/income, icon, colour, optional parent (e.g. Food › Groceries), archived |
+| `MoneyCategory` | name, expense/income, icon, colour, optional parent (e.g. Food › Groceries), archived. With sub-categories, new money goes in those; what was in the category from before is shown as *Other* |
 | `MoneyTransaction` | date, amount, kind (expense / income / transfer), account, to-account (transfers), category, payee, note, created/updated |
 | `Receipt` | the picture (JPEG) or PDF of a transaction's receipt |
 | `Budget` | category, amount, monthly/yearly, "show on home" |

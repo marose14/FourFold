@@ -160,7 +160,7 @@ struct AccountsView: View {
     }
 }
 
-/// An account as a tile: green for money you have, pink for money you owe.
+/// An account as a tile, in the colour chosen for the account.
 struct AccountTile: View {
     let account: Account
     var isSelected: Bool = false
@@ -169,7 +169,8 @@ struct AccountTile: View {
         IconTile(symbol: account.type.symbol,
                  title: account.name,
                  subtitle: Money.format(account.balanceMinor, currency: account.currencyCode),
-                 tint: account.type.isLiability ? Theme.liabilityTile : Theme.assetTile,
+                 tint: Color(hex: account.colorHex),
+                 foreground: Theme.inkOrWhite(on: account.colorHex),
                  dimmed: account.isArchived,
                  isSelected: isSelected)
     }

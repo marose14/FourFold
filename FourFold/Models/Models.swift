@@ -150,6 +150,10 @@ final class MoneyCategory {
         return name
     }
 
+    /// Money is put in the sub-categories when there are any. What was put here before they were made
+    /// stays, and is shown as "Other".
+    var hasSubcategories: Bool { (children ?? []).contains { !$0.isArchived } }
+
     /// The top-level category (self if it has no parent).
     var root: MoneyCategory { parent ?? self }
 }

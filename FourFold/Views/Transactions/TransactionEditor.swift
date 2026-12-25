@@ -60,19 +60,29 @@ struct TransactionEditor: View {
         accounts.filter { !$0.isArchived || $0.id == account?.id || $0.id == toAccount?.id }
     }
 
-    /// Categories of the right kind, parents followed by their children.
-    private var categoryOptions: [MoneyCategory] {
+    /// The categories to choose from, under the name of the one they are in. Those with sub-categories can't be
+    /// chosen themselves, except where an older transaction is already in one.
+    private struct CategoryGroup: Identifiable {
+        let id: UUID
+        /// nil for a category without sub-categories.
+        let title: String?
+        let categories: [MoneyCategory]
+    }
+
+    private var categoryGroups: [CategoryGroup] {
         let wanted: CategoryKind = kind == .income ? .income : .expense
         let inUse = Set(([category] + parts.map(\.category)).compactMap { $0?.id })
         let usable = categories.filter { $0.kind == wanted && (!$0.isArchived || inUse.contains($0.id)) }
-        var result: [MoneyCategory] = []
+        var result: [CategoryGroup] = []
         for top in usable where top.parent == nil {
-            result.append(top)
-            result.append(contentsOf: usable.filter { $0.parent?.id == top.id })
+            let children = usable.filter { $0.parent?.id == top.id }
+            let isChoice = !top.hasSubcategories || inUse.contains(top.id)
+            result.append(CategoryGroup(id: top.id, title: children.isEmpty ? nil : top.name,
+                                        categories: (isChoice ? [top] : []) + children))
         }
         // Children whose parent is archived/missing
-        for c in usable where !result.contains(where: { $0.id == c.id }) {
-            result.append(c)
+        for c in usable where c.parent.map({ parent in !usable.contains { $0.id == parent.id } }) ?? false {
+            result.append(CategoryGroup(id: c.id, title: nil, categories: [c]))
         }
         return result
     }
@@ -327,13 +337,23 @@ struct TransactionEditor: View {
         return L("Adds up to \(Money.format(total, currency: currency, decimals: true)) ✓")
     }
 
-    /// - Parameter fullNames: "Food › Groceries" instead of an indented "Groceries" (for the short rows of a divided amount).
+    /// - Parameter fullNames: "Food › Groceries" instead of "Groceries" (for the short rows of a divided amount).
     private func categoryPicker(_ title: String, selection: Binding<MoneyCategory?>, fullNames: Bool = false) -> some View {
         Picker(title, selection: selection) {
             Text("Uncategorized").tag(nil as MoneyCategory?)
-            ForEach(categoryOptions) { c in
-                Text(fullNames ? c.fullName : (c.parent == nil ? c.name : "    \(c.name)")).tag(c as MoneyCategory?)
+            ForEach(categoryGroups) { group in
+                if let title = group.title {
+                    Section(title) { categoryRows(group.categories, fullNames: fullNames) }
+                } else {
+                    categoryRows(group.categories, fullNames: fullNames)
+                }
             }
+        }
+    }
+
+    private func categoryRows(_ categories: [MoneyCategory], fullNames: Bool) -> some View {
+        ForEach(categories) { c in
+            Text(fullNames ? c.fullName : c.name).tag(c as MoneyCategory?)
         }
     }
 
