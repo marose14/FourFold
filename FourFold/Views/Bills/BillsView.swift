@@ -8,7 +8,7 @@ struct BillFlowRequest: Identifiable {
 }
 
 /// Recurring bills as a month calendar. Days with a bill are coloured by how they stand
-/// (due, upcoming, paid); tap a day to see its bills, pay them, or change them.
+/// (due, upcoming, paid); tap a day to see its bills, pay them, or change them. A paid one opens its payment.
 /// Bills not paid yet are listed above the calendar, and those that skip the month shown at the bottom.
 struct BillsView: View {
     @Environment(\.modelContext) private var context
@@ -27,6 +27,8 @@ struct BillsView: View {
     @State private var shownMonth: Date
     @State private var selectedDay: Date
     @State private var flow: BillFlowRequest?
+    /// The payment of a paid bill, opened to see or change it.
+    @State private var openedPayment: MoneyTransaction?
     @State private var deleting: RecurringBill?
     /// The due date whose price is being set, and the price as typed.
     @State private var pricing: PriceEdit?
@@ -66,7 +68,13 @@ struct BillsView: View {
                     }
                 }
                 Card {
-                    BillCalendar(month: $shownMonth, selectedDay: $selectedDay, marks: marks(in: shownMonth))
+                    VStack(spacing: Spacing.m) {
+                        BillCalendar(month: $shownMonth, selectedDay: $selectedDay, marks: marks(in: shownMonth))
+                        if !bills.isEmpty {
+                            Divider()
+                            monthTotal
+                        }
+                    }
                 }
                 selectedDayList
                 laterList
@@ -93,6 +101,9 @@ struct BillsView: View {
         }
         .fullScreenCover(item: $flow) { request in
             AddTransactionFlow(purpose: request.purpose)
+        }
+        .sheet(item: $openedPayment) { payment in
+            TransactionEditor(existing: payment)
         }
         .sheet(item: $pricing) { edit in
             MonthPriceSheet(edit: edit, text: $priceText,
@@ -149,6 +160,45 @@ struct BillsView: View {
         .padding(.vertical, Spacing.m)
     }
 
+    /// What the bills of the month shown come to, and how much of it isn't paid yet.
+    private var monthTotal: some View {
+        let total = Bills.total(of: bills, inMonthOf: shownMonth, transactions: transactions)
+        return VStack(spacing: Spacing.xs) {
+            HStack(alignment: .top) {
+                amount(L("Total in \(shownMonth.text(.dateTime.month(.wide)))"), total.totalMinor)
+                amount(L("Left to pay"), total.leftMinor)
+            }
+            Group {
+                if total.transfersMinor > 0 {
+                    Text("Including \(Money.format(total.transfersMinor)) in transfers")
+                }
+                if total.withoutPrice > 0 {
+                    Text(total.withoutPrice == 1 ? "1 bill has no price yet, so it isn't counted."
+                                                 : "\(total.withoutPrice) bills have no price yet, so they aren't counted.")
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(Theme.ink.opacity(0.6))
+            .multilineTextAlignment(.center)
+        }
+        .padding(.bottom, Spacing.xs)
+    }
+
+    private func amount(_ label: String, _ minor: Int) -> some View {
+        VStack(spacing: 2) {
+            Text(label)
+                .font(.footnote)
+                .foregroundStyle(Theme.ink.opacity(0.6))
+            Text(Money.format(minor))
+                .font(AppFont.title)
+                .monospacedDigit()
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
     private var selectedDayList: some View {
         let dueHere = bills.filter { Bills.isDue($0, on: selectedDay) }
         return VStack(alignment: .leading, spacing: Spacing.s) {
@@ -194,6 +244,8 @@ struct BillsView: View {
         let first = bill.categories(in: categories).first
         let account = accounts.first { $0.id == bill.accountID }
         let paid = status == .paid
+        // None when it was only marked as paid.
+        let payment = paid ? Bills.payment(of: bill, due: due, in: transactions) : nil
         // A transfer shows its route ("Everyday → Savings") instead of a category and account.
         let subtitle = [showsDate ? L("Due \(dueText(due))") : nil,
                         bill.isTransfer ? nil : bill.categoryTitle(in: categories),
@@ -256,7 +308,11 @@ struct BillsView: View {
         }
         .contentShape(RoundedRectangle(cornerRadius: Radius.box - 4, style: .continuous))
         .onTapGesture {
-            flow = BillFlowRequest(purpose: .editBill(bill))
+            if let payment {
+                openedPayment = payment
+            } else {
+                flow = BillFlowRequest(purpose: .editBill(bill))
+            }
         }
         .contextMenu {
             Button(L("Change bill"), systemImage: "pencil") {
@@ -283,7 +339,8 @@ struct BillsView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Tap to change the bill. Touch and hold for more.")
+        .accessibilityHint(payment != nil ? "Tap to see the payment. Touch and hold for more."
+                           : "Tap to change the bill. Touch and hold for more.")
     }
 
     /// The price on this due date. Paid: what was paid. Not paid: the planned price, tap to change it;

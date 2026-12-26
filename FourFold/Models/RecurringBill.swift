@@ -270,6 +270,37 @@ enum Bills {
         .sorted { ($0.date, $0.bill.name) < ($1.date, $1.bill.name) }
     }
 
+    /// What a month's bills come to: expenses and transfers (income is money coming in, so not counted).
+    struct MonthTotal: Equatable {
+        /// Paid and not paid, in minor units.
+        var totalMinor = 0
+        var leftMinor = 0
+        /// The part of the total that is transfers.
+        var transfersMinor = 0
+        /// Not paid, with a price that varies and isn't planned, so not in the sums.
+        var withoutPrice = 0
+    }
+
+    /// Paid ones count with what was really paid. Dates from before a bill was added are left out unless they were paid.
+    static func total(of bills: [RecurringBill], inMonthOf month: Date, transactions: [MoneyTransaction]) -> MonthTotal {
+        var result = MonthTotal()
+        for bill in bills where bill.kind != .income {
+            for due in dueDates(of: bill, inMonthOf: month) {
+                let status = status(of: bill, due: due, transactions: transactions)
+                if status == .untracked { continue }
+                let paidAmount = payment(of: bill, due: due, in: transactions)?.amountMinor
+                guard let amount = paidAmount ?? bill.price(for: due) else {
+                    if status != .paid { result.withoutPrice += 1 }
+                    continue
+                }
+                result.totalMinor += amount
+                if status != .paid { result.leftMinor += amount }
+                if bill.isTransfer { result.transfersMinor += amount }
+            }
+        }
+        return result
+    }
+
     enum Status {
         case paid
         /// Not paid, and the due date has passed (or is today).

@@ -769,7 +769,8 @@ struct AddTransactionFlow: View {
 
     /// Everything chosen so far; tap a part to change it.
     private var summaryStep: some View {
-        StepPage {
+        // Tells the bill itself apart from one of its payments.
+        StepPage(title: isBillSetup ? L("Recurring bill") : nil) {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: Spacing.l) {

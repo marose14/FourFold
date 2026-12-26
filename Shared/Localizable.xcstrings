@@ -5498,6 +5498,76 @@
           }
         }
       }
+    },
+    "Total in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Totalt i %@"
+          }
+        }
+      }
+    },
+    "Left to pay" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igjen å betale"
+          }
+        }
+      }
+    },
+    "Including %@ in transfers" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inkludert %@ i overføringer"
+          }
+        }
+      }
+    },
+    "1 bill has no price yet, so it isn't counted." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 regning har ingen pris ennå, så den er ikke med."
+          }
+        }
+      }
+    },
+    "%lld bills have no price yet, so they aren't counted." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld regninger har ingen pris ennå, så de er ikke med."
+          }
+        }
+      }
+    },
+    "Recurring bill" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast regning"
+          }
+        }
+      }
+    },
+    "Tap to see the payment. Touch and hold for more." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk for å se betalingen. Hold inne for flere valg."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
