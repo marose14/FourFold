@@ -353,16 +353,20 @@ struct CategoryTrendView: View {
     }
 
     /// A top-level category's sub-categories in the period, largest first; each opens its own trend.
+    /// Archived ones are listed when they have expenses in the period, since the total counts them.
+    /// Last comes "Other": what was put on the category itself, e.g. before it had sub-categories.
     @ViewBuilder
     private func subcategoriesCard(_ category: MoneyCategory, entries: [Entry]) -> some View {
-        let children = categories.filter { $0.parent?.id == category.id && !$0.isArchived }
+        let start = range == .year
+            ? calendar.date(byAdding: .month, value: -11, to: calendar.dateInterval(of: .month, for: .now)?.start ?? .now)
+            : nil
+        let sums = childSums(entries, from: start)
+        let children = categories.filter { $0.parent?.id == category.id && (!$0.isArchived || sums[$0.id] != nil) }
         if !children.isEmpty {
-            let start = range == .year
-                ? calendar.date(byAdding: .month, value: -11, to: calendar.dateInterval(of: .month, for: .now)?.start ?? .now)
-                : nil
-            let sums = childSums(entries, from: start)
             let rows = children.map { (child: $0, amount: sums[$0.id] ?? 0) }
                 .sorted { $0.amount > $1.amount }
+            let other = entries.filter { entry in start.map { entry.date >= $0 } ?? true }.reduce(0) { $0 + $1.amount }
+                - sums.values.reduce(0, +)
             card(title: L("Sub-categories"), trailing: nil) {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.child.id) { index, row in
@@ -370,24 +374,36 @@ struct CategoryTrendView: View {
                         NavigationLink {
                             CategoryTrendView(categoryID: row.child.id)
                         } label: {
-                            HStack(spacing: Spacing.s) {
-                                SymbolBadge(symbol: row.child.symbol, colorHex: row.child.colorHex, size: 28)
-                                Text(row.child.name)
-                                Spacer()
-                                Text(Money.format(row.amount)).monospacedDigit()
-                                Image(systemName: "chevron.right")
-                                    .font(AppFont.icon(11, weight: .semibold))
-                                    .foregroundStyle(Theme.ink.opacity(0.3))
-                            }
-                            .font(.subheadline)
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
+                            subcategoryRow(row.child.name, badge: row.child, amount: row.amount, opens: true)
                         }
                         .buttonStyle(.plain)
+                    }
+                    // Not a link: its trend is this page.
+                    if other != 0 {
+                        Divider().padding(.leading, 40)
+                        subcategoryRow(L("Other"), badge: category, amount: other, opens: false)
+                            .accessibilityElement(children: .combine)
                     }
                 }
             }
         }
+    }
+
+    private func subcategoryRow(_ name: String, badge: MoneyCategory, amount: Int, opens: Bool) -> some View {
+        HStack(spacing: Spacing.s) {
+            SymbolBadge(symbol: badge.symbol, colorHex: badge.colorHex, size: 28)
+            Text(name)
+            Spacer()
+            Text(Money.format(amount)).monospacedDigit()
+            // Keeps its place when there is nothing to open, so the amounts line up.
+            Image(systemName: "chevron.right")
+                .font(AppFont.icon(11, weight: .semibold))
+                .foregroundStyle(Theme.ink.opacity(opens ? 0.3 : 0))
+                .accessibilityHidden(true)
+        }
+        .font(.subheadline)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
     }
 
     /// What was spent in each sub-category since `start` (all time when nil).

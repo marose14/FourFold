@@ -262,6 +262,11 @@ struct InsightsSnapshot {
         .sorted { ($0.amountMinor, $1.name) > ($1.amountMinor, $0.name) }
     }
 
+    /// Every category with an expense in any year. A top-level one counts its sub-categories' expenses too.
+    var categoriesWithExpenses: Set<UUID> {
+        Set(rows.flatMap(\.parts).flatMap { [$0.categoryID, $0.parentID].compactMap { $0 } })
+    }
+
     /// The year's expenses for "Biggest one-off expenses", largest first.
     func biggest(in year: Int, includeGiving: Bool, excluded: Set<UUID>, hidesRepeating: Bool) -> [Row] {
         rows.filter { row in
@@ -386,7 +391,8 @@ struct InsightsView: View {
         }
         .opensTransaction($editing)
         .sheet(isPresented: $showingOneOffSettings) {
-            OneOffSettings(excludedRaw: $excludedRaw, hidesRepeating: $hidesRepeating)
+            OneOffSettings(excludedRaw: $excludedRaw, hidesRepeating: $hidesRepeating,
+                           withExpenses: snapshot.categoriesWithExpenses)
         }
         // A different list starts again with five.
         .onChange(of: selectedYear) { oneOffLimit = 5 }
@@ -850,13 +856,16 @@ struct InsightsView: View {
 struct OneOffSettings: View {
     @Binding var excludedRaw: String
     @Binding var hidesRepeating: Bool
+    /// The categories that have expenses, so archived ones among them are listed too.
+    let withExpenses: Set<UUID>
 
     @Environment(\.dismiss) private var dismiss
     @SortedCategories() private var categories: [MoneyCategory]
 
-    /// Expense categories, each top-level one followed by its sub-categories.
+    /// Expense categories, each top-level one followed by its sub-categories. Archived ones only when
+    /// they have expenses, since those can be among the biggest.
     private var expenseCategories: [MoneyCategory] {
-        let usable = categories.filter { $0.kind == .expense && !$0.isArchived }
+        let usable = categories.filter { $0.kind == .expense && (!$0.isArchived || withExpenses.contains($0.id)) }
         return usable.filter { $0.parent == nil }.flatMap { parent in
             [parent] + usable.filter { $0.parent?.id == parent.id }
         }
