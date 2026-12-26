@@ -31,21 +31,11 @@ struct MortgageGroupEditor: View {
         accounts.filter { $0.type.isLiability && (!$0.isArchived || $0.id == accountID) }
     }
 
-    /// Expense categories, each top-level one followed by its sub-categories.
     private var expenseCategories: [MoneyCategory] {
-        let usable = categories.filter { $0.kind == .expense && (!$0.isArchived || $0.id == categoryID) }
-        return usable.filter { $0.parent == nil }.flatMap { parent in
-            [parent] + usable.filter { $0.parent?.id == parent.id }
-        }
+        categories.grouped(.expense, withArchived: Set([categoryID].compactMap { $0 }))
     }
 
-    /// Income categories, each top-level one followed by its sub-categories.
-    private var incomeCategories: [MoneyCategory] {
-        let usable = categories.filter { $0.kind == .income && (!$0.isArchived || incomeIDs.contains($0.id)) }
-        return usable.filter { $0.parent == nil }.flatMap { parent in
-            [parent] + usable.filter { $0.parent?.id == parent.id }
-        }
-    }
+    private var incomeCategories: [MoneyCategory] { categories.grouped(.income, withArchived: incomeIDs) }
 
     private var canSave: Bool { accountID != nil && categoryID != nil }
 
@@ -73,7 +63,7 @@ struct MortgageGroupEditor: View {
                     Picker("Interest category", selection: $categoryID) {
                         Text("Choose…").tag(nil as UUID?)
                         ForEach(expenseCategories) { category in
-                            Text(category.parent == nil ? category.name : "    \(category.name)")
+                            Text(category.indentedName)
                                 .tag(category.id as UUID?)
                         }
                     }
@@ -84,24 +74,16 @@ struct MortgageGroupEditor: View {
                 Section {
                     ForEach(incomeCategories) { category in
                         let parentChosen = category.parent.map { incomeIDs.contains($0.id) } ?? false
-                        Button {
+                        CategoryChoiceRow(category: category, followsParent: parentChosen) {
                             if incomeIDs.contains(category.id) { incomeIDs.remove(category.id) }
                             else { incomeIDs.insert(category.id) }
-                        } label: {
-                            HStack(spacing: Spacing.s) {
-                                SymbolBadge(symbol: category.symbol, colorHex: category.colorHex, size: 28)
-                                Text(category.name)
-                                    .foregroundStyle(Theme.ink.opacity(parentChosen ? 0.4 : 1))
-                                Spacer()
-                                if incomeIDs.contains(category.id) || parentChosen {
-                                    Image(systemName: "checkmark")
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(Theme.slate)
-                                }
+                        } mark: {
+                            if incomeIDs.contains(category.id) || parentChosen {
+                                Image(systemName: "checkmark")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Theme.slate)
                             }
-                            .padding(.leading, category.parent == nil ? 0 : Spacing.l)
                         }
-                        .disabled(parentChosen)
                     }
                 } header: {
                     Text("Income that covers the interest (optional)")

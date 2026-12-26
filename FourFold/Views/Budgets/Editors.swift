@@ -202,15 +202,7 @@ struct BudgetEditor: View {
         _isArchived = State(initialValue: existing?.isArchived ?? false)
     }
 
-    private var expenseCategories: [MoneyCategory] {
-        var result: [MoneyCategory] = []
-        let usable = categories.filter { $0.kind == .expense && !$0.isArchived }
-        for top in usable where top.parent == nil {
-            result.append(top)
-            result.append(contentsOf: usable.filter { $0.parent?.id == top.id })
-        }
-        return result
-    }
+    private var expenseCategories: [MoneyCategory] { categories.grouped(.expense) }
 
     private var isValid: Bool {
         category != nil && (Money.parse(amountText) ?? 0) > 0
@@ -223,7 +215,7 @@ struct BudgetEditor: View {
                     Picker("Category", selection: $category) {
                         Text("Choose…").tag(nil as MoneyCategory?)
                         ForEach(expenseCategories) { c in
-                            Text(c.parent == nil ? c.name : "    \(c.name)").tag(c as MoneyCategory?)
+                            Text(c.indentedName).tag(c as MoneyCategory?)
                         }
                     }
                     TextField("Name (defaults to category)", text: $name)

@@ -275,9 +275,9 @@ struct InsightsSnapshot {
                 return CategorySlice(id: key, name: info.name, colorHex: info.colorHex, amountMinor: value.amount,
                                      categoryID: root, hasChildren: info.hasChildren)
             }
-            return CategorySlice(id: key, name: L("Uncategorized"), colorHex: "BFBFBF", amountMinor: value.amount)
+            return .uncategorized(id: key, value.amount)
         }
-        .sorted { ($0.amountMinor, $1.name) > ($1.amountMinor, $0.name) }
+        .sorted(by: CategorySlice.isLarger)
     }
 
     /// Every category with an expense in any year. A top-level one counts its sub-categories' expenses too.
@@ -882,14 +882,8 @@ struct OneOffSettings: View {
     @Environment(\.dismiss) private var dismiss
     @SortedCategories() private var categories: [MoneyCategory]
 
-    /// Expense categories, each top-level one followed by its sub-categories. Archived ones only when
-    /// they have expenses, since those can be among the biggest.
-    private var expenseCategories: [MoneyCategory] {
-        let usable = categories.filter { $0.kind == .expense && (!$0.isArchived || withExpenses.contains($0.id)) }
-        return usable.filter { $0.parent == nil }.flatMap { parent in
-            [parent] + usable.filter { $0.parent?.id == parent.id }
-        }
-    }
+    /// Archived ones only when they have expenses, since those can be among the biggest.
+    private var expenseCategories: [MoneyCategory] { categories.grouped(.expense, withArchived: withExpenses) }
 
     private var excluded: Set<UUID> { Insights.ids(from: excludedRaw) }
 
@@ -906,24 +900,16 @@ struct OneOffSettings: View {
                 Section {
                     ForEach(expenseCategories) { category in
                         let parentHidden = category.parent.map { excluded.contains($0.id) } ?? false
-                        Button {
+                        CategoryChoiceRow(category: category, followsParent: parentHidden) {
                             toggle(category)
-                        } label: {
-                            HStack(spacing: Spacing.s) {
-                                SymbolBadge(symbol: category.symbol, colorHex: category.colorHex, size: 28)
-                                Text(category.name)
-                                    .foregroundStyle(Theme.ink.opacity(parentHidden ? 0.4 : 1))
-                                Spacer()
-                                // A filled circle: shown in the list; empty: left out.
-                                Image(systemName: excluded.contains(category.id) || parentHidden
-                                      ? "circle" : "checkmark.circle.fill")
-                                    .font(AppFont.icon(20, weight: .regular))
-                                    .foregroundStyle(excluded.contains(category.id) || parentHidden
-                                                     ? Theme.ink.opacity(0.3) : Theme.slate)
-                            }
-                            .padding(.leading, category.parent == nil ? 0 : Spacing.l)
+                        } mark: {
+                            // A filled circle: shown in the list; empty: left out.
+                            Image(systemName: excluded.contains(category.id) || parentHidden
+                                  ? "circle" : "checkmark.circle.fill")
+                                .font(AppFont.icon(20, weight: .regular))
+                                .foregroundStyle(excluded.contains(category.id) || parentHidden
+                                                 ? Theme.ink.opacity(0.3) : Theme.slate)
                         }
-                        .disabled(parentHidden)
                     }
                 } header: {
                     Text("Show these categories")

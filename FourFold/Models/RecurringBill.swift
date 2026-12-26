@@ -144,21 +144,14 @@ final class RecurringBill {
 
     /// "Food", "Food & Household", "Food, Household & Snacks", "Food +3".
     func categoryTitle(in all: [MoneyCategory]) -> String {
-        let names = categories(in: all).map(\.name)
-        switch names.count {
-        case 0: return L("Uncategorized")
-        case 1: return names[0]
-        case 2: return "\(names[0]) & \(names[1])"
-        case 3: return "\(names[0]), \(names[1]) & \(names[2])"
-        default: return "\(names[0]) +\(names.count - 1)"
-        }
+        MoneyCategory.title(of: categories(in: all).map(\.name))
     }
 
     /// The title in the bills list: the description ("Netflix"), else the categories
     /// (for a transfer: "Transfer").
     /// (`name` is only set on bills made before the description became the title.)
     func displayName(in all: [MoneyCategory]) -> String {
-        let description = note.split(separator: "\n").first.map(String.init) ?? ""
+        let description = note.firstLine
         if !description.isEmpty { return description }
         if !name.isEmpty { return name }
         return isTransfer ? TransactionKind.transfer.title : categoryTitle(in: all)

@@ -267,7 +267,7 @@ final class MoneyTransaction {
     /// The name shown in lists: the payee, else the description (note), else the category.
     var displayTitle: String {
         if !payee.isEmpty { return payee }
-        let description = note.split(separator: "\n").first.map(String.init) ?? ""
+        let description = note.firstLine
         if !description.isEmpty { return description }
         if kind == .transfer {
             return "\(account?.name ?? "?") → \(toAccount?.name ?? "?")"
@@ -304,13 +304,7 @@ final class MoneyTransaction {
     /// "Groceries", or for a split one "Groceries & Household" / "Groceries, Household & Snacks" / "Groceries +3".
     var categoryTitle: String {
         guard isSplit else { return category?.name ?? L("Uncategorized") }
-        let names = sortedSplits.map { $0.category?.name ?? L("Uncategorized") }
-        switch names.count {
-        case 1: return names[0]
-        case 2: return "\(names[0]) & \(names[1])"
-        case 3: return "\(names[0]), \(names[1]) & \(names[2])"
-        default: return "\(names[0]) +\(names.count - 1)"
-        }
+        return MoneyCategory.title(of: sortedSplits.map { $0.category?.name ?? L("Uncategorized") })
     }
 
     /// "Food › Groceries", or "Split in 3 categories".

@@ -37,6 +37,7 @@
 /* Begin PBXFileReference section */
 		5D0A00000000000000000001 /* FourFold.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FourFold.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5D0A00000000000000000011 /* FourFoldShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FourFoldShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5D0A00000000000000000020 /* FourFoldTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FourFoldTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -54,6 +55,14 @@
 			);
 			target = 5D0A00000000000000000013 /* FourFoldShare */;
 		};
+		5D0A00000000000000000021 /* Exceptions for "FourFold" folder in "FourFoldTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				FourFoldApp.swift,
+				Info.plist,
+			);
+			target = 5D0A00000000000000000023 /* FourFoldTests */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -61,6 +70,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				5D0A00000000000000000015 /* Exceptions for "FourFold" folder in "FourFold" target */,
+				5D0A00000000000000000021 /* Exceptions for "FourFold" folder in "FourFoldTests" target */,
 			);
 			path = FourFold;
 			sourceTree = "<group>";
@@ -76,6 +86,11 @@
 		5D0A00000000000000000018 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		5D0A00000000000000000022 /* FourFoldTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FourFoldTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -95,6 +110,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5D0A00000000000000000024 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -104,6 +126,7 @@
 				5D0A00000000000000000002 /* FourFold */,
 				5D0A00000000000000000017 /* ShareExtension */,
 				5D0A00000000000000000018 /* Shared */,
+				5D0A00000000000000000022 /* FourFoldTests */,
 				5D0A00000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -113,6 +136,7 @@
 			children = (
 				5D0A00000000000000000001 /* FourFold.app */,
 				5D0A00000000000000000011 /* FourFoldShare.appex */,
+				5D0A00000000000000000020 /* FourFoldTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -168,6 +192,30 @@
 			productReference = 5D0A00000000000000000011 /* FourFoldShare.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		5D0A00000000000000000023 /* FourFoldTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5D0A00000000000000000027 /* Build configuration list for PBXNativeTarget "FourFoldTests" */;
+			buildPhases = (
+				5D0A00000000000000000026 /* Sources */,
+				5D0A00000000000000000024 /* Frameworks */,
+				5D0A00000000000000000025 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5D0A00000000000000000002 /* FourFold */,
+				5D0A00000000000000000018 /* Shared */,
+				5D0A00000000000000000022 /* FourFoldTests */,
+			);
+			name = FourFoldTests;
+			packageProductDependencies = (
+			);
+			productName = FourFoldTests;
+			productReference = 5D0A00000000000000000020 /* FourFoldTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -182,6 +230,9 @@
 						CreatedOnToolsVersion = 16.0;
 					};
 					5D0A00000000000000000013 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					5D0A00000000000000000023 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -203,6 +254,7 @@
 			targets = (
 				5D0A00000000000000000006 /* FourFold */,
 				5D0A00000000000000000013 /* FourFoldShare */,
+				5D0A00000000000000000023 /* FourFoldTests */,
 			);
 		};
 /* End PBXProject section */
@@ -222,6 +274,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5D0A00000000000000000025 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -233,6 +292,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5D0A0000000000000000001B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5D0A00000000000000000026 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -495,6 +561,38 @@
 			};
 			name = Release;
 		};
+		5D0A00000000000000000028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.marose.fourfold.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5D0A00000000000000000029 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.marose.fourfold.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -521,6 +619,15 @@
 			buildConfigurations = (
 				5D0A0000000000000000001E /* Debug */,
 				5D0A0000000000000000001F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5D0A00000000000000000027 /* Build configuration list for PBXNativeTarget "FourFoldTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5D0A00000000000000000028 /* Debug */,
+				5D0A00000000000000000029 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

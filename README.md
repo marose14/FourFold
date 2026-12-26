@@ -74,16 +74,21 @@ FourFold/
   FourFoldApp.swift          app entry + root view with the tab bar
   Models/                   SwiftData models, schema version, seed/sample data
   Data/Backup.swift         JSON backup format, import/export, CSV
-  Support/                  money formatting, statistics, theme colours
+  Support/                  money formatting, statistics, category lists, theme colours
   Support/Receipts/         reading receipts: text recognition, finding the total, shop, items and categories
   Views/Welcome/            first start: language, starting amounts, giving, student loan, or a backup
   Views/Home/               home screen pager (4 pages from the Figma)
   Views/Accounts/           accounts tab + loans tab (called mortgages in the code)
   Views/Budgets/            budgets & categories tab
-  Views/Transactions/       transactions tab + add/edit form
+  Views/Transactions/       transactions tab + add/edit form (AddTransactionFlow is divided by topic: +Steps, +Summary, …)
   Views/MenuView.swift      ☰ menu: export, import, sample data
 ShareExtension/             FourFold in the share menu of other apps
 Shared/                     used by both: the shared receipt, the language and the translations
+FourFoldTests/              automatic checks of the calculations
 ```
 
 New `.swift` files you add inside the `FourFold` folder are picked up by Xcode automatically.
+
+## Tests
+
+Press **⌘U** in Xcode, with a simulator chosen, to run the tests. They check bills, balances, net worth, budgets, giving, loans, receipts and backups. They run without opening the app and with made-up data, so they never touch your own. It is a good idea to run them before you commit.

@@ -35,10 +35,7 @@ struct ReceiptItemsView: View {
 
     /// The categories an item can go in: the sub-categories, or the top category when it has none.
     private var options: [MoneyCategory] {
-        let usable = categories.filter { $0.kind == .expense && !$0.isArchived }
-        return usable.filter { $0.parent == nil }.flatMap { top in
-            top.hasSubcategories ? usable.filter { $0.parent?.id == top.id } : [top]
-        }
+        categories.grouped(.expense).filter { !$0.hasSubcategories }
     }
 
     /// The categories in use, the one with most money first.

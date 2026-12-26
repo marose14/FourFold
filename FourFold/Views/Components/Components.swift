@@ -212,6 +212,29 @@ struct SymbolBadge: View {
     }
 }
 
+/// A category in a list where you choose several, with a mark at the end that shows whether it is chosen.
+/// Sub-categories are moved in. When the one above has decided for them (`followsParent`), they can't be tapped.
+struct CategoryChoiceRow<Mark: View>: View {
+    let category: MoneyCategory
+    let followsParent: Bool
+    let action: () -> Void
+    @ViewBuilder let mark: Mark
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.s) {
+                SymbolBadge(symbol: category.symbol, colorHex: category.colorHex, size: 28)
+                Text(category.name)
+                    .foregroundStyle(Theme.ink.opacity(followsParent ? 0.4 : 1))
+                Spacer()
+                mark
+            }
+            .padding(.leading, category.parent == nil ? 0 : Spacing.l)
+        }
+        .disabled(followsParent)
+    }
+}
+
 /// A row of colour swatches to pick from.
 struct ColorSwatchPicker: View {
     @Binding var selection: String

@@ -16,6 +16,16 @@ struct CategorySlice: Identifiable {
     var categoryID: UUID? = nil
     /// The category has sub-categories, so tapping its slice can show them.
     var hasChildren = false
+
+    /// Expenses without a category.
+    static func uncategorized(id: String, _ amountMinor: Int) -> CategorySlice {
+        CategorySlice(id: id, name: L("Uncategorized"), colorHex: "BFBFBF", amountMinor: amountMinor)
+    }
+
+    /// The order of the slices: the largest first, and by name when they are the same.
+    static func isLarger(_ a: CategorySlice, _ b: CategorySlice) -> Bool {
+        (a.amountMinor, b.name) > (b.amountMinor, a.name)
+    }
 }
 
 /// Calculations used by the home screen and budgets.
@@ -115,11 +125,11 @@ enum Stats {
                     sums[key] = CategorySlice(id: key, name: root.name, colorHex: root.colorHex, amountMinor: amount,
                                               categoryID: root.id, hasChildren: !(root.children ?? []).isEmpty)
                 } else {
-                    sums[key] = CategorySlice(id: key, name: L("Uncategorized"), colorHex: "BFBFBF", amountMinor: amount)
+                    sums[key] = .uncategorized(id: key, amount)
                 }
             }
         }
-        return sums.values.sorted { ($0.amountMinor, $1.name) > ($1.amountMinor, $0.name) }
+        return sums.values.sorted(by: CategorySlice.isLarger)
     }
 
     /// Expenses in the interval inside one top-level category, grouped by sub-category, largest first.

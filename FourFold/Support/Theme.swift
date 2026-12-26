@@ -57,12 +57,17 @@ enum Theme {
         "E3A59B", "C9C08F", "9DB4D3", "D6A6C4", "56656F", "BFAE9F"
     ]
 
-    /// The app's own symbols, drawn in Assets: Apple has no toilet roll,
+    /// The app's own symbols, drawn in Assets: Apple has no toilet roll, church, whisk and so on,
     /// and its motorcycle and helmet are missing on iOS 17.
     static let toiletRollSymbol = "toiletroll.fill"
     static let motorcycleSymbol = "motorcycle.fill"
     static let helmetSymbol = "helmet.fill"
-    static let ownSymbols: Set<String> = [toiletRollSymbol, motorcycleSymbol, helmetSymbol]
+    static let ownSymbols: Set<String> = [
+        toiletRollSymbol, motorcycleSymbol, helmetSymbol,
+        "latteart.fill", "church.fill", "neighborhood.fill", "pen.fill", "makeupbrush.fill", "scarf.fill",
+        "christmastree.fill", "rafflepaddle.fill", "hand.heart.fill", "pillow.fill", "whisk.fill", "towel.fill",
+        "pottedplant.fill", "mop.fill"
+    ]
 
     /// Commonly useful symbols for categories.
     static let categorySymbols: [String] = [
@@ -74,7 +79,11 @@ enum Theme {
         "wrench.and.screwdriver.fill", "doc.text.fill", "percent", "briefcase.fill", "banknote.fill", "plus.circle.fill",
         "arrow.uturn.backward.circle.fill", "ellipsis.circle.fill", "tag.fill", "leaf.fill", "cup.and.saucer.fill", "sparkles",
         "carrot.fill", "popcorn.fill", toiletRollSymbol, "sofa.fill", "key.fill", "questionmark.circle.fill",
-        "backpack.fill", "bubbles.and.sparkles.fill"
+        "backpack.fill", "bubbles.and.sparkles.fill",
+        "neighborhood.fill", "church.fill", "hand.heart.fill", "rafflepaddle.fill", "christmastree.fill", "balloon.fill", "teddybear.fill",
+        "latteart.fill", "whisk.fill", "pillow.fill", "towel.fill", "mop.fill", "pottedplant.fill",
+        "lightbulb.fill", "poweroutlet.type.f.square.fill", "battery.100percent", "shippingbox.fill", "scarf.fill", "eye.fill",
+        "makeupbrush.fill", "paintbrush.fill", "pen.fill"
     ]
 }
 
