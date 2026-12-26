@@ -52,7 +52,13 @@ struct RootView: View {
         // The share extension opens the app when a receipt is waiting. If that failed, opening it yourself works too.
         .onOpenURL { _ in showSharedReceipt() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { showSharedReceipt() }
+            switch phase {
+            case .active:
+                UnsavedChanges.retry(in: context)
+                showSharedReceipt()
+            case .background: UnsavedChanges.retryQuietly(in: context)
+            default: break
+            }
         }
     }
 }

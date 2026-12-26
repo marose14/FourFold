@@ -1410,6 +1410,16 @@
         }
       }
     },
+    "Could not save: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke lagre: %@"
+          }
+        }
+      }
+    },
     "Credit" : {
       "localizations" : {
         "nb" : {
@@ -1900,6 +1910,16 @@
         }
       }
     },
+    "Everything is saved now." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt er lagret nå."
+          }
+        }
+      }
+    },
     "Everything spent in this category counts as the interest (\"renter\") on the loan." : {
       "localizations" : {
         "nb" : {
@@ -2062,6 +2082,16 @@
     },
     "FourFold" : {
       "shouldTranslate" : false
+    },
+    "FourFold closed several times with a shared receipt open, so the receipt was removed. Share it again if you still need it." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FourFold ble lukket flere ganger mens en delt kvittering var åpen, så kvitteringen ble fjernet. Del den på nytt hvis du fortsatt trenger den."
+          }
+        }
+      }
     },
     "From" : {
       "localizations" : {
@@ -3389,6 +3419,16 @@
         }
       }
     },
+    "Not counted, because the currency is different: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke medregnet, fordi valutaen er en annen: %@"
+          }
+        }
+      }
+    },
     "Not counted: %@ paid down in %@" : {
       "localizations" : {
         "nb" : {
@@ -3415,6 +3455,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ikke betalt ennå"
+          }
+        }
+      }
+    },
+    "Not saved yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke lagret ennå"
           }
         }
       }
@@ -3995,6 +4045,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lagre regning"
+          }
+        }
+      }
+    },
+    "Saved" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagret"
           }
         }
       }
@@ -4899,6 +4959,16 @@
         }
       }
     },
+    "Try again" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prøv igjen"
+          }
+        }
+      }
+    },
     "Try it out" : {
       "localizations" : {
         "nb" : {
@@ -5135,6 +5205,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dataene dine"
+          }
+        }
+      }
+    },
+    "Your iPhone is full, so your last change could not be saved. Free up some space and tap Try again. The change is lost if FourFold is closed first." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhonen er full, så den siste endringen kunne ikke lagres. Frigjør litt plass og trykk på Prøv igjen. Endringen går tapt hvis FourFold lukkes først."
+          }
+        }
+      }
+    },
+    "Your last change could not be saved. Tap Try again. The change is lost if FourFold is closed first. If it keeps happening, export a backup from the menu before you close the app." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den siste endringen kunne ikke lagres. Trykk på Prøv igjen. Endringen går tapt hvis FourFold lukkes først. Hvis det fortsetter, eksporter en sikkerhetskopi fra menyen før du lukker appen."
+          }
+        }
+      }
+    },
+    "Your iPhone is full. Free up some space and try again." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhonen er full. Frigjør litt plass og prøv igjen."
           }
         }
       }

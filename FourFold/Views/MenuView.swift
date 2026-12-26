@@ -111,7 +111,7 @@ struct MenuView: View {
 
                 Section {
                     Button {
-                        SeedData.insertSampleData(into: context)
+                        guard SeedData.insertSampleData(into: context) else { return }
                         message = L("Added 12 months of sample data. Delete all data when you're ready to start for real.")
                     } label: {
                         Label("Add sample data", systemImage: "wand.and.stars")
@@ -248,7 +248,7 @@ struct MenuView: View {
         pendingBackup = nil
         do {
             let summary = try BackupService.restore(backup, into: context, mode: mode)
-            message = summary.description
+            if context.saveOrWarn() { message = summary.description }
         } catch {
             message = L("Import failed: \(error.localizedDescription)")
         }
@@ -257,6 +257,7 @@ struct MenuView: View {
     private func deleteAll() {
         do {
             try SeedData.deleteEverything(in: context)
+            guard context.saveOrWarn() else { return }
             UserDefaults.standard.removeObject(forKey: Preferences.itemCategoriesKey)
             UserDefaults.standard.removeObject(forKey: Preferences.giftCategoriesKey)
             UserDefaults.standard.removeObject(forKey: Preferences.travelCategoriesKey)

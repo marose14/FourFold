@@ -247,6 +247,14 @@ struct WelcomeFlow: View {
         // Typed as what you owe, kept as less than nothing.
         if let owed = Money.parse(loanText) { balances[.loan] = -abs(owed) }
         SeedData.insertDefaults(into: context, balances: balances, hasStudentLoan: hasStudentLoan == true)
+        do {
+            try context.save()
+        } catch {
+            // Only new records, so nothing is left of them, and it can be tried again.
+            context.rollback()
+            problem = UnsavedChanges.reason(error)
+            return
+        }
         Preferences.setGivePercent(givePercent ?? Preferences.defaultGivePercent)
         onDone(nil)
     }
@@ -261,7 +269,9 @@ struct WelcomeFlow: View {
             return
         }
         do {
-            onDone(try BackupService.restore(backup, into: context, mode: .replace).description)
+            let summary = try BackupService.restore(backup, into: context, mode: .replace)
+            try context.save()
+            onDone(summary.description)
         } catch {
             context.rollback()
             problem = L("Import failed: \(error.localizedDescription)")

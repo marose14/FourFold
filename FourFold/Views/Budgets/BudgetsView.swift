@@ -207,7 +207,7 @@ struct CategoryGrid: View {
                     Button(L("Edit"), systemImage: "pencil") { onEdit(category) }
                     Button(category.isArchived ? L("Unarchive") : L("Archive"), systemImage: "archivebox") {
                         category.isArchived.toggle()
-                        try? context.save()
+                        context.saveOrWarn()
                     }
                     if sort != .standard {
                         Button(L("Sort by Default to move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {
@@ -241,7 +241,7 @@ private struct DeleteCategoryDialog: ViewModifier {
                 let target = category
                 category = nil
                 if let target { context.remove(target) }
-                try? context.save()
+                context.saveOrWarn()
             }
             Button(L("Cancel"), role: .cancel) {}
         } message: {

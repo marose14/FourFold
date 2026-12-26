@@ -137,6 +137,9 @@ struct InsightsSnapshot {
     let years: [Int]
     let categories: [UUID: CategoryInfo]
     let netWorth: [NetWorthPoint]
+    let netWorthCurrency: String
+    /// Not in the net worth, because of their currency.
+    let leftOut: [Account]
     /// Expenses that come back every month (see `Insights.isRepeating`).
     let repeating: Set<UUID>
     /// The real transactions, to show and open the few that are listed.
@@ -154,7 +157,12 @@ struct InsightsSnapshot {
         var titles: [UUID: String] = [:]
         var singleCategory: [UUID: UUID?] = [:]
         var bills = Set<UUID>()
-        let counted = Set(accounts.filter { $0.includeInTotals && !$0.isArchived }.map(\.id))
+        let inNetWorth = Account.counted(accounts)
+        let counted = Set(inNetWorth.accounts.map(\.id))
+        // Archived accounts count in the past, so that archiving one doesn't change earlier months.
+        var archived: [UUID: (last: Date, left: Int)] = [:]
+        for a in inNetWorth.accounts where a.isArchived { archived[a.id] = (a.openingDate, a.openingBalanceMinor) }
+        let thisMonth = calendar.dateInterval(of: .month, for: now)
         var flows: [(date: Date, amount: Int)] = []
         // Where the money left over went: loans (mortgage groups and loan accounts) and investments.
         let loans = mortgageAccountIDs.union(accounts.filter { $0.type == .loan }.map(\.id))
@@ -180,12 +188,15 @@ struct InsightsSnapshot {
             }
             // Net worth: money into or out of the accounts counted in the total.
             var flow = 0
-            if let id = t.account?.id, counted.contains(id) {
-                flow += t.kind == .income ? t.amountMinor : -t.amountMinor
+            func count(_ amount: Int, in account: Account?) {
+                guard let id = account?.id, counted.contains(id) else { return }
+                flow += amount
+                if let known = archived[id], let end = thisMonth?.end, t.date < end {
+                    archived[id] = (max(known.last, t.date), known.left + amount)
+                }
             }
-            if t.kind == .transfer, let id = t.toAccount?.id, counted.contains(id) {
-                flow += t.amountMinor
-            }
+            count(t.kind == .income ? t.amountMinor : -t.amountMinor, in: t.account)
+            if t.kind == .transfer { count(t.amountMinor, in: t.toAccount) }
             if flow != 0 { flows.append((t.date, flow)) }
             // Transfers between a loan or investment account and the rest; moves inside the group don't count.
             if t.kind == .transfer, let from = t.account?.id, let to = t.toAccount?.id, let year = comps.year {
@@ -220,12 +231,19 @@ struct InsightsSnapshot {
 
         let thisYear = calendar.component(.year, from: now)
         let firstYear = rows.map(\.year).min() ?? thisYear
-        let netWorth = Insights.netWorth(opening: accounts.filter { counted.contains($0.id) }.reduce(0) { $0 + $1.openingBalanceMinor },
-                                         firstDate: accounts.filter { counted.contains($0.id) }.map(\.openingDate).min(),
+        // What was still in an archived account leaves the month after it was last used (this month at the latest),
+        // so that the net worth now is the total on the Accounts page.
+        for (last, left) in archived.values where left != 0 {
+            guard let thisMonth, let after = calendar.dateInterval(of: .month, for: last)?.end else { continue }
+            flows.append((min(after, thisMonth.start), -left))
+        }
+        let netWorth = Insights.netWorth(opening: inNetWorth.accounts.reduce(0) { $0 + $1.openingBalanceMinor },
+                                         firstDate: inNetWorth.accounts.map(\.openingDate).min(),
                                          flows: flows, now: now)
 
         return InsightsSnapshot(rows: rows, years: Array(min(firstYear, thisYear)...thisYear), categories: infos,
-                                netWorth: counted.isEmpty ? [] : netWorth, repeating: repeating,
+                                netWorth: counted.isEmpty ? [] : netWorth, netWorthCurrency: inNetWorth.currency,
+                                leftOut: inNetWorth.leftOut.filter { !$0.isArchived }, repeating: repeating,
                                 byID: Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }),
                                 paidDown: paidDown, invested: invested)
     }
@@ -317,7 +335,8 @@ struct InsightsView: View {
         hasher.combine(allCategories.count)
         hasher.combine(LanguageSetting.shared.current)   // the snapshot has some text in it
         for t in transactions { hasher.combine(t.updatedAt) }
-        for a in accounts { hasher.combine(a.includeInTotals); hasher.combine(a.isArchived); hasher.combine(a.openingBalanceMinor); hasher.combine(a.typeRaw) }
+        for a in accounts { hasher.combine(a.includeInTotals); hasher.combine(a.isArchived); hasher.combine(a.openingBalanceMinor); hasher.combine(a.typeRaw)
+            hasher.combine(a.currencyCode); hasher.combine(a.openingDate) }
         for m in mortgages { hasher.combine(m.accountID) }
         return hasher.finalize()
     }
@@ -757,7 +776,7 @@ struct InsightsView: View {
         let points = snapshot.netWorth
         let now = points.last?.amount ?? 0
         let yearAgo = points.count > 12 ? points[points.count - 13].amount : points.first?.amount
-        return card(title: L("Net worth"), trailing: Money.format(now)) {
+        return card(title: L("Net worth"), trailing: Money.format(now, currency: snapshot.netWorthCurrency)) {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Chart(points) { point in
                     AreaMark(x: .value("Month", point.monthStart, unit: .month),
@@ -785,14 +804,15 @@ struct InsightsView: View {
                 }
                 .chartYAxis { amountAxis }
                 .frame(height: 180)
-                .accessibilityLabel("Net worth over time, now \(Money.format(now))")
+                .accessibilityLabel("Net worth over time, now \(Money.format(now, currency: snapshot.netWorthCurrency))")
 
                 if let yearAgo {
                     let change = now - yearAgo
-                    Text("\(Money.format(change, showSign: true)) in the last 12 months. Everything counted in the total on the Accounts page: what you own minus what you owe.")
+                    Text("\(Money.format(change, currency: snapshot.netWorthCurrency, showSign: true)) in the last 12 months. Everything counted in the total on the Accounts page: what you own minus what you owe.")
                         .font(.caption)
                         .foregroundStyle(Theme.ink.opacity(0.55))
                 }
+                if !snapshot.leftOut.isEmpty { OtherCurrencyNote(accounts: snapshot.leftOut) }
             }
         }
     }

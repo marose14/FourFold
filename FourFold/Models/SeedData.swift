@@ -82,6 +82,7 @@ enum SeedData {
     }
 
     /// Gives the app's own categories and accounts their name in the chosen language. Other names are left alone.
+    @MainActor
     static func renameDefaults(in context: ModelContext) {
         for (category, name) in renames((try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? [], categoryNames, name: \.name) {
             category.name = name
@@ -89,7 +90,7 @@ enum SeedData {
         for (account, name) in renames((try? context.fetch(FetchDescriptor<Account>())) ?? [], accountNames, name: \.name) {
             account.name = name
         }
-        try? context.save()
+        context.saveOrWarn()
     }
 
     /// The accounts to start with, by their English name.
@@ -104,6 +105,7 @@ enum SeedData {
     /// - Parameters:
     ///   - balances: what is in each account now (less than nothing for the loan).
     ///   - hasStudentLoan: false leaves out the loan's account and category. Otherwise they are also put together on the Loans page.
+    /// The caller saves.
     static func insertDefaults(into context: ModelContext, balances: [AccountType: Int] = [:], hasStudentLoan: Bool = true) {
         var order = 0
         func category(_ name: String, _ kind: CategoryKind, _ symbol: String, _ color: String,
@@ -159,11 +161,10 @@ enum SeedData {
                 context.insert(MortgageGroup(name: account.name, accountID: account.id, categoryID: loanCategory?.id))
             }
         }
-
-        try? context.save()
     }
 
     /// Creates a category for a trip, e.g. "England 2026", with its own set of sub-categories.
+    @MainActor
     static func insertTravelDestination(named name: String, into context: ModelContext) -> MoneyCategory {
         let color = "C9C08F"
         var order = ((try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []).map(\.sortOrder).max() ?? -1
@@ -180,12 +181,14 @@ enum SeedData {
             category(Self.name(name), symbol).parent = trip
         }
         Preferences.markAsTravel(trip)
-        try? context.save()
+        context.saveOrWarn()
         return trip
     }
 
     /// Adds 12 months of realistic-looking data so the charts have something to show.
-    static func insertSampleData(into context: ModelContext) {
+    /// - Returns: false when it could not be saved yet.
+    @MainActor @discardableResult
+    static func insertSampleData(into context: ModelContext) -> Bool {
         let categories = (try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []
         /// The first of these names there is a category for (the later ones are from earlier versions).
         func cat(_ names: String...) -> MoneyCategory? {
@@ -263,10 +266,10 @@ enum SeedData {
             add(.transfer, 3_000_00, day: 26, month: month, from: everyday, to: savings, category: nil, payee: "Monthly saving")
             add(.transfer, 7_000_00, day: 27, month: month, from: everyday, to: card, category: nil, payee: "Pay credit card")
         }
-        try? context.save()
+        return context.saveOrWarn()
     }
 
-    /// Deletes every record in the database.
+    /// Deletes every record in the database. The caller saves.
     static func deleteEverything(in context: ModelContext) throws {
         for b in try context.fetch(FetchDescriptor<RecurringBill>()) { context.delete(b) }
         for m in try context.fetch(FetchDescriptor<MortgageGroup>()) { context.delete(m) }
@@ -276,6 +279,5 @@ enum SeedData {
         for b in try context.fetch(FetchDescriptor<Budget>()) { context.delete(b) }
         for c in try context.fetch(FetchDescriptor<MoneyCategory>()) { context.delete(c) }
         for a in try context.fetch(FetchDescriptor<Account>()) { context.delete(a) }
-        try context.save()
     }
 }

@@ -296,7 +296,7 @@ struct TransactionEditor: View {
                         onDelete()
                     } else {
                         if let existing { context.remove(existing) }
-                        try? context.save()
+                        context.saveOrWarn()
                     }
                     dismiss()
                 }
@@ -435,7 +435,7 @@ struct TransactionEditor: View {
         t.givePercent = kind == .income ? givePercent : 0
         if case .changed(let file) = receiptChange { t.setReceipt(file, in: context) }
         t.updatedAt = .now
-        try? context.save()
+        context.saveOrWarn()
         onSave()
         dismiss()
     }

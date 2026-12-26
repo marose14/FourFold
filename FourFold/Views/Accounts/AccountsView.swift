@@ -17,13 +17,11 @@ struct AccountsView: View {
         accounts.filter { showArchived || !$0.isArchived }
     }
 
-    private var total: Int {
-        accounts
-            .filter { $0.includeInTotals && !$0.isArchived }
-            .reduce(0) { $0 + $1.balanceMinor }
-    }
-
     var body: some View {
+        let counted = Account.counted(accounts)
+        let total = counted.accounts.filter { !$0.isArchived }.reduce(0) { $0 + $1.balanceMinor }
+        let leftOut = counted.leftOut.filter { !$0.isArchived }
+
         NavigationStack {
             VStack(spacing: 0) {
                 topBar
@@ -32,13 +30,18 @@ struct AccountsView: View {
                     VStack(alignment: .leading, spacing: Spacing.l) {
                         HStack(alignment: .center) {
                             HeadlineValue(label: L("Total"),
-                                          value: Money.format(total, decimals: true),
+                                          value: Money.format(total, currency: counted.currency, decimals: true),
                                           valueColor: total >= 0 ? Theme.ink : Theme.expenseText)
                             Spacer()
                             ToolbarIconButton(symbol: "arrow.left.arrow.right",
                                               accessibilityLabel: L("Transfer between accounts")) {
                                 sheet = .transfer
                             }
+                        }
+
+                        if !leftOut.isEmpty {
+                            OtherCurrencyNote(accounts: leftOut)
+                                .padding(.top, -Spacing.s)
                         }
 
                         if visible.isEmpty {
@@ -84,7 +87,7 @@ struct AccountsView: View {
                 Button(L("Delete account and its transactions"), role: .destructive) {
                     if let account = pendingDelete {
                         context.remove(account)
-                        try? context.save()
+                        context.saveOrWarn()
                     }
                     pendingDelete = nil
                 }
@@ -134,7 +137,7 @@ struct AccountsView: View {
             Button(L("Edit"), systemImage: "pencil") { sheet = .edit(account) }
             Button(account.isArchived ? L("Unarchive") : L("Archive"), systemImage: "archivebox") {
                 account.isArchived.toggle()
-                try? context.save()
+                context.saveOrWarn()
             }
             Button(L("Delete"), systemImage: "trash", role: .destructive) { pendingDelete = account }
         }
@@ -205,6 +208,19 @@ struct AccountPickerRows: View {
     }
 }
 
+/// Under a total: the accounts that aren't in it because of their currency (see `Account.counted`).
+struct OtherCurrencyNote: View {
+    let accounts: [Account]
+
+    var body: some View {
+        let names = accounts.map(\.name).formatted(.list(type: .and).locale(LanguageSetting.shared.locale))
+        Text("Not counted, because the currency is different: \(names)")
+            .font(.caption)
+            .foregroundStyle(Theme.ink.opacity(0.55))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// The sheets the Accounts screen can open.
 enum AccountsSheet: Identifiable {
     case newAccount
@@ -253,7 +269,7 @@ struct AccountDetailView: View {
         withAnimation(.snappy) {
             for t in account.allTransactions where t.date < end { t.setChecked(true, in: account) }
         }
-        try? context.save()
+        context.saveOrWarn()
     }
 
     /// Unticks everything on or after a day.
@@ -262,14 +278,14 @@ struct AccountDetailView: View {
         withAnimation(.snappy) {
             for t in account.allTransactions where t.date >= start { t.setChecked(false, in: account) }
         }
-        try? context.save()
+        context.saveOrWarn()
     }
 
     private func toggle(_ t: MoneyTransaction) {
         withAnimation(.snappy) {
             t.setChecked(!isChecked(t), in: account)
         }
-        try? context.save()
+        context.saveOrWarn()
     }
 
     var body: some View {
@@ -357,7 +373,7 @@ struct AccountDetailView: View {
                 withAnimation {
                     for t in account.allTransactions { t.setChecked(checked, in: account) }
                 }
-                try? context.save()
+                context.saveOrWarn()
                 confirmingMarkAll = nil
             }
             Button(L("Cancel"), role: .cancel) {}

@@ -122,8 +122,7 @@ struct AccountEditor: View {
         account.name = name.trimmingCharacters(in: .whitespaces)
         account.type = type
         account.institution = institution.trimmingCharacters(in: .whitespaces)
-        let code = currencyCode.trimmingCharacters(in: .whitespaces).uppercased()
-        account.currencyCode = code.isEmpty ? "NOK" : code
+        account.currencyCode = Money.code(for: currencyCode)
         account.openingBalanceMinor = Money.parse(openingBalanceText) ?? 0
         account.openingDate = openingDate
         account.creditLimitMinor = type == .creditCard ? Money.parse(creditLimitText) : nil
@@ -132,7 +131,7 @@ struct AccountEditor: View {
         account.includeInTotals = includeInTotals
         account.isArchived = isArchived
         account.notes = notes
-        try? context.save()
+        context.saveOrWarn()
         dismiss()
     }
 }

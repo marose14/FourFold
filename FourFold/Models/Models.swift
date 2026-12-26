@@ -71,6 +71,23 @@ final class Account {
         set { typeRaw = newValue.rawValue }
     }
 
+    /// The accounts counted in the total and the net worth. Amounts in different currencies can't be added without
+    /// an exchange rate, which the app doesn't have, so only accounts in `currency` count and the rest are `leftOut`.
+    /// Archived accounts are among them: they count in the past (see `InsightsSnapshot`).
+    static func counted(_ accounts: [Account]) -> (accounts: [Account], leftOut: [Account], currency: String) {
+        let included = accounts.filter(\.includeInTotals)
+        let active = included.filter { !$0.isArchived }
+        let codes = (active.isEmpty ? included : active).map { Money.code(for: $0.currencyCode) }
+        // Kroner as in the rest of the app, unless there is no such account: then the currency most of them have.
+        var currency = "NOK"
+        if !codes.isEmpty, !codes.contains(currency) {
+            let times = Dictionary(codes.map { ($0, 1) }, uniquingKeysWith: +)
+            currency = times.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? currency
+        }
+        let isCounted = { (account: Account) in Money.code(for: account.currencyCode) == currency }
+        return (included.filter(isCounted), included.filter { !isCounted($0) }, currency)
+    }
+
     /// Current balance = opening balance + everything in − everything out.
     var balanceMinor: Int {
         var total = openingBalanceMinor

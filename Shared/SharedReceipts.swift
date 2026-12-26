@@ -1,7 +1,7 @@
 import Foundation
 
 /// Receipts on their way from the share menu of another app to FourFold. The share extension (`ShareExtension/`) puts
-/// them in a folder that both can reach, and the app takes them out again as soon as it opens.
+/// them in a folder that both can reach. The app opens them from there, and removes each one when its page is closed.
 /// This file is part of both the app and the extension.
 enum SharedReceipts {
     /// Also in both `.entitlements` files.
@@ -32,17 +32,28 @@ enum SharedReceipts {
         }
     }
 
-    /// Takes out the receipt that has waited longest: its files, in order.
-    static func takeNext() -> [Data]? {
+    /// A receipt for the app to open: its files, in order.
+    struct Waiting {
+        let id: String
+        let files: [Data]
+    }
+
+    /// The receipt that has waited longest. It stays in the folder until `remove`.
+    static func next(except opened: Set<String>) -> Waiting? {
         guard let folder, let waiting = try? FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: [.creationDateKey], options: .skipsHiddenFiles) else { return nil }
         func created(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast }
-        for receipt in waiting.sorted(by: { created($0) < created($1) }) {
+        for receipt in waiting.filter({ !opened.contains($0.lastPathComponent) }).sorted(by: { created($0) < created($1) }) {
             let files = (try? FileManager.default.contentsOfDirectory(at: receipt, includingPropertiesForKeys: nil)) ?? []
             let pages = files.sorted { $0.lastPathComponent < $1.lastPathComponent }.compactMap { try? Data(contentsOf: $0) }
-            try? FileManager.default.removeItem(at: receipt)
-            if !pages.isEmpty { return pages }
+            if !pages.isEmpty { return Waiting(id: receipt.lastPathComponent, files: pages) }
+            try? FileManager.default.removeItem(at: receipt)   // nothing in it
         }
         return nil
+    }
+
+    static func remove(_ id: String) {
+        guard let folder, !id.isEmpty else { return }
+        try? FileManager.default.removeItem(at: folder.appending(path: id, directoryHint: .isDirectory))
     }
 }

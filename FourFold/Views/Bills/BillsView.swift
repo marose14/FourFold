@@ -109,7 +109,7 @@ struct BillsView: View {
                             onSave: savePrice,
                             onClear: {
                                 edit.bill.setPlannedPrice(nil, for: edit.due)
-                                try? context.save()
+                                context.saveOrWarn()
                                 pricing = nil
                             })
         }
@@ -118,7 +118,7 @@ struct BillsView: View {
                             titleVisibility: .visible) {
             Button(L("Delete bill"), role: .destructive) {
                 if let deleting { context.delete(deleting) }
-                try? context.save()
+                context.saveOrWarn()
                 deleting = nil
             }
             Button(L("Cancel"), role: .cancel) {}
@@ -324,12 +324,12 @@ struct BillsView: View {
             if bill.isMarkedPaid(due) {
                 Button(L("Mark as not paid"), systemImage: "arrow.uturn.backward") {
                     bill.setMarkedPaid(false, due)
-                    try? context.save()
+                    context.saveOrWarn()
                 }
             } else if !paid {
                 Button(L("Mark as paid (without adding it)"), systemImage: "checkmark.circle") {
                     bill.setMarkedPaid(true, due)
-                    try? context.save()
+                    context.saveOrWarn()
                 }
             }
             Button(L("Delete bill"), systemImage: "trash", role: .destructive) {
@@ -402,7 +402,7 @@ struct BillsView: View {
             // The usual price needs no month of its own.
             pricing.bill.setPlannedPrice(value == pricing.bill.amountMinor ? nil : value, for: pricing.due)
         }
-        try? context.save()
+        context.saveOrWarn()
         self.pricing = nil
     }
 

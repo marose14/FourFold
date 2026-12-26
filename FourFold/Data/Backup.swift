@@ -314,6 +314,7 @@ enum BackupService {
         case replace
     }
 
+    /// The caller saves, once: then the old data is only gone when the new data is in place.
     @discardableResult
     static func restore(_ backup: BackupFile, into context: ModelContext, mode: ImportMode) throws -> ImportSummary {
         if mode == .replace {
@@ -501,7 +502,6 @@ enum BackupService {
             summary.mortgages += 1
         }
 
-        try context.save()
         if mode == .replace, let percent = backup.givePercent { Preferences.setGivePercent(percent) }
         return summary
     }

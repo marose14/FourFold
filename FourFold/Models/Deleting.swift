@@ -28,7 +28,8 @@ extension ModelContext {
     }
 
     /// Clears receipts and split parts whose transaction was deleted earlier on iOS 17.
-    /// Nothing in the app shows them; they only take up space.
+    /// Nothing in the app shows them; they only take up space. So no warning if it can't be saved: it is tried
+    /// again the next time.
     func clearLeftovers() {
         let receipts = (try? fetch(FetchDescriptor<Receipt>(predicate: #Predicate { $0.transaction == nil }))) ?? []
         let parts = (try? fetch(FetchDescriptor<CategorySplit>(predicate: #Predicate { $0.transaction == nil }))) ?? []

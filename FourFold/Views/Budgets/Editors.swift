@@ -144,7 +144,7 @@ struct CategoryEditor: View {
                     let target = existing
                     dismiss()
                     if let target { context.remove(target) }
-                    try? context.save()
+                    context.saveOrWarn()
                 }
                 Button(L("Cancel"), role: .cancel) {}
             } message: {
@@ -171,7 +171,7 @@ struct CategoryEditor: View {
         category.isGiving = kind == .expense && category.parent == nil && isGiving
         Preferences.markAsGift(category, kind == .expense && isGift)
         Preferences.markAsNonGiving(category, kind == .income && !givesFromIncome)
-        try? context.save()
+        context.saveOrWarn()
         dismiss()
     }
 }
@@ -265,7 +265,7 @@ struct BudgetEditor: View {
                     let target = existing
                     dismiss()
                     if let target { context.delete(target) }
-                    try? context.save()
+                    context.saveOrWarn()
                 }
                 Button(L("Cancel"), role: .cancel) {}
             }
@@ -287,7 +287,7 @@ struct BudgetEditor: View {
         budget.period = period
         budget.category = category
         budget.isArchived = isArchived
-        try? context.save()
+        context.saveOrWarn()
         dismiss()
     }
 }

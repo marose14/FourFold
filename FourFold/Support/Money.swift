@@ -16,8 +16,20 @@ enum Money {
     private static let wholeFormatter = formatter(decimals: false)
     private static let decimalFormatter = formatter(decimals: true)
 
+    /// What was typed as an account's currency, as its code: "kr" and "" are "NOK", "€" is "EUR".
+    static func code(for typed: String) -> String {
+        let code = typed.trimmingCharacters(in: .whitespaces).uppercased()
+        switch code {
+        case "", "KR", "KR.", "NKR", "KRONER": return "NOK"
+        case "€", "EURO": return "EUR"
+        case "$": return "USD"
+        case "£": return "GBP"
+        default: return code
+        }
+    }
+
     static func symbol(for currencyCode: String) -> String {
-        switch currencyCode.uppercased() {
+        switch code(for: currencyCode) {
         case "NOK", "SEK", "DKK": return "kr"
         case "EUR": return "€"
         case "USD": return "$"

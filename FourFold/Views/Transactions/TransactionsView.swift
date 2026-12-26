@@ -297,7 +297,7 @@ private struct TransactionList: View {
                     }
                     .onDelete { offsets in
                         for index in offsets { context.remove(group.items[index]) }
-                        try? context.save()
+                        context.saveOrWarn()
                     }
                 } header: {
                     let totals = Stats.totals(group.items, in: Stats.month(containing: group.id))

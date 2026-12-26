@@ -134,7 +134,7 @@ struct MortgageGroupEditor: View {
                                 titleVisibility: .visible) {
                 Button(L("Delete"), role: .destructive) {
                     if let existing { context.delete(existing) }
-                    try? context.save()
+                    context.saveOrWarn()
                     dismiss()
                 }
                 Button(L("Cancel"), role: .cancel) {}
@@ -175,7 +175,7 @@ struct MortgageGroupEditor: View {
             group.incomeCategoryIDs = incomeIDs
             context.insert(group)
         }
-        try? context.save()
+        context.saveOrWarn()
         dismiss()
     }
 }
@@ -211,7 +211,7 @@ struct MortgagesView: View {
                             Button(L("Change"), systemImage: "pencil") { editing = MortgageEditRequest(group: group) }
                             Button(L("Delete"), systemImage: "trash", role: .destructive) {
                                 context.delete(group)
-                                try? context.save()
+                                context.saveOrWarn()
                             }
                         }
                     }

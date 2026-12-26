@@ -570,7 +570,7 @@ struct AddTransactionFlow: View {
     private func deleteTransaction() {
         guard case .edit(let transaction) = purpose else { return }
         context.remove(transaction)
-        try? context.save()
+        context.saveOrWarn()
         dismiss()
     }
 
@@ -594,7 +594,7 @@ struct AddTransactionFlow: View {
         t.payee = payee.trimmingCharacters(in: .whitespacesAndNewlines)
         if receipt?.id != original?.receiptID { t.setReceipt(receipt, in: context) }
         t.updatedAt = .now
-        try? context.save()
+        context.saveOrWarn()
         dismiss()
     }
 
@@ -1639,7 +1639,7 @@ struct AddTransactionFlow: View {
         }
         bill.givePercent = kind == .income && !isTransfer ? givePercent : 0
         bill.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        try? context.save()
+        context.saveOrWarn()
         dismiss()
     }
 
@@ -1671,7 +1671,7 @@ struct AddTransactionFlow: View {
             Preferences.rememberAccount(account, for: kind)
             Preferences.rememberDate(date)
         }
-        try? context.save()
+        context.saveOrWarn()
         dismiss()
     }
 }

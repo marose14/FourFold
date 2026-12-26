@@ -79,13 +79,14 @@ extension MoneyCategory: Orderable {}
 extension ModelContext {
     /// Puts `item` where `target` is and saves. `all` is every one of them in the user's own order, hidden ones
     /// included, so those keep their place.
+    @MainActor
     func move<Item: Orderable>(_ item: Item, to target: Item, in all: [Item]) {
         guard let from = all.firstIndex(where: { $0.persistentModelID == item.persistentModelID }),
               let to = all.firstIndex(where: { $0.persistentModelID == target.persistentModelID }), from != to else { return }
         var all = all
         all.insert(all.remove(at: from), at: to)
         for (index, item) in all.enumerated() where item.sortOrder != index { item.sortOrder = index }
-        try? save()
+        saveOrWarn()
     }
 }
 
