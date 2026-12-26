@@ -84,14 +84,35 @@ final class RecurringBill {
         BillFrequency(count: max(everyCount, 1), unit: BillFrequency.Unit(rawValue: everyUnitRaw) ?? .month)
     }
 
-    /// Sets when the bill is due. When that moves the due dates, the old ones' payments no longer match them,
-    /// so dates before today must not turn up as unpaid (see `Bills.trackedFrom`).
+    /// Sets when the bill is due. When the old due dates' payments no longer match the new ones, dates before
+    /// today must not turn up as unpaid (see `Bills.trackedFrom`). Another day in the same months still
+    /// matches (see `covers`), so then nothing is skipped: a month that really is unpaid stays unpaid.
     func setSchedule(start: Date, frequency new: BillFrequency) {
         let start = Calendar.current.startOfDay(for: start)
-        if new != frequency || (new.isWithinMonth && start != startDate) { scheduleSetAt = .now }
+        let movesDates: Bool
+        if new.isWithinMonth {
+            movesDates = start != startDate
+        } else {
+            // Every second month, or once a year: starting in another month changes which months it comes in.
+            let isEveryMonth = new.unit == .month && new.count == 1
+            movesDates = !isEveryMonth && !Calendar.current.isDate(start, equalTo: startDate, toGranularity: .month)
+        }
+        if new != frequency || movesDates { scheduleSetAt = .now }
         startDate = start
         everyCount = new.count
         everyUnitRaw = new.unit.rawValue
+    }
+
+    /// Whether what was paid for the due date `paidDay` counts for `due` (both as `Bills.key`). Normally that is
+    /// the same day, but a bill that comes at most once a month can have been moved to another day since:
+    /// then December's payment is still December's.
+    /// Payments from before the frequency was changed only count for their own day: one week's payment
+    /// is not the whole month's.
+    func covers(_ due: String, paidDay: String) -> Bool {
+        if paidDay == due { return true }
+        guard !frequency.isWithinMonth, paidDay.prefix(7) == due.prefix(7) else { return false }
+        guard let scheduleSetAt else { return true }
+        return paidDay >= Bills.key(scheduleSetAt)
     }
 
     // MARK: Categories
@@ -191,12 +212,14 @@ final class RecurringBill {
     }
 
     func isMarkedPaid(_ dueDate: Date) -> Bool {
-        markedPaidKeys.contains(Bills.key(dueDate))
+        let due = Bills.key(dueDate)
+        return markedPaidKeys.contains { covers(due, paidDay: $0) }
     }
 
     func setMarkedPaid(_ paid: Bool, _ dueDate: Date) {
         var keys = markedPaidKeys
-        if paid { keys.insert(Bills.key(dueDate)) } else { keys.remove(Bills.key(dueDate)) }
+        let due = Bills.key(dueDate)
+        if paid { keys.insert(due) } else { keys = keys.filter { !covers(due, paidDay: $0) } }
         markedPaidRaw = keys.sorted().joined(separator: ",")
     }
 }
@@ -232,11 +255,14 @@ enum Bills {
         bill.frequency.dates(startingAt: bill.startDate, from: day).first { _ in true }
     }
 
-    /// The transaction that paid the bill on this due date, if any.
+    /// The transaction that paid the bill on this due date, if any
+    /// (or in its month, when the bill was moved to another day after that, see `RecurringBill.covers`).
     static func payment(of bill: RecurringBill, due: Date, in transactions: [MoneyTransaction]) -> MoneyTransaction? {
-        transactions.first { t in
-            t.billID == bill.id && t.billDueDate.map { calendar.isDate($0, inSameDayAs: due) } == true
-        }
+        let payments = transactions.filter { $0.billID == bill.id && $0.billDueDate != nil }
+        guard !payments.isEmpty else { return nil }
+        let day = key(due)
+        return payments.first { $0.billDueDate.map(key) == day }
+            ?? payments.first { t in t.billDueDate.map { bill.covers(day, paidDay: key($0)) } == true }
     }
 
     static func isPaid(_ bill: RecurringBill, due: Date, in transactions: [MoneyTransaction]) -> Bool {
@@ -264,16 +290,21 @@ enum Bills {
     static func overdue(_ bills: [RecurringBill], transactions: [MoneyTransaction], today: Date = .now) -> [Due] {
         let end = calendar.startOfDay(for: today)
         guard !bills.isEmpty else { return [] }
-        // Every (bill, due day) that has a payment, found in one pass: checking each due date
+        // The due days each bill has a payment for, found in one pass: checking each due date
         // against all transactions was slow with many bills and transactions.
-        var paid = Set<String>()
+        var paid: [UUID: Set<String>] = [:]
         for t in transactions {
             guard let billID = t.billID, let due = t.billDueDate else { continue }
-            paid.insert("\(billID.uuidString)-\(key(due))")
+            paid[billID, default: []].insert(key(due))
         }
         return bills.flatMap { bill in
-            dueDates(of: bill, from: trackedFrom(bill), through: end)
-                .filter { !bill.isMarkedPaid($0) && !paid.contains("\(bill.id.uuidString)-\(key($0))") }
+            let paidDays = paid[bill.id] ?? []
+            return dueDates(of: bill, from: trackedFrom(bill), through: end)
+                .filter { due in
+                    let day = key(due)
+                    if paidDays.contains(day) || bill.isMarkedPaid(due) { return false }
+                    return !paidDays.contains { bill.covers(day, paidDay: $0) }
+                }
                 .map { Due(bill: bill, date: $0) }
         }
         .sorted { ($0.date, $0.bill.name) < ($1.date, $1.bill.name) }

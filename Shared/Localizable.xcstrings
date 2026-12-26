@@ -684,6 +684,16 @@
         }
       }
     },
+    "All transactions in this account are deleted too. That includes transfers to and from %@, so the balance there changes as well. Tip: archive the account instead to keep its history." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle transaksjoner på denne kontoen slettes også. Det gjelder overføringer til og fra %@ også, så saldoen der endres. Tips: arkiver kontoen i stedet for å beholde historikken."
+          }
+        }
+      }
+    },
     "All transactions in this account are deleted too. Tip: archive the account instead to keep its history." : {
       "localizations" : {
         "nb" : {

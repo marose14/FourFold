@@ -12,7 +12,8 @@ extension ModelContext {
         delete(transaction)
     }
 
-    /// The account and every transaction in it, transfers to and from it included.
+    /// The account and every transaction in it, transfers to and from it included
+    /// (which changes the balance of the accounts in `transferPartners`).
     func remove(_ account: Account) {
         let all = Set((account.transactions ?? []) + (account.incomingTransfers ?? []))
         for transaction in all { remove(transaction) }
@@ -35,5 +36,13 @@ extension ModelContext {
         for receipt in receipts { delete(receipt) }
         for part in parts { delete(part) }
         try? save()
+    }
+}
+
+extension Account {
+    /// The other accounts money was moved to or from, by name.
+    var transferPartners: [Account] {
+        let partners = (transactions ?? []).compactMap(\.toAccount) + (incomingTransfers ?? []).compactMap(\.account)
+        return Set(partners).subtracting([self]).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }

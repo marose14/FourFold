@@ -90,9 +90,19 @@ struct AccountsView: View {
                 }
                 Button(L("Cancel"), role: .cancel) {}
             } message: {
-                Text(L("All transactions in this account are deleted too. Tip: archive the account instead to keep its history."))
+                Text(deleteWarning)
             }
         }
+    }
+
+    /// Transfers go with the account, which changes the balance of the account on the other side. Say which ones.
+    private var deleteWarning: String {
+        let others = pendingDelete?.transferPartners ?? []
+        guard !others.isEmpty else {
+            return L("All transactions in this account are deleted too. Tip: archive the account instead to keep its history.")
+        }
+        let names = others.map(\.name).formatted(.list(type: .and).locale(LanguageSetting.shared.locale))
+        return L("All transactions in this account are deleted too. That includes transfers to and from \(names), so the balance there changes as well. Tip: archive the account instead to keep its history.")
     }
 
     // MARK: Parts

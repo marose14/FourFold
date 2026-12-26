@@ -48,6 +48,9 @@ struct HomeView: View {
     @State private var pager = HomePager()
     /// False until the pages have been scrolled to "This month" on appear.
     @State private var didScrollToStart = false
+    @Environment(\.scenePhase) private var scenePhase
+    /// The day the pages were last worked out for. The app can stay open for weeks, see `followToday`.
+    @State private var today = Calendar.current.startOfDay(for: .now)
     /// First day of the month shown on the "This month" pages; the title lets you pick another.
     @State private var shownMonth = Stats.month(containing: .now).start
     /// The year (or all time) shown on the "Left to give" page.
@@ -123,10 +126,28 @@ struct HomeView: View {
         .fullScreenCover(item: $newTransaction) { request in
             AddTransactionFlow(presetCategory: request.category)
         }
+        .onAppear(perform: followToday)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { followToday() }
+        }
+        // Midnight passed with the app on the screen.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            followToday()
+        }
     }
 }
 
 extension HomeView {
+    /// On a new day: "This month" and "This year" move on to the new month and year, and bills due today show up.
+    /// Another month or year you picked yourself stays.
+    private func followToday() {
+        let now = Calendar.current.startOfDay(for: .now)
+        guard now != today else { return }
+        if shownMonth == Stats.month(containing: today).start { shownMonth = Stats.month(containing: now).start }
+        if shownYear == .year(Calendar.current.component(.year, from: today)) { shownYear = .thisYear }
+        today = now
+    }
+
     // Each page works out its own numbers, so only the pages on (or next to) the screen do any work,
     // and each reads just the transactions in its own period (`transactions` is sorted by date).
     @ViewBuilder
@@ -146,7 +167,7 @@ extension HomeView {
             let monthInterval = Stats.month(containing: shownMonth)
             let totals = Stats.totals(Stats.within(transactions, monthInterval), in: monthInterval,
                                       includeGiving: includeGiving)
-            let overdueBills = Bills.overdue(bills, transactions: transactions)
+            let overdueBills = Bills.overdue(bills, transactions: transactions, today: today)
             MonthPage(month: $shownMonth, income: totals.income, expenses: totals.expenses,
                       includeGiving: $includeGiving,
                       billsDue: overdueBills.count,
@@ -175,7 +196,7 @@ extension HomeView {
         if case .year(let year) = chartChoice {
             return Stats.months(ofYear: year, sorted: transactions, includeGiving: includeGiving)
         }
-        return Stats.lastMonths(12, sorted: transactions, includeGiving: includeGiving)
+        return Stats.lastMonths(12, sorted: transactions, now: today, includeGiving: includeGiving)
     }
 
     private var givingSummary: Giving.Summary {
