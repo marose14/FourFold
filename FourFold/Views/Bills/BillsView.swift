@@ -102,9 +102,7 @@ struct BillsView: View {
         .fullScreenCover(item: $flow) { request in
             AddTransactionFlow(purpose: request.purpose)
         }
-        .sheet(item: $openedPayment) { payment in
-            TransactionEditor(existing: payment)
-        }
+        .opensTransaction($openedPayment)
         .sheet(item: $pricing) { edit in
             MonthPriceSheet(edit: edit, text: $priceText,
                             currency: accounts.first { $0.id == edit.bill.accountID }?.currencyCode ?? "NOK",

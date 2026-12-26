@@ -694,9 +694,7 @@ struct CategoryPage: View {
 
             GivingNote(includeGiving: includeGiving)
         }
-        .sheet(item: $editing) { t in
-            TransactionEditor(existing: t)
-        }
+        .opensTransaction($editing)
         .onChange(of: month) { highlightedID = nil }
         .onChange(of: slices.map(\.id)) { _, ids in
             // An opened category that is no longer in the pie (e.g. Giving, switched off) closes.

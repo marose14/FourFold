@@ -1,7 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// Add or edit a transaction.
+/// Add or edit a transaction, with everything on one page. Saved ones open on the summary of `AddTransactionFlow`
+/// first, and get here with "Edit expense" in its menu.
 struct TransactionEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -11,6 +12,9 @@ struct TransactionEditor: View {
     @SortedCategories() private var categories: [MoneyCategory]
 
     private let existing: MoneyTransaction?
+    private let onSave: () -> Void
+    /// Deletes the transaction once this page has closed. Without it, it is deleted here.
+    private let onDelete: (() -> Void)?
 
     @State private var kind: TransactionKind
     @State private var amountText: String
@@ -35,11 +39,45 @@ struct TransactionEditor: View {
         case changed(ReceiptFile?)
     }
 
+    /// Changes to `existing` that are not saved yet.
+    struct Draft {
+        var amountText: String
+        var date: Date
+        var account: Account?
+        var toAccount: Account?
+        var category: MoneyCategory?
+        var parts: [EditorPart]
+        var payee: String
+        var note: String
+        var givePercent: Double
+        var receipt: ReceiptFile?
+        var changesReceipt: Bool
+    }
+
+    init(existing: MoneyTransaction, draft: Draft, onSave: @escaping () -> Void, onDelete: @escaping () -> Void) {
+        self.existing = existing
+        self.onSave = onSave
+        self.onDelete = onDelete
+        _kind = State(initialValue: existing.kind)
+        _amountText = State(initialValue: draft.amountText)
+        _date = State(initialValue: draft.date)
+        _account = State(initialValue: draft.account)
+        _toAccount = State(initialValue: draft.toAccount)
+        _category = State(initialValue: draft.category)
+        _parts = State(initialValue: draft.parts)
+        _payee = State(initialValue: draft.payee)
+        _note = State(initialValue: draft.note)
+        _givePercentText = State(initialValue: Self.percentString(draft.givePercent))
+        _receiptChange = State(initialValue: draft.changesReceipt ? .changed(draft.receipt) : .unchanged)
+    }
+
     init(existing: MoneyTransaction? = nil,
          presetKind: TransactionKind = .expense,
          presetCategory: MoneyCategory? = nil,
          presetAccount: Account? = nil) {
         self.existing = existing
+        onSave = {}
+        onDelete = nil
         let startKind = existing?.kind ?? (presetCategory?.kind == .income ? .income : presetKind)
         _kind = State(initialValue: startKind)
         _amountText = State(initialValue: existing.map { Money.editableString($0.amountMinor) } ?? "")
@@ -254,8 +292,12 @@ struct TransactionEditor: View {
             }
             .confirmationDialog(L("Delete this transaction?"), isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(L("Delete"), role: .destructive) {
-                    if let existing { context.remove(existing) }
-                    try? context.save()
+                    if let onDelete {
+                        onDelete()
+                    } else {
+                        if let existing { context.remove(existing) }
+                        try? context.save()
+                    }
                     dismiss()
                 }
                 Button(L("Cancel"), role: .cancel) {}
@@ -394,6 +436,7 @@ struct TransactionEditor: View {
         if case .changed(let file) = receiptChange { t.setReceipt(file, in: context) }
         t.updatedAt = .now
         try? context.save()
+        onSave()
         dismiss()
     }
 }

@@ -371,9 +371,7 @@ struct AccountDetailView: View {
         .sheet(isPresented: $editingAccount) {
             AccountEditor(existing: account)
         }
-        .sheet(item: $editingTransaction) { t in
-            TransactionEditor(existing: t)
-        }
+        .opensTransaction($editingTransaction)
         .fullScreenCover(isPresented: $addingTransaction) {
             AddTransactionFlow(presetAccount: account)
         }

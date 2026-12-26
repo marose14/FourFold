@@ -329,9 +329,7 @@ private struct TransactionList: View {
                                        description: Text("Tap + to add your first one."))
             }
         }
-        .sheet(item: $editing) { t in
-            TransactionEditor(existing: t)
-        }
+        .opensTransaction($editing)
     }
 }
 

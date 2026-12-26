@@ -7,52 +7,86 @@ import VisionKit
 
 // MARK: - Add a receipt
 
+/// The ways to add a receipt.
+enum ReceiptWay {
+    case camera, photos, files
+}
+
 /// A button that asks how to add a receipt: take a picture, choose a photo or choose a file.
 struct ReceiptPicker<Label: View>: View {
     var onPick: (ReceiptSource) -> Void
     @ViewBuilder var label: () -> Label
 
-    @State private var showingCamera = false
-    @State private var showingPhotos = false
-    @State private var showingFiles = false
-    @State private var photo: PhotosPickerItem?
-    @State private var cameraFailed = false
+    @State private var way: ReceiptWay?
 
     var body: some View {
         Menu {
-            if VNDocumentCameraViewController.isSupported {
-                Button("Take picture", systemImage: "camera") { showingCamera = true }
-            }
-            Button("Choose photo", systemImage: "photo.on.rectangle") { showingPhotos = true }
-            Button("Choose file", systemImage: "folder") { showingFiles = true }
+            ReceiptWayButtons(way: $way)
         } label: {
             label()
         }
         .menuOrder(.fixed)   // the camera first, also when the menu opens upwards
-        .fullScreenCover(isPresented: $showingCamera) {
-            ReceiptCamera { result in
-                showingCamera = false
-                switch result {
-                case .success(let pictures): if !pictures.isEmpty { onPick(.pictures(pictures)) }
-                case .failure: cameraFailed = true
+        .addsReceipt($way, onPick: onPick)
+    }
+}
+
+/// The choices themselves, for a menu that also has other things in it. The menu needs `addsReceipt`.
+struct ReceiptWayButtons: View {
+    @Binding var way: ReceiptWay?
+
+    var body: some View {
+        if VNDocumentCameraViewController.isSupported {
+            Button("Take picture", systemImage: "camera") { way = .camera }
+        }
+        Button("Choose photo", systemImage: "photo.on.rectangle") { way = .photos }
+        Button("Choose file", systemImage: "folder") { way = .files }
+    }
+}
+
+extension View {
+    /// Opens the camera, the photos or the files when `way` is set, and passes on what was picked.
+    func addsReceipt(_ way: Binding<ReceiptWay?>, onPick: @escaping (ReceiptSource) -> Void) -> some View {
+        modifier(AddsReceipt(way: way, onPick: onPick))
+    }
+}
+
+private struct AddsReceipt: ViewModifier {
+    @Binding var way: ReceiptWay?
+    var onPick: (ReceiptSource) -> Void
+
+    @State private var photo: PhotosPickerItem?
+    @State private var cameraFailed = false
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(isPresented: isOpen(.camera)) {
+                ReceiptCamera { result in
+                    way = nil
+                    switch result {
+                    case .success(let pictures): if !pictures.isEmpty { onPick(.pictures(pictures)) }
+                    case .failure: cameraFailed = true
+                    }
                 }
+                .ignoresSafeArea()
             }
-            .ignoresSafeArea()
-        }
-        .photosPicker(isPresented: $showingPhotos, selection: $photo, matching: .images)
-        .onChange(of: photo) { _, item in
-            guard let item else { return }
-            photo = nil
-            onPick(.photo(item))
-        }
-        .fileImporter(isPresented: $showingFiles, allowedContentTypes: [.image, .pdf]) { result in
-            if case .success(let url) = result { onPick(.file(url)) }
-        }
-        .alert(L("The camera can't be used"), isPresented: $cameraFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(L("Allow FourFold to use the camera in Settings → Privacy & Security → Camera."))
-        }
+            .photosPicker(isPresented: isOpen(.photos), selection: $photo, matching: .images)
+            .onChange(of: photo) { _, item in
+                guard let item else { return }
+                photo = nil
+                onPick(.photo(item))
+            }
+            .fileImporter(isPresented: isOpen(.files), allowedContentTypes: [.image, .pdf]) { result in
+                if case .success(let url) = result { onPick(.file(url)) }
+            }
+            .alert(L("The camera can't be used"), isPresented: $cameraFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(L("Allow FourFold to use the camera in Settings → Privacy & Security → Camera."))
+            }
+    }
+
+    private func isOpen(_ this: ReceiptWay) -> Binding<Bool> {
+        Binding(get: { way == this }, set: { if !$0, way == this { way = nil } })
     }
 }
 

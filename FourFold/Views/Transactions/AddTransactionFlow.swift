@@ -12,7 +12,10 @@ import SwiftData
 /// For income, part of the amount (10% by default) is set aside in the giving bucket.
 /// The account remembers: a new expense or income starts on the account used for the last one.
 /// An expense isn't asked about it: it goes straight from the date to the summary, where the account can be changed.
-/// Editing an existing transaction still uses `TransactionEditor`.
+///
+/// A saved transaction opens on the summary too (`Purpose.edit`, see `View.opensTransaction`). Then there are no steps
+/// to go through: tapping a part opens its page, and DONE or BACK returns. The menu at the top deletes it, or opens
+/// `TransactionEditor`, which also has the type and the time of day.
 ///
 /// The same steps set up a recurring bill (`Purpose.newBill` / `.editBill`): the date is the
 /// starting date and how often it comes, the price can be fixed or vary, and the summary asks for a name. Paying a bill
@@ -32,6 +35,8 @@ struct AddTransactionFlow: View {
         case editBill(RecurringBill)
         /// Pay a bill once; `due` is the due date it is for.
         case payBill(RecurringBill, due: Date)
+        /// Look at a saved transaction, and change it.
+        case edit(MoneyTransaction)
     }
 
     enum Step: Int, Comparable, CaseIterable {
@@ -95,6 +100,15 @@ struct AddTransactionFlow: View {
     /// Recurring bills: how often it comes, counted from `date`.
     @State private var frequency = BillFrequency.monthly
     @State private var customizingFrequency = false
+    /// The transaction being edited, as it was when it was opened.
+    @State private var original: Original?
+    @State private var confirmsDelete = false
+    /// Chosen in the menu: how to add a receipt, and the box for who was paid.
+    @State private var receiptWay: ReceiptWay?
+    @State private var addsPayee = false
+    /// `TransactionEditor` is open over the summary, and what to do when it has closed.
+    @State private var showsAllDetails = false
+    @State private var afterDetails = AfterDetails.stay
     /// Bills are filled in once the categories and accounts have loaded.
     @State private var didPrefill = false
     @State private var receipt: ReceiptFile?
@@ -144,13 +158,22 @@ struct AddTransactionFlow: View {
         _sharedReceipt = State(initialValue: sharedReceipt)
     }
 
+    /// Open a saved transaction.
+    init(transaction: MoneyTransaction) {
+        self.init(purpose: .edit(transaction))
+        _kind = State(initialValue: transaction.kind == .income ? .income : .expense)
+        _isTransfer = State(initialValue: transaction.kind == .transfer)
+        _hasChosenKind = State(initialValue: true)
+        _accountIsFixed = State(initialValue: true)
+    }
+
     /// Set up a recurring bill, change one, or pay one month of it.
     init(purpose: Purpose) {
         self.purpose = purpose
         let start: Step
         switch purpose {
         case .transaction, .newBill: start = .kind
-        case .editBill: start = .summary
+        case .editBill, .edit: start = .summary
         case .payBill(let bill, let due):
             // Straight to SAVE when the month's price is known (and, for a divided bill, its parts too).
             let partsKnown = bill.parts.count <= 1 || bill.plannedPrice(for: due) == nil
@@ -187,8 +210,16 @@ struct AddTransactionFlow: View {
         return false
     }
 
-    /// Receipts belong to expenses that have been paid.
-    private var canHaveReceipt: Bool { !isBillSetup && !isTransfer && kind == .expense }
+    /// A saved transaction is open.
+    private var isEditing: Bool {
+        if case .edit = purpose { return true }
+        return false
+    }
+
+    /// Receipts belong to expenses that have been paid. (One that a saved transaction already has is always shown.)
+    private var canHaveReceipt: Bool {
+        (!isBillSetup && !isTransfer && kind == .expense) || original?.receiptID != nil
+    }
 
     /// The price is left open: a bill whose price varies (being set up).
     private var leavesPriceOpen: Bool { isBillSetup && priceVaries }
@@ -218,6 +249,7 @@ struct AddTransactionFlow: View {
 
     /// The transaction's amount (for a divided purchase: the total, once the parts add up).
     private var amountMinor: Int? {
+        if let original, keepsAmounts, original.amountMinor != 0 { return original.amountMinor }
         if isDividing {
             let split = split
             return split.isReady ? split.total : nil
@@ -236,14 +268,25 @@ struct AddTransactionFlow: View {
 
     private var currency: String { account?.currencyCode ?? "NOK" }
 
-    private var activeAccounts: [Account] { accounts.filter { !$0.isArchived } }
+    /// The accounts to choose from. A saved transaction can stay on one that is archived now.
+    private var activeAccounts: [Account] {
+        accounts.filter { !$0.isArchived || original?.accountIDs.contains($0.id) == true }
+    }
 
     private var topCategories: [MoneyCategory] {
-        categories.filter { $0.kind == kind && $0.parent == nil && !$0.isArchived }
+        categories.filter { $0.kind == kind && $0.parent == nil && isAvailable($0) }
+    }
+
+    /// Not archived, or used by the saved transaction that is open.
+    private func isAvailable(_ category: MoneyCategory) -> Bool {
+        !category.isArchived || original?.categoryIDs.contains(category.id) == true
     }
 
     /// A new expense takes the account of the last one, and it is changed on the summary (see `accountSheet`).
-    private var skipsAccount: Bool { isTransaction && kind == .expense && !activeAccounts.isEmpty }
+    /// So is the account of a saved expense or income.
+    private var skipsAccount: Bool {
+        ((isTransaction && kind == .expense) || (isEditing && !isTransfer)) && !activeAccounts.isEmpty
+    }
 
     /// The steps this flow goes through: categories for expenses and income,
     /// FROM and TO accounts instead for transfers.
@@ -275,7 +318,8 @@ struct AddTransactionFlow: View {
     private func isAnswered(_ step: Step) -> Bool {
         switch step {
         case .kind: return hasChosenKind
-        case .category: return !chosen.isEmpty
+        // A saved transaction without a category can stay that way.
+        case .category: return !chosen.isEmpty || original?.chosen.isEmpty == true
         case .amount: return amountMinor != nil || leavesPriceOpen || (editsItemsTotal && (Money.parse(amountText) ?? 0) > 0)
         case .date: return true
         case .account: return account != nil
@@ -292,7 +336,7 @@ struct AddTransactionFlow: View {
     /// The button on the summary: SAVE, or PAY for a bill being paid (the same word as in the bills list).
     private var saveTitle: String {
         switch purpose {
-        case .transaction: return L("Save")
+        case .transaction, .edit: return L("Save")
         case .newBill, .editBill: return L("Save bill")
         case .payBill(let bill, _): return bill.payTitle
         }
@@ -315,7 +359,7 @@ struct AddTransactionFlow: View {
     }
 
     private var canGoBack: Bool {
-        before != nil || isInSubcategories || step != steps.first
+        before != nil || isInSubcategories || isEditing || step != steps.first
     }
 
     /// The sub-categories of one category are shown, so BACK goes to all the categories first.
@@ -337,12 +381,16 @@ struct AddTransactionFlow: View {
                         .padding(.trailing, Spacing.screen)
                 }
                 .zIndex(1)   // GIVE AWAY hangs a little over the page
-            StepPager(pages: openSteps, current: $step, onSettle: settle, page: page)
+            StepPager(pages: openSteps, current: $step, allowsSwiping: !isEditing, onSettle: settle, page: page)
             StepButtons(action: bottomAction, canGoBack: canGoBack, onBack: back)
-            PageDots(count: steps.count, openCount: openSteps.count, selection: Binding(
-                get: { steps.firstIndex(of: step) ?? 0 },
-                set: { if $0 < openSteps.count { go(to: steps[$0]) } }))
-                .padding(.bottom, Spacing.xxs)
+            if isEditing {
+                Color.clear.frame(height: Spacing.l)
+            } else {
+                PageDots(count: steps.count, openCount: openSteps.count, selection: Binding(
+                    get: { steps.firstIndex(of: step) ?? 0 },
+                    set: { if $0 < openSteps.count { go(to: steps[$0]) } }))
+                    .padding(.bottom, Spacing.xxs)
+            }
         }
         .background(Theme.background.ignoresSafeArea())
         .onChange(of: step) { old, new in
@@ -381,6 +429,11 @@ struct AddTransactionFlow: View {
                              onMove: move, onTotal: setItemsTotal, onEdit: editItems, onTypeAmounts: typeAmounts)
         }
         .receiptReading(receiptScanner)
+        .confirmationDialog(L("Delete this transaction?"), isPresented: $confirmsDelete, titleVisibility: .visible) {
+            Button(L("Delete"), role: .destructive, action: deleteTransaction)
+            Button(L("Cancel"), role: .cancel) {}
+        }
+        .sheet(isPresented: $showsAllDetails, onDismiss: detailsClosed) { allDetails }
         .onAppear {
             prefillFromBill()
             if account == nil { account = startAccount(for: kind) }
@@ -391,13 +444,170 @@ struct AddTransactionFlow: View {
         }
     }
 
-    /// Fills in the steps from the bill being changed or paid.
+    // MARK: Saved transactions
+
+    /// What a saved transaction was when it was opened. Kept apart from the transaction, which can be deleted
+    /// while this page is still closing.
+    private struct Original {
+        let amountMinor: Int
+        /// Its categories, each once.
+        let chosen: [MoneyCategory]
+        let partTexts: [UUID: String]
+        /// The divided amount, including parts whose category was deleted.
+        let parts: [(category: MoneyCategory?, amountMinor: Int)]
+        /// Its categories and the ones they are in.
+        let categoryIDs: Set<UUID>
+        let accountIDs: Set<UUID>
+        let receiptID: UUID?
+
+        init(_ t: MoneyTransaction) {
+            amountMinor = t.amountMinor
+            let parts = t.kind == .transfer ? [] : t.categoryParts
+            self.parts = t.isSplit ? parts.map { ($0.category, $0.amountMinor) } : []
+            var chosen: [MoneyCategory] = []
+            var sums: [UUID: Int] = [:]
+            for part in parts {
+                guard let category = part.category else { continue }
+                if sums[category.id] == nil { chosen.append(category) }
+                sums[category.id, default: 0] += part.amountMinor
+            }
+            self.chosen = chosen
+            partTexts = chosen.count > 1 ? sums.mapValues { Money.editableString($0) } : [:]
+            categoryIDs = Set(chosen.map(\.id) + chosen.compactMap { $0.parent?.id })
+            accountIDs = Set([t.account?.id, t.toAccount?.id].compactMap { $0 })
+            receiptID = t.receipt?.id
+        }
+    }
+
+    private enum AfterDetails { case stay, close, delete }
+
+    /// The amount and the categories of the saved transaction are as they were, so saving leaves them alone.
+    private var keepsAmounts: Bool {
+        guard let original else { return false }
+        return chosen.map(\.id) == original.chosen.map(\.id)
+            && Money.parse(amountText) == original.amountMinor
+            && chosen.allSatisfy {
+                SplitAmounts.evaluate(partTexts[$0.id] ?? "") == SplitAmounts.evaluate(original.partTexts[$0.id] ?? "")
+            }
+    }
+
+    /// The parts to show as they were saved, when the category of one of them was deleted.
+    private var savedParts: [(category: MoneyCategory?, amountMinor: Int)]? {
+        guard let original, keepsAmounts, original.parts.contains(where: { $0.category == nil }) else { return nil }
+        return original.parts
+    }
+
+    private func prefill(from t: MoneyTransaction) {
+        let original = Original(t)
+        self.original = original
+        chosen = original.chosen
+        partTexts = original.partTexts
+        amountText = Money.editableString(t.amountMinor)
+        date = t.date
+        account = t.account
+        toAccount = isTransfer ? t.toAccount : nil
+        chosenGivePercent = t.givePercent
+        note = t.note
+        payee = t.payee
+        receipt = t.receipt?.file
+    }
+
+    /// The "…" at the top right of a saved transaction.
+    private var transactionMenu: some View {
+        Menu {
+            Button(L("Edit \(savedKind.title.lowercased())"), systemImage: "pencil") {
+                noteFocused = false
+                payeeFocused = false
+                showsAllDetails = true
+            }
+            if canHaveReceipt, receipt == nil {
+                Menu(L("Add receipt"), systemImage: "doc.text.viewfinder") { ReceiptWayButtons(way: $receiptWay) }
+            }
+            if !isTransfer, !showsPayee {
+                Button(kind == .income ? L("Add payer") : L("Add payee"), systemImage: "person", action: addPayee)
+            }
+            Button(L("Delete transaction"), systemImage: "trash", role: .destructive) { confirmsDelete = true }
+        } label: {
+            ToolbarIcon(symbol: "ellipsis")
+        }
+        .menuOrder(.fixed)
+        .accessibilityLabel(L("More"))
+        .addsReceipt($receiptWay, onPick: scan)
+    }
+
+    private var savedKind: TransactionKind { isTransfer ? .transfer : kind == .income ? .income : .expense }
+
+    /// Shows the empty box, ready to type in. It goes away again if it is left empty.
+    private func addPayee() {
+        withAnimation { addsPayee = true }
+        // Once the box is there and the menu is gone.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { payeeFocused = true }
+    }
+
+    /// Everything on one page, with what was changed on the summary so far.
+    @ViewBuilder
+    private var allDetails: some View {
+        if case .edit(let transaction) = purpose {
+            let parts = savedParts ?? (isDividing ? split.parts : [])
+            TransactionEditor(existing: transaction, draft: TransactionEditor.Draft(
+                amountText: amountText, date: date, account: account, toAccount: toAccount,
+                category: parts.isEmpty ? chosen.first : nil,
+                parts: parts.map { EditorPart(category: $0.category, amountText: Money.editableString($0.amountMinor)) },
+                payee: payee, note: note, givePercent: givePercent,
+                receipt: receipt, changesReceipt: receipt?.id != original?.receiptID),
+                              onSave: { afterDetails = .close }, onDelete: { afterDetails = .delete })
+        }
+    }
+
+    private func detailsClosed() {
+        switch afterDetails {
+        case .stay: break
+        case .close: dismiss()
+        case .delete: deleteTransaction()
+        }
+    }
+
+    private func deleteTransaction() {
+        guard case .edit(let transaction) = purpose else { return }
+        context.remove(transaction)
+        try? context.save()
+        dismiss()
+    }
+
+    private func saveChanges(to t: MoneyTransaction) {
+        guard let amountMinor, let account else { return }
+        if isTransfer && (toAccount == nil || toAccount?.id == account.id) { return }
+        if !keepsAmounts {
+            t.amountMinor = amountMinor
+            if isDividing {
+                t.setCategoryParts(split.parts, in: context)
+            } else {
+                if t.isSplit { t.setCategoryParts([], in: context) }
+                t.category = isTransfer ? nil : chosen.first
+            }
+        }
+        t.date = date
+        t.account = account
+        t.toAccount = isTransfer ? toAccount : nil
+        t.givePercent = kind == .income && !isTransfer ? givePercent : 0
+        t.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        t.payee = payee.trimmingCharacters(in: .whitespacesAndNewlines)
+        if receipt?.id != original?.receiptID { t.setReceipt(receipt, in: context) }
+        t.updatedAt = .now
+        try? context.save()
+        dismiss()
+    }
+
+    /// Fills in the steps from the bill being changed or paid, or the saved transaction.
     private func prefillFromBill() {
         guard !didPrefill else { return }
         didPrefill = true
         let bill: RecurringBill
         switch purpose {
         case .transaction, .newBill: return
+        case .edit(let transaction):
+            prefill(from: transaction)
+            return
         case .editBill(let b):
             bill = b
             priceVaries = !b.hasFixedPrice
@@ -437,6 +647,7 @@ struct AddTransactionFlow: View {
         switch step {
         case .amount where kind == .income && !isTransfer: givePercentButton
         case .category, .amount: scanButton
+        case .summary where isEditing: transactionMenu
         default: EmptyView()
         }
     }
@@ -494,7 +705,7 @@ struct AddTransactionFlow: View {
     /// The scan icon at the top right of the category and price steps.
     @ViewBuilder
     private var scanButton: some View {
-        if canHaveReceipt && receipt == nil && before == nil {
+        if canHaveReceipt && receipt == nil && before == nil && !isEditing {
             ReceiptPicker(onPick: scan) { ToolbarIcon(symbol: "doc.text.viewfinder") }
                 .accessibilityLabel("Scan receipt")
         }
@@ -652,7 +863,7 @@ struct AddTransactionFlow: View {
                             .padding(.top, Spacing.m)
                     }
                     if kind == .income && !isTransfer {
-                        givingSplit
+                        givingSplit(giveLabel: L("Give away"))
                             .padding(.top, Spacing.l)
                     }
                     Spacer(minLength: Spacing.xs)
@@ -679,11 +890,11 @@ struct AddTransactionFlow: View {
     }
 
     /// What stays (e.g. "Salary") and what goes to the giving bucket, as the amount is typed.
-    private var givingSplit: some View {
+    private func givingSplit(giveLabel: String) -> some View {
         HStack(spacing: Spacing.m) {
             StatBox(label: category?.name ?? L("Income"), value: Money.format(keepAmount, currency: currency),
                     tint: Theme.givingBox, height: Size.pillHeight)
-            StatBox(label: L("Give away"), value: Money.format(giveAmount, currency: currency),
+            StatBox(label: giveLabel, value: Money.format(giveAmount, currency: currency),
                     tint: Theme.givingBox, height: Size.pillHeight)
         }
         .frame(maxWidth: Size.pillWidth * 2 + Spacing.m)
@@ -778,7 +989,7 @@ struct AddTransactionFlow: View {
 
     /// Everything chosen so far; tap a part to change it.
     private var summaryStep: some View {
-        // Tells the bill itself apart from one of its payments.
+        // Tells a recurring bill apart from a payment of it.
         StepPage(title: isBillSetup ? L("Recurring bill") : nil) {
             ScrollViewReader { proxy in
             ScrollView {
@@ -792,51 +1003,15 @@ struct AddTransactionFlow: View {
                                 .foregroundStyle(Theme.ink.opacity(0.6))
                         }
                     }
-                    if isTransfer {
-                        summaryAmount
-                    } else if isDividing {
-                        summaryParts
-                        summaryAmount
-                        if kind == .income { summaryGiving }
-                    } else if kind == .income && leavesPriceOpen {
-                        summaryCategory
-                        summaryAmount
-                        summaryGiving
-                    } else if kind == .income {
-                        summaryAmount
-                        HStack(alignment: .top, spacing: Spacing.l) {
-                            VStack(spacing: Spacing.s) {
-                                summaryCategory
-                                Text(Money.format(keepAmount, currency: currency))
-                                    .font(AppFont.value)
-                                    .monospacedDigit()
-                            }
-                            VStack(spacing: Spacing.s) {
-                                Button { change(.amount) } label: {
-                                    StatBox(label: L("Give away"), value: percentText, tint: Theme.givingBox,
-                                            height: Size.pillHeight)
-                                        .frame(width: Size.pillWidth)
-                                }
-                                .buttonStyle(PressableStyle())
-                                .accessibilityHint("Change how much to give away")
-                                Text(Money.format(giveAmount, currency: currency))
-                                    .font(AppFont.value)
-                                    .monospacedDigit()
-                            }
-                        }
-                    } else {
-                        summaryCategory
-                        summaryAmount
-                    }
+                    if !isTransfer { summaryAccountAndCategories }
+                    summaryAmount
+                    if kind == .income && !isTransfer { summaryGiving }
                     summaryDate
-                    if isTransfer {
-                        summaryTransferAccounts
-                    } else {
-                        summaryAccount
-                    }
+                    if isTransfer { summaryTransferAccounts }
                     if canHaveReceipt {
                         summaryReceipt
                     }
+                    if showsPayee { payeeField }
                     noteField
                 }
                 .foregroundStyle(Theme.ink)
@@ -853,30 +1028,71 @@ struct AddTransactionFlow: View {
                 }
             }
             .onChange(of: payeeFocused) { _, focused in
-                guard focused else { return }
+                guard focused else {
+                    withAnimation { addsPayee = false }
+                    return
+                }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    withAnimation { proxy.scrollTo("payee", anchor: .bottom) }
+                    // The description is right below it, so both are in view.
+                    withAnimation { proxy.scrollTo("note", anchor: .bottom) }
                 }
             }
             }
         }
     }
 
-    /// A divided purchase: each category with its part, three to a row. Tap to change.
+    /// Where the money came from → where it went, each tappable to change it: the account and the categories
+    /// of an expense, or the other way around for an income.
+    private var summaryAccountAndCategories: some View {
+        HStack(spacing: Spacing.s) {
+            if kind == .income {
+                summaryCategories
+                if account != nil {
+                    summaryArrow()
+                    summaryAccount
+                }
+            } else {
+                if account != nil {
+                    summaryAccount
+                    // Money back goes the other way.
+                    summaryArrow(pointsLeft: (amountMinor ?? 0) < 0)
+                }
+                summaryCategories
+            }
+        }
+        .padding(.horizontal, Spacing.screen)
+    }
+
+    @ViewBuilder
+    private var summaryCategories: some View {
+        if showsParts { summaryParts } else { summaryCategory }
+    }
+
+    /// Several categories, each with its part.
+    private var showsParts: Bool { isDividing || savedParts != nil }
+
+    private func summaryArrow(pointsLeft: Bool = false) -> some View {
+        Image(systemName: pointsLeft ? "arrow.left" : "arrow.right")
+            .font(AppFont.icon(22, weight: .regular))
+            .foregroundStyle(Theme.slate)
+            .accessibilityHidden(true)
+    }
+
+    /// A divided amount: each category with its part, two to a row. Tap to change.
     private var summaryParts: some View {
-        let parts = leavesPriceOpen ? chosen.map { (category: Optional($0), amountMinor: 0) } : split.parts
-        let rows = stride(from: 0, to: parts.count, by: 3).map { Array(parts[$0..<min($0 + 3, parts.count)]) }
+        let parts = savedParts ?? (leavesPriceOpen ? chosen.map { (category: Optional($0), amountMinor: 0) } : split.parts)
+        let rows = stride(from: 0, to: parts.count, by: 2).map { Array(parts[$0..<min($0 + 2, parts.count)]) }
         return Button { change(.category) } label: {
             VStack(spacing: Spacing.m) {
                 ForEach(rows.indices, id: \.self) { row in
-                    HStack(alignment: .top, spacing: Spacing.m) {
+                    HStack(alignment: .top, spacing: Spacing.xs) {
                         ForEach(rows[row].indices, id: \.self) { index in
                             let part = rows[row][index]
                             VStack(spacing: Spacing.xs) {
                                 CircleTile(symbol: part.category?.symbol ?? "questionmark",
-                                           title: part.category?.name ?? L("Uncategorized"),
-                                           colorHex: part.category?.colorHex ?? Theme.beigeHex)
-                                    .frame(width: 92)
+                                           title: part.category?.name ?? L("No category"),
+                                           colorHex: part.category?.colorHex ?? Theme.beigeHex,
+                                           titleInset: Spacing.xs)
                                 if !leavesPriceOpen {
                                     Text(Money.format(part.amountMinor, currency: currency, decimals: true))
                                         .font(AppFont.body)
@@ -885,7 +1101,7 @@ struct AddTransactionFlow: View {
                                         .minimumScaleFactor(0.7)
                                 }
                             }
-                            .frame(width: 100)
+                            .frame(maxWidth: 92)
                         }
                     }
                 }
@@ -895,13 +1111,16 @@ struct AddTransactionFlow: View {
         .accessibilityHint("Change categories")
     }
 
-    /// Income divided across categories: the give-away share under the total.
+    /// Incomes: what is left after giving, and the share to give away.
     private var summaryGiving: some View {
         Button { change(.amount) } label: {
-            StatBox(label: L("Give away \(percentText)"),
-                    value: leavesPriceOpen ? L("Each month") : Money.format(giveAmount, currency: currency),
-                    tint: Theme.givingBox, height: Size.pillHeight)
-                .frame(width: Size.pillWidth * 1.4)
+            if leavesPriceOpen {
+                StatBox(label: L("Give away \(percentText)"), value: L("Each time"),
+                        tint: Theme.givingBox, height: Size.pillHeight)
+                    .frame(width: Size.pillWidth * 1.4)
+            } else {
+                givingSplit(giveLabel: L("Give away \(percentText)"))
+            }
         }
         .buttonStyle(PressableStyle())
         .accessibilityHint("Change how much to give away")
@@ -910,7 +1129,7 @@ struct AddTransactionFlow: View {
     private var summaryCategory: some View {
         Button { change(.category) } label: {
             CircleTile(symbol: category?.symbol ?? "questionmark",
-                       title: category?.name ?? L("Uncategorized"),
+                       title: category?.name ?? L("No category"),
                        colorHex: category?.colorHex ?? Theme.beigeHex)
                 .frame(width: Size.circleTile)
         }
@@ -963,20 +1182,27 @@ struct AddTransactionFlow: View {
                         .buttonStyle(PressableStyle())
                 }
             }
-        } else {
+        } else if !isEditing {   // else it is in the menu
             ReceiptPicker(onPick: scan) {
                 receiptPill(L("Add receipt"), symbol: "doc.text.viewfinder")
             }
         }
-        if isTransaction && (receipt != nil || !payee.isEmpty) {
-            TextField("Paid to, e.g. Rema 1000", text: $payee)
-                .focused($payeeFocused)
-                .submitLabel(.done)
-                .modifier(SummaryFieldStyle(isFocused: payeeFocused))
-                .padding(.bottom, -Spacing.s)   // closer to the description than to the receipt
-                .id("payee")
-                .accessibilityLabel("Paid to")
-        }
+    }
+
+    /// Who was paid (or who paid you), when there is something to show, to keep the page short.
+    /// It is added from the menu of a saved transaction, or comes with the receipt of a new one.
+    private var showsPayee: Bool {
+        if isEditing { return addsPayee || payeeFocused || !payee.isEmpty }
+        return isTransaction && canHaveReceipt && (receipt != nil || !payee.isEmpty)
+    }
+
+    private var payeeField: some View {
+        TextField(kind == .income ? "From, e.g. your employer" : "Paid to, e.g. Rema 1000", text: $payee)
+            .focused($payeeFocused)
+            .submitLabel(.done)
+            .modifier(SummaryFieldStyle(isFocused: payeeFocused))
+            .padding(.bottom, -Spacing.s)   // closer to the description than to the receipt
+            .accessibilityLabel(kind == .income ? "From" : "Paid to")
     }
 
     private func receiptPill(_ title: String, symbol: String) -> some View {
@@ -1033,7 +1259,7 @@ struct AddTransactionFlow: View {
                 if skipsAccount { choosingAccount = true } else { change(.account) }
             } label: {
                 AccountTile(account: account)
-                    .frame(width: 120)
+                    .frame(width: showsParts ? 110 : 120)
             }
             .buttonStyle(PressableStyle())
             .accessibilityHint("Change account")
@@ -1044,11 +1270,8 @@ struct AddTransactionFlow: View {
     private var summaryTransferAccounts: some View {
         HStack(alignment: .bottom, spacing: Spacing.s) {
             transferTile(label: L("From"), account: account, step: .account)
-            Image(systemName: "arrow.right")
-                .font(AppFont.icon(22, weight: .regular))
-                .foregroundStyle(Theme.slate)
+            summaryArrow()
                 .padding(.bottom, 40)
-                .accessibilityHidden(true)
             transferTile(label: L("To"), account: toAccount, step: .toAccount)
         }
     }
@@ -1136,6 +1359,8 @@ struct AddTransactionFlow: View {
             withAnimation { openedParent = nil }
         } else if before != nil {
             cancelChange()
+        } else if isEditing {
+            dismiss()
         } else if let index = steps.firstIndex(of: step), index > 0 {
             go(to: steps[index - 1])
         }
@@ -1188,7 +1413,7 @@ struct AddTransactionFlow: View {
         } else {
             sorting = .ignore
         }
-        var hasBlanks = step != .summary || (isTransaction && payee.isEmpty)
+        var hasBlanks = step != .summary || ((isTransaction || isEditing) && payee.isEmpty)
         if case .keepTogether = sorting { hasBlanks = true }
         receiptScanner.read(source, fillsIn: hasBlanks, items: sorting, categories: categories, in: context, onAttach: { file in
             receipt = file
@@ -1209,8 +1434,8 @@ struct AddTransactionFlow: View {
 
     /// Uses what was read from the receipt. On the summary everything is already filled in, so only the shop is added.
     private func fillIn(from info: ReceiptInfo, suggested: MoneyCategory?, listed: [PlacedItem]) {
-        if isTransaction, payee.isEmpty, let merchant = info.merchant { payee = merchant }
-        guard step != .summary else {
+        if isTransaction || isEditing, payee.isEmpty, let merchant = info.merchant { payee = merchant }
+        guard step != .summary, !isEditing else {
             // The items are only of use when they are for the amount that was typed.
             if info.foreignCurrency == nil, !listed.isEmpty, listed.totalMinor == amountMinor {
                 items = listed
@@ -1356,6 +1581,9 @@ struct AddTransactionFlow: View {
             // A bill from before the sub-categories were made: this one takes over from the parent.
             chosen[index] = category
             partTexts[category.id] = partTexts.removeValue(forKey: parent.id)
+        } else if chosen.count == 1, chosen[0].hasSubcategories {
+            // The same, but for one in another category. The old one can't be un-picked, so it gives way.
+            chosen = [category]
         } else {
             chosen.append(category)
         }
@@ -1373,7 +1601,7 @@ struct AddTransactionFlow: View {
     }
 
     private func sortedChildren(of parent: MoneyCategory) -> [MoneyCategory] {
-        categories.filter { $0.parent?.id == parent.id && !$0.isArchived }
+        categories.filter { $0.parent?.id == parent.id && isAvailable($0) }
     }
 
     private func save() {
@@ -1385,6 +1613,7 @@ struct AddTransactionFlow: View {
             context.insert(bill)
             saveBill(bill)
         case .editBill(let bill): saveBill(bill)
+        case .edit(let transaction): saveChanges(to: transaction)
         }
     }
 
@@ -1469,4 +1698,11 @@ private struct SummaryFieldStyle: ViewModifier {
 #Preview {
     AddTransactionFlow()
         .modelContainer(Persistence.preview)
+}
+
+extension View {
+    /// Opens a saved transaction on the summary page.
+    func opensTransaction(_ transaction: Binding<MoneyTransaction?>) -> some View {
+        fullScreenCover(item: transaction) { AddTransactionFlow(transaction: $0) }
+    }
 }

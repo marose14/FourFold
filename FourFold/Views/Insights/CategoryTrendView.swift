@@ -163,9 +163,7 @@ struct CategoryTrendView: View {
             .padding(Spacing.screen)
         }
         .background(Theme.background.ignoresSafeArea())
-        .sheet(item: $editing) { t in
-            TransactionEditor(existing: t)
-        }
+        .opensTransaction($editing)
         .onChange(of: range) { selectedMonth = nil }
     }
 

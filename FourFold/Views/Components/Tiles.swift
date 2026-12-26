@@ -104,6 +104,8 @@ struct CircleTile: View {
     var dimmed: Bool = false
     /// Shows a border around the circle, e.g. the chosen category.
     var isSelected: Bool = false
+    /// Room at the sides of the title. Less of it in small circles, so that long words fit on one line.
+    var titleInset: CGFloat = Spacing.s
 
     var body: some View {
         let fill = Color(hex: colorHex)
@@ -126,7 +128,7 @@ struct CircleTile: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.75)
             }
-            .padding(.horizontal, Spacing.s)
+            .padding(.horizontal, titleInset)
         }
         .frame(maxWidth: Size.circleTile)
         .aspectRatio(1, contentMode: .fit)

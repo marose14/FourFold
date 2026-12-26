@@ -384,9 +384,7 @@ struct InsightsView: View {
             .foregroundStyle(Theme.ink)
             .padding(Spacing.screen)
         }
-        .sheet(item: $editing) { t in
-            TransactionEditor(existing: t)
-        }
+        .opensTransaction($editing)
         .sheet(isPresented: $showingOneOffSettings) {
             OneOffSettings(excludedRaw: $excludedRaw, hidesRepeating: $hidesRepeating)
         }

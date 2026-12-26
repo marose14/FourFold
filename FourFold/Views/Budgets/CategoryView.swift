@@ -128,9 +128,7 @@ private struct CategoryTransactionList<Header: View>: View {
             .padding(.vertical, Spacing.s)
         }
         .background(Theme.background)
-        .sheet(item: $editing) { t in
-            TransactionEditor(existing: t)
-        }
+        .opensTransaction($editing)
     }
 }
 

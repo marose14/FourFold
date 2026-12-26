@@ -128,6 +128,8 @@ struct StepPager<Step: Hashable, Page: View>: View {
     let pages: [Step]
     /// The page shown. Changes halfway through a swipe; set it (in an animation) to turn to another page.
     @Binding var current: Step
+    /// Off when the pages are only opened by tapping something.
+    var allowsSwiping = true
     /// Called when the pages have come to rest on a page.
     var onSettle: (Step) -> Void
     @ViewBuilder var page: (Step) -> Page
@@ -139,6 +141,7 @@ struct StepPager<Step: Hashable, Page: View>: View {
                     LazyHStack(spacing: 0) {
                         ForEach(pages, id: \.self) { step in
                             page(step)
+                                .environment(\.isScrollEnabled, true)   // `allowsSwiping` is not about the page itself
                                 .containerRelativeFrame([.horizontal, .vertical])
                                 .id(step)
                         }
@@ -153,6 +156,7 @@ struct StepPager<Step: Hashable, Page: View>: View {
                 }
                 .scrollTargetBehavior(.paging)
                 .scrollIndicators(.hidden)
+                .scrollDisabled(!allowsSwiping)
                 .scrollPosition(id: Binding(get: { current }, set: { if let new = $0 { current = new } }))
             }
             // iOS 17 opens on the first page whatever `scrollPosition` says, e.g. for a bill that starts on the summary.

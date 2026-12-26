@@ -1760,6 +1760,16 @@
         }
       }
     },
+    "Each time" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver gang"
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "nb" : {
@@ -5565,6 +5575,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trykk for å se betalingen. Hold inne for flere valg."
+          }
+        }
+      }
+    },
+    "More" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mer"
+          }
+        }
+      }
+    },
+    "From, e.g. your employer" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fra, f.eks. arbeidsgiveren din"
+          }
+        }
+      }
+    },
+    "Add payee" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til mottaker"
+          }
+        }
+      }
+    },
+    "Add payer" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til betaler"
           }
         }
       }
