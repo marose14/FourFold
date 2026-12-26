@@ -384,16 +384,6 @@
         }
       }
     },
-    "A different price for this month only. The usual price is %@." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En annen pris bare for denne måneden. Den vanlige prisen er %@."
-          }
-        }
-      }
-    },
     "A month" : {
       "localizations" : {
         "nb" : {
@@ -560,16 +550,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Legg til fast regning"
-          }
-        }
-      }
-    },
-    "Add rent, subscriptions, salary, savings transfers and other things that come every month. FourFold reminds you when one is due." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legg til husleie, abonnementer, lønn, faste overføringer til sparing og annet som kommer hver måned. FourFold minner deg på det når noe forfaller."
           }
         }
       }
@@ -1120,16 +1100,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Endre lån"
-          }
-        }
-      }
-    },
-    "Change starting date" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Endre startdato"
           }
         }
       }
@@ -1766,16 +1736,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forfaller %@"
-          }
-        }
-      }
-    },
-    "Due every month on the %@" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forfaller den %@ hver måned"
           }
         }
       }
@@ -3959,16 +3919,6 @@
         }
       }
     },
-    "Rent, subscriptions, salary: things that come every month. You get a warning on the home screen when one is due." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Husleie, abonnementer, lønn: ting som kommer hver måned. Du får et varsel på hjemskjermen når noe forfaller."
-          }
-        }
-      }
-    },
     "Replace all my data" : {
       "localizations" : {
         "nb" : {
@@ -5059,16 +5009,6 @@
         }
       }
     },
-    "What you expect to pay this month. You can still change it when you pay." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Det du regner med å betale denne måneden. Du kan fortsatt endre det når du betaler."
-          }
-        }
-      }
-    },
     "Where the money went" : {
       "localizations" : {
         "nb" : {
@@ -5155,26 +5095,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Du har 1 forfalt regning!"
-          }
-        }
-      }
-    },
-    "You type in the amount each month, or plan it ahead in the bills calendar." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du skriver inn beløpet hver måned, eller planlegger det i regningskalenderen."
-          }
-        }
-      }
-    },
-    "You type in the price each month, or plan it ahead in the bills calendar." : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du skriver inn prisen hver måned, eller planlegger den i regningskalenderen."
           }
         }
       }
@@ -5275,6 +5195,306 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ny underkategori"
+          }
+        }
+      }
+    },
+    "Add rent, subscriptions, salary, savings transfers and other things that come again and again. FourFold reminds you when one is due." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til husleie, abonnementer, lønn, faste overføringer til sparing og annet som kommer igjen og igjen. FourFold minner deg på det når noe forfaller."
+          }
+        }
+      }
+    },
+    "Rent, subscriptions, salary: things that come again and again. You get a warning on the home screen when one is due." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Husleie, abonnementer, lønn: ting som kommer igjen og igjen. Du får et varsel på hjemskjermen når noe forfaller."
+          }
+        }
+      }
+    },
+    "You type in the amount each time, or plan it ahead in the bills calendar." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du skriver inn beløpet hver gang, eller planlegger det i regningskalenderen."
+          }
+        }
+      }
+    },
+    "You type in the price each time, or plan it ahead in the bills calendar." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du skriver inn prisen hver gang, eller planlegger den i regningskalenderen."
+          }
+        }
+      }
+    },
+    "A different price just this once. The usual price is %@." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En annen pris bare denne gangen. Den vanlige prisen er %@."
+          }
+        }
+      }
+    },
+    "What you expect to pay this time. You can still change it when you pay." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det du regner med å betale denne gangen. Du kan fortsatt endre det når du betaler."
+          }
+        }
+      }
+    },
+    "Change starting date and how often" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre startdato og hvor ofte"
+          }
+        }
+      }
+    },
+    "day" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dag"
+          }
+        }
+      }
+    },
+    "days" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dager"
+          }
+        }
+      }
+    },
+    "week" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uke"
+          }
+        }
+      }
+    },
+    "weeks" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uker"
+          }
+        }
+      }
+    },
+    "months" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "måneder"
+          }
+        }
+      }
+    },
+    "years" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "år"
+          }
+        }
+      }
+    },
+    "Every day" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver dag"
+          }
+        }
+      }
+    },
+    "Every %lld days" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver %lld. dag"
+          }
+        }
+      }
+    },
+    "Every week" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver uke"
+          }
+        }
+      }
+    },
+    "Every %lld weeks" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver %lld. uke"
+          }
+        }
+      }
+    },
+    "Every month" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver måned"
+          }
+        }
+      }
+    },
+    "Every %lld months" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver %lld. måned"
+          }
+        }
+      }
+    },
+    "Every %lld years" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvert %lld. år"
+          }
+        }
+      }
+    },
+    "Every week on %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver %@"
+          }
+        }
+      }
+    },
+    "Every %lld weeks on %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver %1$lld. uke, på %2$@"
+          }
+        }
+      }
+    },
+    "Every %lld months on the %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den %2$@ hver %1$lld. måned"
+          }
+        }
+      }
+    },
+    "Every year on %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvert år %@"
+          }
+        }
+      }
+    },
+    "Every %lld years on %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvert %1$lld. år, %2$@"
+          }
+        }
+      }
+    },
+    "Custom…" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egendefinert…"
+          }
+        }
+      }
+    },
+    "How often" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor ofte"
+          }
+        }
+      }
+    },
+    "Number" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antall"
+          }
+        }
+      }
+    },
+    "Unit" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enhet"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senere"
           }
         }
       }

@@ -3,11 +3,12 @@ import SwiftData
 
 // MARK: - Recurring bill
 
-/// Something paid (or received) every month, e.g. rent, Netflix or salary: a ready-made
-/// expense, income or transfer (e.g. monthly saving) that is due each month on the day of `startDate`.
+/// Something paid (or received) again and again, e.g. rent, Netflix or salary: a ready-made
+/// expense, income or transfer (e.g. monthly saving) that is due on `startDate` and then as often as
+/// `frequency` says.
 ///
-/// Paying it creates an ordinary `MoneyTransaction` with `billID` / `billDueDate` set, so a month
-/// counts as paid as long as that transaction exists. A month can also be marked as paid without a
+/// Paying it creates an ordinary `MoneyTransaction` with `billID` / `billDueDate` set, so a due date
+/// counts as paid as long as that transaction exists. It can also be marked as paid without a
 /// transaction (e.g. when it was already added by hand), see `markedPaidRaw`.
 ///
 /// The account and categories are stored by id rather than as relationships: deleting an account
@@ -19,11 +20,16 @@ final class RecurringBill {
     var name: String = ""
     /// `TransactionKind.expense`, `.income` or `.transfer`.
     var kindRaw: String = TransactionKind.expense.rawValue
-    /// The price each month, in minor units. nil when the price varies (typed in when paying).
+    /// The price each time, in minor units. nil when the price varies (typed in when paying).
     var amountMinor: Int? = nil
-    /// The first due date. It is then due every month on the same day
+    /// The first due date. The next ones are counted from it, see `frequency`
     /// (on the last day of shorter months, for the 29th–31st).
     var startDate: Date = Date()
+    /// How often it comes: every `everyCount` days, weeks, months or years (`BillFrequency.Unit`).
+    var everyCount: Int = 1
+    var everyUnitRaw: String = BillFrequency.Unit.month.rawValue
+    /// When the due dates were last moved by changing the bill. nil if they never were.
+    var scheduleSetAt: Date? = nil
     /// The account money leaves (expense, transfer) or arrives in (income).
     var accountID: UUID? = nil
     /// Transfers only: the account the money goes to.
@@ -39,7 +45,8 @@ final class RecurringBill {
     /// Due dates marked as paid without a transaction: "2026-12-01,2027-01-01".
     var markedPaidRaw: String = ""
     /// The price planned for single months, overriding `amountMinor` (or filling in a varying price):
-    /// "2026-12=85000;2027-01=91000", month → minor units.
+    /// "2026-12=85000;2027-01=91000", month → minor units. Bills that can come more than once in a month
+    /// have the due date instead of the month: "2026-12-14=85000".
     var monthPricesRaw: String = ""
 
     init(name: String, kind: TransactionKind, amountMinor: Int?, startDate: Date) {
@@ -61,6 +68,22 @@ final class RecurringBill {
     var isTransfer: Bool { kind == .transfer }
 
     var hasFixedPrice: Bool { amountMinor != nil }
+
+    // MARK: Schedule
+
+    var frequency: BillFrequency {
+        BillFrequency(count: max(everyCount, 1), unit: BillFrequency.Unit(rawValue: everyUnitRaw) ?? .month)
+    }
+
+    /// Sets when the bill is due. When that moves the due dates, the old ones' payments no longer match them,
+    /// so dates before today must not turn up as unpaid (see `Bills.trackedFrom`).
+    func setSchedule(start: Date, frequency new: BillFrequency) {
+        let start = Calendar.current.startOfDay(for: start)
+        if new != frequency || (new.isWithinMonth && start != startDate) { scheduleSetAt = .now }
+        startDate = start
+        everyCount = new.count
+        everyUnitRaw = new.unit.rawValue
+    }
 
     // MARK: Categories
 
@@ -118,10 +141,11 @@ final class RecurringBill {
         return "\(from) → \(to)"
     }
 
-    // MARK: Price per month
+    // MARK: Price per due date
 
-    private static func monthKey(_ date: Date) -> String {
-        String(Bills.key(date).prefix(7))   // "2026-12"
+    /// "2026-12", or "2026-12-14" when the bill can come more than once in a month.
+    private func priceKey(_ due: Date) -> String {
+        frequency.isWithinMonth ? Bills.key(due) : String(Bills.key(due).prefix(7))
     }
 
     private var monthPrices: [String: Int] {
@@ -133,20 +157,20 @@ final class RecurringBill {
         return result
     }
 
-    /// The price set for the month of `due` only, if any.
+    /// The price set for `due` only, if any.
     func plannedPrice(for due: Date) -> Int? {
-        monthPrices[Self.monthKey(due)]
+        monthPrices[priceKey(due)]
     }
 
-    /// Sets (or with nil, removes) the price for the month of `due`.
+    /// Sets (or with nil, removes) the price for `due` only.
     func setPlannedPrice(_ price: Int?, for due: Date) {
         var prices = monthPrices
-        prices[Self.monthKey(due)] = price
+        prices[priceKey(due)] = price
         monthPricesRaw = prices.keys.sorted().map { "\($0)=\(prices[$0]!)" }.joined(separator: ";")
     }
 
-    /// What the bill costs in the month of `due`: that month's planned price, else the fixed price.
-    /// nil when the price varies and nothing is planned for that month.
+    /// What the bill costs on `due`: the price planned for it, else the fixed price.
+    /// nil when the price varies and nothing is planned.
     func price(for due: Date) -> Int? {
         plannedPrice(for: due) ?? amountMinor
     }
@@ -179,29 +203,24 @@ enum Bills {
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 
-    /// The bill's due date in the month containing `date`, or nil before the bill starts.
-    static func dueDate(of bill: RecurringBill, inMonthOf date: Date) -> Date? {
-        let start = calendar.startOfDay(for: bill.startDate)
-        guard let month = calendar.dateInterval(of: .month, for: date),
-              let startMonth = calendar.dateInterval(of: .month, for: start),
-              month.start >= startMonth.start else { return nil }
-        let wantedDay = calendar.component(.day, from: start)
-        let daysInMonth = calendar.range(of: .day, in: .month, for: month.start)?.count ?? 28
-        return calendar.date(byAdding: .day, value: min(wantedDay, daysInMonth) - 1, to: month.start)
+    /// The bill's due dates in the month containing `date`. Empty before it starts, and in the months it skips.
+    static func dueDates(of bill: RecurringBill, inMonthOf date: Date) -> [Date] {
+        guard let month = calendar.dateInterval(of: .month, for: date) else { return [] }
+        return dueDates(of: bill, from: month.start, through: month.end.addingTimeInterval(-1))
     }
 
     /// Every due date of the bill from `from` up to and including `through`.
     static func dueDates(of bill: RecurringBill, from: Date, through: Date) -> [Date] {
-        var dates: [Date] = []
-        guard var month = calendar.dateInterval(of: .month, for: max(from, bill.startDate))?.start else { return [] }
-        while month <= through {
-            if let due = dueDate(of: bill, inMonthOf: month), due >= calendar.startOfDay(for: from), due <= through {
-                dates.append(due)
-            }
-            guard let next = calendar.date(byAdding: .month, value: 1, to: month) else { break }
-            month = next
-        }
-        return dates
+        Array(bill.frequency.dates(startingAt: bill.startDate, from: from).prefix { $0 <= through })
+    }
+
+    static func isDue(_ bill: RecurringBill, on day: Date) -> Bool {
+        nextDueDate(of: bill, from: day).map { calendar.isDate($0, inSameDayAs: day) } == true
+    }
+
+    /// The first due date on or after `day`.
+    static func nextDueDate(of bill: RecurringBill, from day: Date) -> Date? {
+        bill.frequency.dates(startingAt: bill.startDate, from: day).first { _ in true }
     }
 
     /// The transaction that paid the bill on this due date, if any.
@@ -215,15 +234,17 @@ enum Bills {
         bill.isMarkedPaid(due) || payment(of: bill, due: due, in: transactions) != nil
     }
 
-    /// The first day a missing payment counts as overdue: the start of the month the bill was added in,
-    /// or its start date if that is later. Earlier months are skipped (adding rent that started two years
-    /// ago doesn't give 24 overdue bills), but this month's counts even if its day has passed.
+    /// The first day a missing payment counts as overdue: the start of the month the bill was added in (or its
+    /// due dates were changed), or its start date if that is later. Earlier months are skipped (adding rent that
+    /// started two years ago doesn't give 24 overdue bills), but this month's counts even if its day has passed.
+    /// A bill that comes every few days or weeks counts from the day itself, so it doesn't start with several overdue.
     static func trackedFrom(_ bill: RecurringBill) -> Date {
-        let addedMonth = calendar.dateInterval(of: .month, for: bill.createdAt)?.start ?? bill.createdAt
-        return calendar.startOfDay(for: max(bill.startDate, addedMonth))
+        let added = bill.scheduleSetAt ?? bill.createdAt
+        let first = bill.frequency.isWithinMonth ? added : calendar.dateInterval(of: .month, for: added)?.start ?? added
+        return calendar.startOfDay(for: max(bill.startDate, first))
     }
 
-    /// One unpaid month of a bill.
+    /// One unpaid due date of a bill.
     struct Due: Identifiable {
         let bill: RecurringBill
         let date: Date

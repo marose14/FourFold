@@ -112,8 +112,12 @@ struct BillDTO: Codable {
     var note: String
     var createdAt: Date
     var markedPaid: String
-    /// Planned prices for single months, "2026-12=85000;…".
+    /// Planned prices for single months, "2026-12=85000;…" (or due dates, see `RecurringBill.monthPricesRaw`).
     var monthPrices: String? = nil
+    /// How often it comes, e.g. 3 and "month". Without them (older files): every month.
+    var everyCount: Int? = nil
+    var everyUnit: String? = nil
+    var scheduleSetAt: Date? = nil
     /// Transfers only: the receiving account.
     var toAccountID: UUID? = nil
 }
@@ -227,6 +231,7 @@ enum BackupService {
                     startDate: $0.startDate, accountID: $0.accountID, categoryParts: $0.categoryPartsRaw,
                     givePercent: $0.givePercent, note: $0.note, createdAt: $0.createdAt,
                     markedPaid: $0.markedPaidRaw, monthPrices: $0.monthPricesRaw,
+                    everyCount: $0.everyCount, everyUnit: $0.everyUnitRaw, scheduleSetAt: $0.scheduleSetAt,
                     toAccountID: $0.toAccountID)
         }
         file.mortgages = mortgages.map {
@@ -469,6 +474,9 @@ enum BackupService {
             b.createdAt = dto.createdAt
             b.markedPaidRaw = dto.markedPaid
             b.monthPricesRaw = dto.monthPrices ?? ""
+            b.everyCount = dto.everyCount ?? BillFrequency.monthly.count
+            b.everyUnitRaw = dto.everyUnit ?? BillFrequency.monthly.unit.rawValue
+            b.scheduleSetAt = dto.scheduleSetAt
             b.toAccountID = dto.toAccountID
             summary.bills += 1
         }

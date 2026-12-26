@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Opens the add flow for a bill: set one up, change it, or pay one month of it.
+/// Opens the add flow for a bill: set one up, change it, or pay it.
 struct BillFlowRequest: Identifiable {
     let id = UUID()
     let purpose: AddTransactionFlow.Purpose
@@ -9,7 +9,7 @@ struct BillFlowRequest: Identifiable {
 
 /// Recurring bills as a month calendar. Days with a bill are coloured by how they stand
 /// (due, upcoming, paid); tap a day to see its bills, pay them, or change them.
-/// Bills not paid yet are listed above the calendar.
+/// Bills not paid yet are listed above the calendar, and those that skip the month shown at the bottom.
 struct BillsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -28,11 +28,11 @@ struct BillsView: View {
     @State private var selectedDay: Date
     @State private var flow: BillFlowRequest?
     @State private var deleting: RecurringBill?
-    /// The month whose price is being set, and the price as typed.
+    /// The due date whose price is being set, and the price as typed.
     @State private var pricing: PriceEdit?
     @State private var priceText = ""
 
-    /// One bill's price for one month, being set.
+    /// One bill's price for one due date, being set.
     struct PriceEdit: Identifiable {
         let bill: RecurringBill
         let due: Date
@@ -69,6 +69,7 @@ struct BillsView: View {
                     BillCalendar(month: $shownMonth, selectedDay: $selectedDay, marks: marks(in: shownMonth))
                 }
                 selectedDayList
+                laterList
             }
             .padding(Spacing.screen)
         }
@@ -126,7 +127,7 @@ struct BillsView: View {
                 .foregroundStyle(Theme.slate)
             Text("No recurring bills yet")
                 .font(AppFont.title)
-            Text("Add rent, subscriptions, salary, savings transfers and other things that come every month. FourFold reminds you when one is due.")
+            Text("Add rent, subscriptions, salary, savings transfers and other things that come again and again. FourFold reminds you when one is due.")
                 .font(AppFont.body)
                 .foregroundStyle(Theme.ink.opacity(0.65))
                 .multilineTextAlignment(.center)
@@ -149,9 +150,7 @@ struct BillsView: View {
     }
 
     private var selectedDayList: some View {
-        let dueHere = bills.filter { bill in
-            Bills.dueDate(of: bill, inMonthOf: selectedDay).map { calendar.isDate($0, inSameDayAs: selectedDay) } == true
-        }
+        let dueHere = bills.filter { Bills.isDue($0, on: selectedDay) }
         return VStack(alignment: .leading, spacing: Spacing.s) {
             SectionHeader(text: selectedDay.heading(.dateTime.weekday(.wide).day().month(.wide)))
             if dueHere.isEmpty {
@@ -165,6 +164,30 @@ struct BillsView: View {
         }
     }
 
+    /// Bills with nothing due in the month shown (e.g. once a year), by when they come next.
+    /// Without this you would have to find that month in the calendar to change one.
+    @ViewBuilder
+    private var laterList: some View {
+        let later = bills
+            .filter { Bills.dueDates(of: $0, inMonthOf: shownMonth).isEmpty }
+            .compactMap { bill in Bills.nextDueDate(of: bill, from: shownMonth).map { Bills.Due(bill: bill, date: $0) } }
+            .sorted { $0.date < $1.date }
+        if !later.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                SectionHeader(text: L("Later"))
+                ForEach(later) { due in
+                    row(due.bill, due: due.date, showsDate: true)
+                }
+            }
+        }
+    }
+
+    /// "14 December", with the year when it isn't this one.
+    private func dueText(_ due: Date) -> String {
+        calendar.isDate(due, equalTo: .now, toGranularity: .year)
+            ? due.text(.dateTime.day().month(.wide)) : due.text(.dateTime.day().month(.wide).year())
+    }
+
     /// One bill on one due date: name, category and account, price, how it stands, and a PAY button.
     private func row(_ bill: RecurringBill, due: Date, showsDate: Bool) -> some View {
         let status = Bills.status(of: bill, due: due, transactions: transactions)
@@ -172,7 +195,7 @@ struct BillsView: View {
         let account = accounts.first { $0.id == bill.accountID }
         let paid = status == .paid
         // A transfer shows its route ("Everyday → Savings") instead of a category and account.
-        let subtitle = [showsDate ? L("Due \(due.text(.dateTime.day().month(.wide)))") : nil,
+        let subtitle = [showsDate ? L("Due \(dueText(due))") : nil,
                         bill.isTransfer ? nil : bill.categoryTitle(in: categories),
                         bill.isTransfer ? bill.transferRoute(in: accounts) : account?.name]
             .compactMap { $0 }
@@ -186,10 +209,15 @@ struct BillsView: View {
                 Text(bill.displayName(in: categories))
                     .font(AppFont.body)
                     .lineLimit(1)
-                Text(subtitle)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink.opacity(0.55))
-                    .lineLimit(1)
+                Group {
+                    Text(subtitle)
+                    if bill.frequency != .monthly {
+                        Text(bill.frequency.title)
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.ink.opacity(0.55))
+                .lineLimit(1)
             }
             Spacer(minLength: Spacing.xs)
             VStack(alignment: .trailing, spacing: 4) {
@@ -235,7 +263,7 @@ struct BillsView: View {
                 flow = BillFlowRequest(purpose: .editBill(bill))
             }
             if !paid {
-                Button(L("Set price for \(due.text(.dateTime.month(.wide)))…"), systemImage: "number") {
+                Button(L("Set price for \(bill.priceDateText(due))…"), systemImage: "number") {
                     startPricing(bill, due: due)
                 }
             }
@@ -258,7 +286,7 @@ struct BillsView: View {
         .accessibilityHint("Tap to change the bill. Touch and hold for more.")
     }
 
-    /// The month's price. Paid: what was paid. Not paid: the planned price, tap to change it;
+    /// The price on this due date. Paid: what was paid. Not paid: the planned price, tap to change it;
     /// a varying price with nothing planned shows SET PRICE.
     @ViewBuilder
     private func priceView(_ bill: RecurringBill, due: Date, paid: Bool, currency: String) -> some View {
@@ -275,7 +303,7 @@ struct BillsView: View {
                         Text(signed(price, bill, currency))
                             .monospacedDigit()
                         if bill.plannedPrice(for: due) != nil {
-                            // This month has its own price.
+                            // This due date has its own price.
                             Image(systemName: "pencil")
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(Theme.ink.opacity(0.45))
@@ -291,7 +319,7 @@ struct BillsView: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Set the price for \(due.text(.dateTime.month(.wide)))")
+            .accessibilityHint("Set the price for \(bill.priceDateText(due))")
         }
     }
 
@@ -336,18 +364,19 @@ struct BillsView: View {
     private func marks(in month: Date) -> [String: BillCalendar.Mark] {
         var result: [String: BillCalendar.Mark] = [:]
         for bill in bills {
-            guard let due = Bills.dueDate(of: bill, inMonthOf: month) else { continue }
-            let mark: BillCalendar.Mark
-            switch Bills.status(of: bill, due: due, transactions: transactions) {
-            case .due: mark = .due
-            case .upcoming, .untracked: mark = .upcoming
-            case .paid: mark = .paid
+            for due in Bills.dueDates(of: bill, inMonthOf: month) {
+                let mark: BillCalendar.Mark
+                switch Bills.status(of: bill, due: due, transactions: transactions) {
+                case .due: mark = .due
+                case .upcoming, .untracked: mark = .upcoming
+                case .paid: mark = .paid
+                }
+                let key = Bills.key(due)
+                var combined = result[key] ?? mark
+                combined.count = (result[key]?.count ?? 0) + 1
+                combined.state = max(combined.state, mark.state)
+                result[key] = combined
             }
-            let key = Bills.key(due)
-            var combined = result[key] ?? mark
-            combined.count = (result[key]?.count ?? 0) + 1
-            combined.state = max(combined.state, mark.state)
-            result[key] = combined
         }
         return result
     }
@@ -574,7 +603,14 @@ struct BillsDueBanner: View {
     .modelContainer(Persistence.preview)
 }
 
-/// Setting one month's price of a bill, typed on the calculator.
+private extension RecurringBill {
+    /// What a price for one due date is called: "December", or "14 December" when it can come more than once a month.
+    func priceDateText(_ due: Date) -> String {
+        frequency.isWithinMonth ? due.text(.dateTime.day().month(.wide)) : due.text(.dateTime.month(.wide))
+    }
+}
+
+/// Setting a bill's price for one due date, typed on the calculator.
 struct MonthPriceSheet: View {
     let edit: BillsView.PriceEdit
     @Binding var text: String
@@ -598,11 +634,11 @@ struct MonthPriceSheet: View {
                     .foregroundStyle(Theme.slate)
             }
             VStack(spacing: Spacing.xxs) {
-                Text("Price for \(edit.due.text(.dateTime.month(.wide).year()))")
+                Text("Price for \(bill.frequency.isWithinMonth ? edit.due.text(.dateTime.day().month(.wide).year()) : edit.due.text(.dateTime.month(.wide).year()))")
                     .font(AppFont.title)
                 Text(bill.hasFixedPrice
-                     ? "A different price for this month only. The usual price is \(Money.format(bill.amountMinor ?? 0, currency: currency))."
-                     : "What you expect to pay this month. You can still change it when you pay.")
+                     ? "A different price just this once. The usual price is \(Money.format(bill.amountMinor ?? 0, currency: currency))."
+                     : "What you expect to pay this time. You can still change it when you pay.")
                     .font(AppFont.body)
                     .foregroundStyle(Theme.ink.opacity(0.65))
                     .multilineTextAlignment(.center)

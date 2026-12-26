@@ -52,7 +52,7 @@ struct MenuView: View {
                         Label("Recurring bills", systemImage: "calendar.badge.clock")
                     }
                 } footer: {
-                    Text("Rent, subscriptions, salary: things that come every month. You get a warning on the home screen when one is due.")
+                    Text("Rent, subscriptions, salary: things that come again and again. You get a warning on the home screen when one is due.")
                 }
 
                 Section {

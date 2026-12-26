@@ -15,7 +15,7 @@ import SwiftData
 /// Editing an existing transaction still uses `TransactionEditor`.
 ///
 /// The same steps set up a recurring bill (`Purpose.newBill` / `.editBill`): the date is the
-/// starting date, the price can be fixed or vary, and the summary asks for a name. Paying a bill
+/// starting date and how often it comes, the price can be fixed or vary, and the summary asks for a name. Paying a bill
 /// (`.payBill`) opens the flow filled in from the bill, on the summary (or on the price when it varies).
 /// A bill can also be a transfer (e.g. monthly saving): it skips the categories and asks for the
 /// account the money leaves (FROM) and the one it goes to (TO), as two steps.
@@ -30,7 +30,7 @@ struct AddTransactionFlow: View {
         case transaction
         case newBill
         case editBill(RecurringBill)
-        /// Pay one month of a bill; `due` is that month's due date.
+        /// Pay a bill once; `due` is the due date it is for.
         case payBill(RecurringBill, due: Date)
     }
 
@@ -92,6 +92,9 @@ struct AddTransactionFlow: View {
     /// Recurring bills: whether the price changes from month to month.
     /// (A bill's title is its description, e.g. "Netflix".)
     @State private var priceVaries = false
+    /// Recurring bills: how often it comes, counted from `date`.
+    @State private var frequency = BillFrequency.monthly
+    @State private var customizingFrequency = false
     /// Bills are filled in once the categories and accounts have loaded.
     @State private var didPrefill = false
     @State private var receipt: ReceiptFile?
@@ -349,6 +352,9 @@ struct AddTransactionFlow: View {
             CategoryEditor(kind: request.kind, parent: request.parent)
         }
         .sheet(isPresented: $choosingAccount) { accountSheet }
+        .sheet(isPresented: $customizingFrequency) {
+            CustomFrequencySheet(frequency: frequency, start: date) { frequency = $0 }
+        }
         .alert(L("Give away"), isPresented: $editingGivePercent) {
             TextField(L("Percent"), text: $givePercentText)
                 .keyboardType(.decimalPad)
@@ -387,6 +393,7 @@ struct AddTransactionFlow: View {
             bill = b
             priceVaries = !b.hasFixedPrice
             date = b.startDate
+            frequency = b.frequency
         case .payBill(let b, let due):
             bill = b
             // Paying early (before the due date) is dated today.
@@ -608,8 +615,8 @@ struct AddTransactionFlow: View {
             Image(systemName: "pencil.and.list.clipboard")
                 .font(AppFont.icon(34, weight: .regular))
                 .foregroundStyle(Theme.slate)
-            Text(isTransfer ? "You type in the amount each month, or plan it ahead in the bills calendar."
-                            : "You type in the price each month, or plan it ahead in the bills calendar.")
+            Text(isTransfer ? "You type in the amount each time, or plan it ahead in the bills calendar."
+                            : "You type in the price each time, or plan it ahead in the bills calendar.")
                 .font(AppFont.body)
                 .foregroundStyle(Theme.ink.opacity(0.7))
                 .multilineTextAlignment(.center)
@@ -687,9 +694,8 @@ struct AddTransactionFlow: View {
                 }
                 .padding(.horizontal, Spacing.m)
                 if isBillSetup {
-                    Text("Due every month on the \(Self.ordinalDay(date))")
-                        .font(AppFont.body)
-                        .foregroundStyle(Theme.ink.opacity(0.7))
+                    FrequencyPicker(frequency: $frequency, start: date) { customizingFrequency = true }
+                        .padding(.horizontal, Spacing.screen)
                 }
                 Spacer()
             }
@@ -997,8 +1003,9 @@ struct AddTransactionFlow: View {
         Button { change(.date) } label: {
             if isBillSetup {
                 VStack(spacing: Spacing.xxs) {
-                    Text("Every month on the \(Self.ordinalDay(date))")
+                    Text(frequency.title(from: date))
                         .font(AppFont.title)
+                        .multilineTextAlignment(.center)
                     Text("Starting \(date.text(.dateTime.day().month(.wide).year()))")
                         .font(AppFont.body)
                         .foregroundStyle(Theme.ink.opacity(0.6))
@@ -1008,16 +1015,7 @@ struct AddTransactionFlow: View {
                     .font(AppFont.title)
             }
         }
-        .accessibilityHint(isBillSetup ? "Change starting date" : "Change date")
-    }
-
-    /// "1st", "14th", "22nd" (Norwegian: "1.", "14."): the day of the month of `date`.
-    static func ordinalDay(_ date: Date) -> String {
-        let formatter = NumberFormatter()
-        formatter.locale = LanguageSetting.shared.locale
-        formatter.numberStyle = .ordinal
-        let day = Calendar.current.component(.day, from: date)
-        return formatter.string(from: day as NSNumber) ?? "\(day)"
+        .accessibilityHint(isBillSetup ? "Change starting date and how often" : "Change date")
     }
 
     @ViewBuilder
@@ -1085,6 +1083,8 @@ struct AddTransactionFlow: View {
         let partTexts: [UUID: String]
         let amountText: String
         let priceVaries: Bool
+        let date: Date
+        let frequency: BillFrequency
         let account: Account?
         let toAccount: Account?
         let followsItems: Bool
@@ -1093,7 +1093,7 @@ struct AddTransactionFlow: View {
     /// Changes one thing on the summary, and nothing else.
     private func change(_ target: Step) {
         before = Answers(chosen: chosen, partTexts: partTexts, amountText: amountText, priceVaries: priceVaries,
-                         account: account, toAccount: toAccount, followsItems: followsItems)
+                         date: date, frequency: frequency, account: account, toAccount: toAccount, followsItems: followsItems)
         go(to: target)
     }
 
@@ -1143,6 +1143,8 @@ struct AddTransactionFlow: View {
         partTexts = before.partTexts
         amountText = before.amountText
         priceVaries = before.priceVaries
+        date = before.date
+        frequency = before.frequency
         account = before.account
         toAccount = before.toAccount
         followsItems = before.followsItems
@@ -1389,7 +1391,7 @@ struct AddTransactionFlow: View {
         bill.name = ""   // the description is the title now
         bill.kind = isTransfer ? .transfer : (kind == .income ? .income : .expense)
         bill.amountMinor = total
-        bill.startDate = Calendar.current.startOfDay(for: date)
+        bill.setSchedule(start: date, frequency: frequency)
         bill.accountID = account.id
         bill.toAccountID = isTransfer ? toAccount?.id : nil
         if isTransfer {
