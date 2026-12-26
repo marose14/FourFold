@@ -69,6 +69,15 @@ final class RecurringBill {
 
     var hasFixedPrice: Bool { amountMinor != nil }
 
+    /// The button that pays it: PAY for expenses, ADD for income, MOVE for transfers.
+    var payTitle: String {
+        switch kind {
+        case .income: return L("Add")
+        case .transfer: return L("Move")
+        case .expense: return L("Pay")
+        }
+    }
+
     // MARK: Schedule
 
     var frequency: BillFrequency {

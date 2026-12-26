@@ -282,7 +282,7 @@ struct BillsView: View {
                     Button {
                         flow = BillFlowRequest(purpose: .payBill(bill, due: due))
                     } label: {
-                        Text(payTitle(bill).uppercased())
+                        Text(bill.payTitle.uppercased())
                             .font(AppFont.caption)
                             .tracking(Tracking.caps)
                             .foregroundStyle(Theme.ink)
@@ -387,15 +387,6 @@ struct BillsView: View {
         case .income: return "+ \(text)"
         case .transfer: return text
         case .expense: return Money.format(-amount, currency: currency, showSign: true)
-        }
-    }
-
-    /// PAY for expenses, ADD for income, MOVE for transfers.
-    private func payTitle(_ bill: RecurringBill) -> String {
-        switch bill.kind {
-        case .income: return L("Add")
-        case .transfer: return L("Move")
-        case .expense: return L("Pay")
         }
     }
 

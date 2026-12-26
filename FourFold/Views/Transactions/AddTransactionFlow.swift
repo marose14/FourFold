@@ -289,10 +289,19 @@ struct AddTransactionFlow: View {
     /// The price page is in place, so its calculator can be open.
     private var isOnAmount: Bool { step == .amount && settledStep == .amount }
 
-    /// The button at the bottom: NEXT, or SAVE on the summary.
+    /// The button on the summary: SAVE, or PAY for a bill being paid (the same word as in the bills list).
+    private var saveTitle: String {
+        switch purpose {
+        case .transaction: return L("Save")
+        case .newBill, .editBill: return L("Save bill")
+        case .payBill(let bill, _): return bill.payTitle
+        }
+    }
+
+    /// The button at the bottom: NEXT, or SAVE/PAY on the summary.
     private var bottomAction: StepAction {
         if step == .summary {
-            return StepAction(title: isBillSetup ? L("Save bill") : L("Save"), tint: saveTint,
+            return StepAction(title: saveTitle, tint: saveTint,
                               font: AppFont.primaryButton, isEnabled: canSave) {
                 // Not on a second tap on NEXT, while the summary is still on its way in.
                 if settledStep == .summary { save() }
@@ -1003,36 +1012,31 @@ struct AddTransactionFlow: View {
     private var summaryDate: some View {
         Button { change(.date) } label: {
             if isBillSetup {
-                VStack(spacing: Spacing.xxs) {
-                    Text(frequency.title(from: date))
-                        .font(AppFont.title)
-                        .multilineTextAlignment(.center)
-                    Text("Starting \(date.text(.dateTime.day().month(.wide).year()))")
-                        .font(AppFont.body)
-                        .foregroundStyle(Theme.ink.opacity(0.6))
-                }
+                DateBadge(date: date, title: frequency.title(from: date),
+                          subtitle: L("Starting \(date.text(.dateTime.day().month(.wide).year()))"))
             } else {
-                Text(date.heading(.dateTime.weekday(.wide).day().month(.wide).year()))
-                    .font(AppFont.title)
+                DateBadge(date: date, title: date.heading(.dateTime.weekday(.wide)),
+                          subtitle: date.heading(.dateTime.month(.wide).year()))
             }
         }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(isBillSetup
+                            ? "\(frequency.title(from: date)), \(L("Starting \(date.text(.dateTime.day().month(.wide).year()))"))"
+                            : date.heading(.dateTime.weekday(.wide).day().month(.wide).year()))
         .accessibilityHint(isBillSetup ? "Change starting date and how often" : "Change date")
     }
 
     @ViewBuilder
     private var summaryAccount: some View {
         if let account {
-            VStack(spacing: Spacing.xs) {
-                SectionHeader(text: account.type.group.title)
-                Button {
-                    if skipsAccount { choosingAccount = true } else { change(.account) }
-                } label: {
-                    AccountTile(account: account)
-                        .frame(width: 120)
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityHint("Change account")
+            Button {
+                if skipsAccount { choosingAccount = true } else { change(.account) }
+            } label: {
+                AccountTile(account: account)
+                    .frame(width: 120)
             }
+            .buttonStyle(PressableStyle())
+            .accessibilityHint("Change account")
         }
     }
 
