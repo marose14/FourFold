@@ -109,6 +109,7 @@ extension AddTransactionFlow {
         chosen = []
         partTexts = [:]
         openedParent = nil
+        followsItems = false   // a receipt scanned before this is for an expense
         kind = .expense
         isTransfer = true
         hasChosenKind = true

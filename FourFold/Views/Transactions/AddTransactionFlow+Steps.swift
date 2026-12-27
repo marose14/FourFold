@@ -1,28 +1,27 @@
 import SwiftUI
 import SwiftData
 
-/// The pages before the summary: expense or income, categories, amount, date and accounts.
+/// The pages before the summary: expense, income or transfer, categories, amount, date and accounts.
 extension AddTransactionFlow {
     // MARK: Steps
 
     var kindStep: some View {
         StepPage {
-            VStack(spacing: isBillSetup ? Spacing.xl : Spacing.xl * 2) {
+            VStack(spacing: Spacing.xl) {
                 BigButton(title: L("Expense"), tint: Theme.liabilityTile, height: Size.choiceButtonHeight,
+                          smallestHeight: Size.primaryButtonHeight,
                           isSelected: hasChosenKind && !isTransfer && kind == .expense) {
                     choose(.expense)
                 }
                 BigButton(title: L("Income"), tint: Theme.assetTile, height: Size.choiceButtonHeight,
+                          smallestHeight: Size.primaryButtonHeight,
                           isSelected: hasChosenKind && !isTransfer && kind == .income) {
                     choose(.income)
                 }
-                // Recurring transfers, e.g. a monthly saving (only bills; a one-off transfer is
-                // added from the accounts page).
-                if isBillSetup {
-                    BigButton(title: L("Transfer"), tint: Theme.beige, height: Size.choiceButtonHeight,
-                              isSelected: hasChosenKind && isTransfer) {
-                        chooseTransfer()
-                    }
+                BigButton(title: L("Transfer"), tint: Theme.beige, height: Size.choiceButtonHeight,
+                          smallestHeight: Size.primaryButtonHeight,
+                          isSelected: hasChosenKind && isTransfer) {
+                    chooseTransfer()
                 }
                 if isTransaction {
                     ReceiptPicker(onPick: scan) {
@@ -284,9 +283,18 @@ extension AddTransactionFlow {
     /// Transfers: where the money goes. The FROM account can't be picked again.
     var toAccountStep: some View {
         StepPage(title: L("To account")) {
-            accountGrid(selected: toAccount?.id, excluding: account?.id) { item in
-                toAccount = item
-                go(to: .summary)
+            if activeAccounts.contains(where: { $0.id != account?.id }) {
+                accountGrid(selected: toAccount?.id, excluding: account?.id) { item in
+                    toAccount = item
+                    go(to: .summary)
+                }
+            } else {
+                Text("You need another account to transfer to. Add one on the Accounts page.")
+                    .font(AppFont.body)
+                    .foregroundStyle(Theme.ink.opacity(0.7))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, Spacing.xl)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }

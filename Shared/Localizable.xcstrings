@@ -5279,6 +5279,16 @@
         }
       }
     },
+    "You need another account to transfer to. Add one on the Accounts page." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du trenger en konto til å overføre til. Legg den til på Kontoer-siden."
+          }
+        }
+      }
+    },
     "Your accounts" : {
       "localizations" : {
         "nb" : {

@@ -134,7 +134,7 @@ extension AddTransactionFlow {
 
     /// Leaving the price page: the items follow the total that was typed there.
     func useTypedTotal() {
-        guard !items.isEmpty else { return }
+        guard !items.isEmpty, !isTransfer else { return }
         let typed = amountMinor ?? Money.parse(amountText) ?? 0
         if typed > 0, typed != items.totalMinor { items.setTotal(typed) }
         if followsItems { divideByItems() }

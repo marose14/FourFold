@@ -252,6 +252,8 @@ struct BigButton: View {
     let title: String
     var tint: Color = Theme.beige
     var height: CGFloat = Size.primaryButtonHeight
+    /// Down to this height when the page is too small, e.g. on an iPhone SE. nil: always `height`.
+    var smallestHeight: CGFloat? = nil
     var font: Font = AppFont.button
     /// Icons before and after the text, e.g. an arrow.
     var leadingSymbol: String? = nil
@@ -275,7 +277,8 @@ struct BigButton: View {
             }
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, Spacing.xs)
-                .frame(maxWidth: Size.buttonMaxWidth, minHeight: height)
+                .frame(maxWidth: Size.buttonMaxWidth, minHeight: smallestHeight ?? height,
+                       maxHeight: smallestHeight == nil ? nil : height)
                 .background(tint, in: shape)
                 .overlay {
                     if isSelected {

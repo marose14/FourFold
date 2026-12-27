@@ -69,7 +69,8 @@ extension AddTransactionFlow {
             t.billID = bill.id
             t.billDueDate = Calendar.current.startOfDay(for: due)
         } else {
-            Preferences.rememberAccount(account, for: kind)
+            // Money moved out of savings doesn't make the next expense start there.
+            if !isTransfer { Preferences.rememberAccount(account, for: kind) }
             if remembersDate { Preferences.rememberDate(date) }
         }
         context.saveOrWarn()

@@ -1,8 +1,9 @@
 import SwiftUI
 import SwiftData
 
-/// Adding an expense or income one step at a time:
+/// Adding an expense, income or transfer one step at a time:
 /// expense or income → categories → amount → date → account → summary → save.
+/// A transfer has no categories: transfer → amount → date → from account → to account → summary → save.
 ///
 /// The steps are pages: swipe left (or NEXT) to go on once the step has a value, swipe right to go back.
 /// The arrow at the top, the button and the dots stay in place. The arrow closes the flow from any step.
@@ -20,8 +21,7 @@ import SwiftData
 /// The same steps set up a recurring bill (`Purpose.newBill` / `.editBill`): the date is the
 /// starting date and how often it comes, the price can be fixed or vary, and the summary asks for a name. Paying a bill
 /// (`.payBill`) opens the flow filled in from the bill, on the summary (or on the price when it varies).
-/// A bill can also be a transfer (e.g. monthly saving): it skips the categories and asks for the
-/// account the money leaves (FROM) and the one it goes to (TO), as two steps.
+/// A bill can also be a transfer (e.g. monthly saving), with the same steps as a transfer made once.
 ///
 /// An expense can have a receipt: SCAN RECEIPT on the first step (or the icon at the top of the next ones)
 /// takes a picture or a file (or one shared from another app opens the flow), fills in the shop, amount, date and category from it, and goes on to the first
@@ -81,7 +81,7 @@ struct AddTransactionFlow: View {
     /// Bills start today; other transactions on the date of the last one.
     @State var date = Date.now
     @State var account: Account?
-    /// Transfer bills: money moves from `account` to `toAccount`, and no categories are used.
+    /// Transfers: money moves from `account` to `toAccount`, and no categories are used.
     @State var isTransfer = false
     @State var toAccount: Account?
     /// True when the account came from the caller or was picked here, so it is not replaced
@@ -222,7 +222,7 @@ struct AddTransactionFlow: View {
         }
     }
 
-    /// An ordinary new expense or income (not a bill).
+    /// An ordinary new expense, income or transfer (not a bill).
     var isTransaction: Bool {
         if case .transaction = purpose { return true }
         return false
@@ -303,7 +303,7 @@ struct AddTransactionFlow: View {
     /// A new expense takes the account of the last one, and it is changed on the summary (see `accountSheet`).
     /// So is the account of a saved expense or income.
     var skipsAccount: Bool {
-        ((isTransaction && kind == .expense) || (isEditing && !isTransfer)) && !activeAccounts.isEmpty
+        !isTransfer && ((isTransaction && kind == .expense) || isEditing) && !activeAccounts.isEmpty
     }
 
     /// The steps this flow goes through: categories for expenses and income,
