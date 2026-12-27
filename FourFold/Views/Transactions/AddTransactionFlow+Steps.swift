@@ -245,12 +245,7 @@ extension AddTransactionFlow {
         StepPage(title: isBillSetup ? L("Starting date") : L("Date")) {
             VStack(spacing: Spacing.m) {
                 Spacer()
-                Card {
-                    DatePicker("Date", selection: $date, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                        .tint(Theme.slate)
-                }
-                .padding(.horizontal, Spacing.m)
+                DateCard(date: $date)
                 if isBillSetup {
                     FrequencyPicker(frequency: $frequency, start: date) { customizingFrequency = true }
                         .padding(.horizontal, Spacing.screen)
@@ -277,18 +272,13 @@ extension AddTransactionFlow {
 
     /// The accounts to choose from when there is no step for it.
     var accountSheet: some View {
-        VStack(spacing: 0) {
-            StepTopBar(closes: true) { choosingAccount = false }
-            StepPage(title: L("Choose account")) {
-                accountGrid(selected: account?.id) { item in
-                    account = item
-                    accountIsFixed = true
-                    choosingAccount = false
-                }
+        StepSheet(title: L("Choose account")) { choosingAccount = false } content: {
+            accountGrid(selected: account?.id) { item in
+                account = item
+                accountIsFixed = true
+                choosingAccount = false
             }
         }
-        .padding(.top, Spacing.s)
-        .background(Theme.background.ignoresSafeArea())
     }
 
     /// Transfers: where the money goes. The FROM account can't be picked again.

@@ -172,14 +172,18 @@ struct AmountRow: View {
     let currency: String
     @Binding var isFocused: Bool
     var font = AppFont.uiFont(size: 17)
+    var placeholder = "0"
+    /// Shown instead of the currency, for a number that isn't money, e.g. "hours".
+    var unit: String? = nil
 
     var body: some View {
+        let unit = unit ?? Money.symbol(for: currency)
         HStack(spacing: Spacing.s) {
             Text(title)
-            CalculatorField(text: $text, font: font, alignment: .right, currencySymbol: Money.symbol(for: currency),
+            CalculatorField(placeholder: placeholder, text: $text, font: font, alignment: .right, currencySymbol: unit,
                             isFocused: $isFocused, shrinksToFit: true)
                 .accessibilityLabel(title)
-            Text(Money.symbol(for: currency))
+            Text(unit)
                 .foregroundStyle(Theme.ink.opacity(0.6))
         }
         .font(AppFont.body)

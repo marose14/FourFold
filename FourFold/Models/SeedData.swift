@@ -63,6 +63,15 @@ enum SeedData {
         return (categoryNames + accountNames).first { $0.english == english }?.norwegian ?? english
     }
 
+    /// The category in use that has one of the app's own names, in either language.
+    static func category(_ english: String, _ kind: CategoryKind, in categories: [MoneyCategory]) -> MoneyCategory? {
+        let names = [english] + categoryNames.filter { $0.english == english }.map(\.norwegian)
+        return categories.first { category in
+            category.kind == kind && !category.isArchived
+                && names.contains { $0.localizedCaseInsensitiveCompare(category.name) == .orderedSame }
+        }
+    }
+
     /// The categories and accounts that still have the app's own name in the other language, with their new name.
     private static func renames<Item>(_ items: [Item], _ names: [(english: String, norwegian: String)],
                                       name: (Item) -> String) -> [(item: Item, name: String)] {
@@ -279,5 +288,6 @@ enum SeedData {
         for b in try context.fetch(FetchDescriptor<Budget>()) { context.delete(b) }
         for c in try context.fetch(FetchDescriptor<MoneyCategory>()) { context.delete(c) }
         for a in try context.fetch(FetchDescriptor<Account>()) { context.delete(a) }
+        try WorkTimeBackup.deleteEverything(in: context)
     }
 }

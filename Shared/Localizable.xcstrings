@@ -14,6 +14,66 @@
         }
       }
     },
+    "Change end time" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre sluttid"
+          }
+        }
+      }
+    },
+    "Change start time" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre starttid"
+          }
+        }
+      }
+    },
+    "Choose shift type" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg vakttype"
+          }
+        }
+      }
+    },
+    "End time" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sluttid"
+          }
+        }
+      }
+    },
+    "Ends the next day" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slutter neste dag"
+          }
+        }
+      }
+    },
+    "Start time" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starttid"
+          }
+        }
+      }
+    },
     "–" : {
       "shouldTranslate" : false
     },
@@ -364,12 +424,12 @@
         }
       }
     },
-    "A backup contains everything: accounts, categories, budgets, recurring bills, transactions and receipts. Save it to Files, iCloud Drive or send it to your Mac. The CSV opens in Numbers, Excel or Google Sheets." : {
+    "A backup contains everything: accounts, categories, budgets, recurring bills, transactions, receipts and work shifts. Save it to Files, iCloud Drive or send it to your Mac. The CSV opens in Numbers, Excel or Google Sheets." : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En sikkerhetskopi inneholder alt: kontoer, kategorier, budsjetter, faste regninger, transaksjoner og kvitteringer. Lagre den i Filer eller iCloud Drive, eller send den til Mac-en din. CSV-filen kan åpnes i Numbers, Excel eller Google Sheets."
+            "value" : "En sikkerhetskopi inneholder alt: kontoer, kategorier, budsjetter, faste regninger, transaksjoner, kvitteringer og vakter. Lagre den i Filer eller iCloud Drive, eller send den til Mac-en din. CSV-filen kan åpnes i Numbers, Excel eller Google Sheets."
           }
         }
       }
@@ -610,6 +670,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La til 12 måneder med eksempeldata. Slett alle data når du er klar til å begynne på ordentlig."
+          }
+        }
+      }
+    },
+    "Added to the hourly pay for each hour of overtime. For example, a shift of %@ is %@ × %@ + %@ × %@ = %@." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legges til timelønnen for hver time overtid. En vakt på %@ er for eksempel %@ × %@ + %@ × %@ = %@."
+          }
+        }
+      }
+    },
+    "Added to the hourly pay for the part of a shift that is longer than this. Leave both empty if you don't get overtime." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legges til timelønnen for den delen av vakten som er lengre enn dette. La begge stå tomme hvis du ikke får overtid."
           }
         }
       }
@@ -3639,6 +3719,16 @@
         }
       }
     },
+    "Overtime addition" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overtidstillegg"
+          }
+        }
+      }
+    },
     "Owed" : {
       "localizations" : {
         "nb" : {
@@ -5725,6 +5815,506 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Legg til betaler"
+          }
+        }
+      }
+    },
+    "Work time tracking" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeføring"
+          }
+        }
+      }
+    },
+    "Round work time to 15 minutes" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rund av arbeidstid til 15 minutter"
+          }
+        }
+      }
+    },
+    "The start and end of a shift go in steps of 15 minutes. Off: to the minute. Shifts you have already added are not changed." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start og slutt på en vakt går i steg på 15 minutter. Av: på minuttet. Vakter du allerede har lagt inn, endres ikke."
+          }
+        }
+      }
+    },
+    "Work shifts imported: %lld." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vakter importert: %lld."
+          }
+        }
+      }
+    },
+    "What do you earn?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hva tjener du?"
+          }
+        }
+      }
+    },
+    "Fill in your hourly pay, closing addition and overtime once. Then you only add the hours, and FourFold works out what you earn for each shift." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fyll inn timelønn, stengetillegg og overtid én gang. Så legger du bare inn timene, og FourFold regner ut hva du tjener på hver vakt."
+          }
+        }
+      }
+    },
+    "Set up my pay" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sett opp lønnen min"
+          }
+        }
+      }
+    },
+    "My pay" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lønnen min"
+          }
+        }
+      }
+    },
+    "New shift" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ny vakt"
+          }
+        }
+      }
+    },
+    "Change shift" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre vakt"
+          }
+        }
+      }
+    },
+    "Delete shift" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett vakt"
+          }
+        }
+      }
+    },
+    "Delete this shift?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slette denne vakten?"
+          }
+        }
+      }
+    },
+    "Shift" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vakt"
+          }
+        }
+      }
+    },
+    "New type" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ny type"
+          }
+        }
+      }
+    },
+    "New shift type" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ny vakttype"
+          }
+        }
+      }
+    },
+    "Change shift type" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre vakttype"
+          }
+        }
+      }
+    },
+    "Delete shift type" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett vakttype"
+          }
+        }
+      }
+    },
+    "Shifts you have already added stay, with the same pay." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vakter du allerede har lagt inn, blir værende med samme lønn."
+          }
+        }
+      }
+    },
+    "Earned in %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjent i %@"
+          }
+        }
+      }
+    },
+    "Hours worked" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer jobbet"
+          }
+        }
+      }
+    },
+    "Including %@ of overtime" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inkludert %@ overtid"
+          }
+        }
+      }
+    },
+    "No shifts on this day." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen vakter denne dagen."
+          }
+        }
+      }
+    },
+    "%@ overtime" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ overtid"
+          }
+        }
+      }
+    },
+    "closing" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stenging"
+          }
+        }
+      }
+    },
+    "Tap to change the shift. Touch and hold for more." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk for å endre vakten. Hold inne for mer."
+          }
+        }
+      }
+    },
+    "Make a type for each kind of shift you work, with its own pay and closing addition. Then you only add the hours." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lag en type for hver slags vakt du jobber, med egen lønn og eget stengetillegg. Så legger du bare inn timene."
+          }
+        }
+      }
+    },
+    "%@ an hour" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ i timen"
+          }
+        }
+      }
+    },
+    "End" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slutt"
+          }
+        }
+      }
+    },
+    "Choose when the shift ended." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg når vakten sluttet."
+          }
+        }
+      }
+    },
+    "%@. Ends the next day." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Slutter neste dag."
+          }
+        }
+      }
+    },
+    "Closing addition" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stengetillegg"
+          }
+        }
+      }
+    },
+    "Use today's pay" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruk dagens lønn"
+          }
+        }
+      }
+    },
+    "Your pay has changed since this shift was saved. It keeps the pay it had, unless you use today's." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lønnen din er endret siden denne vakten ble lagret. Vakten beholder lønnen den hadde, med mindre du bruker dagens."
+          }
+        }
+      }
+    },
+    "Name, e.g. Evening or Saturday" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navn, f.eks. Kveld eller Lørdag"
+          }
+        }
+      }
+    },
+    "Hourly pay" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timelønn"
+          }
+        }
+      }
+    },
+    "Leave the hourly pay empty to use your usual pay, %@. You can still switch the closing addition on or off for each shift." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La timelønnen stå tom for å bruke den vanlige lønnen din, %@. Du kan fortsatt slå stengetillegget av og på for hver vakt."
+          }
+        }
+      }
+    },
+    "Your usual pay. A shift type can have its own." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den vanlige lønnen din. En vakttype kan ha sin egen."
+          }
+        }
+      }
+    },
+    "Added once to a shift where you close. Leave it empty if you don't get one." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legges til én gang på en vakt der du stenger. La det stå tomt hvis du ikke får det."
+          }
+        }
+      }
+    },
+    "Overtime after" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overtid etter"
+          }
+        }
+      }
+    },
+    "hours" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "timer"
+          }
+        }
+      }
+    },
+    "Shifts you have already added keep the pay they were saved with." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vakter du allerede har lagt inn, beholder lønnen de ble lagret med."
+          }
+        }
+      }
+    },
+    "%lld h" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld t"
+          }
+        }
+      }
+    },
+    "%lld min" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld h %lld min" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld t %lld min"
+          }
+        }
+      }
+    },
+    "What you earn" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det du tjener"
+          }
+        }
+      }
+    },
+    "Works out what you earn for each shift. Nothing is added to your accounts until you add a month's pay as an income." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regner ut hva du tjener på hver vakt. Ingenting legges til på kontoene dine før du legger til lønnen for en måned som inntekt."
+          }
+        }
+      }
+    },
+    "See details" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se detaljer"
+          }
+        }
+      }
+    },
+    "Hide details" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul detaljer"
+          }
+        }
+      }
+    },
+    "Add it as an income" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg det til som inntekt"
+          }
+        }
+      }
+    },
+    "Touch and hold a shift type to change or delete it, or drag it to move it." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold inne en vakttype for å endre eller slette den, eller dra den for å flytte den."
           }
         }
       }

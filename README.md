@@ -42,6 +42,21 @@ Export a backup before deleting the app or changing your bundle identifier, beca
 - Everything happens on the phone; receipts are not sent anywhere.
 - Try *Take picture* on a real iPhone; in the simulator, use a photo or a file.
 
+## Work time tracking
+
+☰ menu → *Work time tracking*: a calendar of your shifts that works out what you earn. Nothing is added to your accounts until you add a month's pay as an income.
+
+- **The first time** you fill in your hourly pay, the closing addition and overtime: what is added for each hour of overtime, and how many hours into a shift it starts. Change it later with the gear at the top.
+- **A shift** is a day, a start and an end. An end before the start is the next day (16:00 – 01:30). The hours past the limit get the overtime addition *on top of* the hourly pay (12 hours at kr 200, with kr 300 extra after 10 hours, is 12 × 200 + 2 × 300 = kr 3 000), and the closing addition is added when it is switched on.
+- **Adding a shift** goes step by step, like an expense or income: tap a shift type above the calendar, choose when it started, then when it ended. The summary shows the day, the hours and what you earn, and you can tap the type, date and times to change them. *See details* shows the parts of the pay, and there you can switch the closing addition on or off. Tap a saved shift to open its summary again; the ⋯ menu there deletes it.
+- **Shift types** are the kinds of shift you work. You make all of them yourself, with their own icon, colour, hourly pay and closing addition, so you only add the hours. A new shift starts with the hours of the last one of its type. Hold one to change or delete it, or hold and drag it to change the order. With more than fit, swipe the row sideways. Shifts whose type is deleted stay, and are just called *Shift*.
+- **Times** go in steps of 15 minutes. Turn off *Round work time to 15 minutes* behind the gear to add them to the minute.
+- **A shift keeps the pay it was saved with**, so a raise doesn't change the ones before it. Open an old shift and choose *Use today's pay* to update it.
+- **Add the pay as an income:** tap what you earned in the month. The summary of a new income opens with the amount, the Salary category and the 12th of the next month filled in. Without a Salary category, you choose one first.
+- Unpaid breaks are not taken off.
+
+The backup has the shifts too. All the code is in the `WorkTime` folder; it only borrows the calendar, the forms and the look from the rest of the app.
+
 ## Languages
 
 The app is in English and Norwegian. Choose under *Language* in the menu; it changes at once. What iOS shows itself (the photo picker, for example) follows the next time the app starts. Your own names for categories and accounts are not translated, but the app offers to rename the ones that still have a standard name.
@@ -57,6 +72,7 @@ The texts are in `Shared/Localizable.xcstrings`; open it in Xcode to change a tr
 | `MoneyTransaction` | date, amount, kind (expense / income / transfer), account, to-account (transfers), category, payee, note, created/updated |
 | `Receipt` | the picture (JPEG) or PDF of a transaction's receipt |
 | `Budget` | category, amount, monthly/yearly, "show on home" |
+| `WorkPay`, `ShiftType`, `WorkShift` | work time tracking: what you are paid, ready-made shifts, and the shifts. Not connected to the others |
 
 Rules:
 
@@ -81,6 +97,7 @@ FourFold/
   Views/Accounts/           accounts tab + loans tab (called mortgages in the code)
   Views/Budgets/            budgets & categories tab
   Views/Transactions/       transactions tab + add/edit form (AddTransactionFlow is divided by topic: +Steps, +Summary, …)
+  WorkTime/                 work time tracking: its models, calculation, pages and part of the backup
   Views/MenuView.swift      ☰ menu: export, import, sample data
 ShareExtension/             FourFold in the share menu of other apps
 Shared/                     used by both: the shared receipt, the language and the translations
@@ -91,4 +108,4 @@ New `.swift` files you add inside the `FourFold` folder are picked up by Xcode a
 
 ## Tests
 
-Press **⌘U** in Xcode, with a simulator chosen, to run the tests. They check bills, balances, net worth, budgets, giving, loans, receipts and backups. They run without opening the app and with made-up data, so they never touch your own. It is a good idea to run them before you commit.
+Press **⌘U** in Xcode, with a simulator chosen, to run the tests. They check bills, balances, net worth, budgets, giving, loans, receipts, work time and backups. They run without opening the app and with made-up data, so they never touch your own. It is a good idea to run them before you commit.

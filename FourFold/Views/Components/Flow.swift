@@ -119,6 +119,65 @@ struct StepPage<Content: View>: View {
     }
 }
 
+/// A page of a flow opened on top of it, to change one thing from the summary, e.g. the account.
+struct StepSheet<Content: View>: View {
+    let title: String
+    var onClose: () -> Void
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            StepTopBar(closes: true, action: onClose)
+            StepPage(title: title, content: content)
+        }
+        .padding(.top, Spacing.s)
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+// MARK: - Summary
+
+/// The large amount on the summary of a flow.
+struct SummaryAmount: View {
+    let text: String
+    var font: Font = AppFont.display
+
+    var body: some View {
+        Text(text)
+            .font(font)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+    }
+}
+
+/// A small button on a summary, e.g. to add a receipt.
+struct SummaryPill: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        Label(title, systemImage: symbol)
+            .font(AppFont.body)
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, Spacing.l)
+            .frame(minHeight: Size.tapTarget)
+            .background(Theme.beige, in: Capsule())
+    }
+}
+
+/// The arrow between two parts of a summary, e.g. from the account to the category.
+struct SummaryArrow: View {
+    var pointsLeft = false
+
+    var body: some View {
+        Image(systemName: pointsLeft ? "arrow.left" : "arrow.right")
+            .font(AppFont.icon(22, weight: .regular))
+            .foregroundStyle(Theme.slate)
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Pager
 
 /// The steps of a flow as pages to swipe between, like the pages on the home screen.
@@ -238,6 +297,20 @@ struct BigButton: View {
 }
 
 // MARK: - Inputs
+
+/// The month to pick a day from.
+struct DateCard: View {
+    @Binding var date: Date
+
+    var body: some View {
+        Card {
+            DatePicker("Date", selection: $date, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .tint(Theme.slate)
+        }
+        .padding(.horizontal, Spacing.m)
+    }
+}
 
 /// A white rounded card, e.g. around the calendar.
 struct Card<Content: View>: View {

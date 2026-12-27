@@ -56,6 +56,16 @@ struct MenuView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        WorkTimeView()
+                    } label: {
+                        Label("Work time tracking", systemImage: "clock")
+                    }
+                } footer: {
+                    Text("Works out what you earn for each shift. Nothing is added to your accounts until you add a month's pay as an income.")
+                }
+
+                Section {
                     Toggle(isOn: $includeGiving) {
                         Label("Include giving", systemImage: "heart")
                     }
@@ -106,7 +116,7 @@ struct MenuView: View {
                 } header: {
                     Text("Your data")
                 } footer: {
-                    Text("A backup contains everything: accounts, categories, budgets, recurring bills, transactions and receipts. Save it to Files, iCloud Drive or send it to your Mac. The CSV opens in Numbers, Excel or Google Sheets.")
+                    Text("A backup contains everything: accounts, categories, budgets, recurring bills, transactions, receipts and work shifts. Save it to Files, iCloud Drive or send it to your Mac. The CSV opens in Numbers, Excel or Google Sheets.")
                 }
 
                 Section {

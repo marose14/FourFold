@@ -189,7 +189,7 @@ enum AppTab: Int, CaseIterable, Identifiable {
 // MARK: - Small helpers
 
 extension Image {
-    /// A category's symbol: one of Apple's, or the app's own.
+    /// A symbol you can choose: one of Apple's, or the app's own.
     init(symbol: String) {
         if Theme.ownSymbols.contains(symbol) { self.init(symbol) } else { self.init(systemName: symbol) }
     }
@@ -257,5 +257,27 @@ struct ColorSwatchPicker: View {
             .padding(.vertical, 6)
             .padding(.horizontal, 4)
         }
+    }
+}
+
+/// The icons to choose from, in a grid. The chosen one is marked in the colour it will have.
+struct SymbolPicker: View {
+    let symbols: [String]
+    @Binding var selection: String
+    let colorHex: String
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
+            ForEach(symbols, id: \.self) { s in
+                Image(symbol: s)
+                    .font(.system(size: 18))
+                    .frame(width: 40, height: 40)
+                    .background(s == selection ? Color(hex: colorHex).opacity(0.35) : Color.clear)
+                    .clipShape(Circle())
+                    .onTapGesture { selection = s }
+                    .accessibilityLabel(s)
+            }
+        }
+        .padding(.vertical, 4)
     }
 }

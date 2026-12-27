@@ -66,7 +66,7 @@ enum Theme {
         toiletRollSymbol, motorcycleSymbol, helmetSymbol,
         "latteart.fill", "church.fill", "neighborhood.fill", "pen.fill", "makeupbrush.fill", "scarf.fill",
         "christmastree.fill", "rafflepaddle.fill", "hand.heart.fill", "pillow.fill", "whisk.fill", "towel.fill",
-        "pottedplant.fill", "mop.fill"
+        "pottedplant.fill", "mop.fill", "frog.fill"
     ]
 
     /// Commonly useful symbols for categories.
@@ -74,8 +74,8 @@ enum Theme {
         "house.fill", "cart.fill", "fork.knife", "car.fill", motorcycleSymbol, helmetSymbol,
         "bus.fill", "fuelpump.fill", "parkingsign.circle.fill",
         "bolt.fill", "wifi", "iphone", "cross.case.fill", "pills.fill", "bag.fill",
-        "tshirt.fill", "gift.fill", "heart.fill", "pawprint.fill", "figure.run", "gamecontroller.fill",
-        "film.fill", "music.note", "book.fill", "graduationcap.fill", "airplane", "bed.double.fill",
+        "tshirt.fill", "gift.fill", "heart.fill", "pawprint.fill", "frog.fill", "figure.run", "gamecontroller.fill",
+        "film.fill", "theatermasks.fill", "music.note", "book.fill", "graduationcap.fill", "airplane", "bed.double.fill",
         "wrench.and.screwdriver.fill", "doc.text.fill", "percent", "briefcase.fill", "banknote.fill", "plus.circle.fill",
         "arrow.uturn.backward.circle.fill", "ellipsis.circle.fill", "tag.fill", "leaf.fill", "cup.and.saucer.fill", "sparkles",
         "carrot.fill", "popcorn.fill", toiletRollSymbol, "sofa.fill", "key.fill", "questionmark.circle.fill",

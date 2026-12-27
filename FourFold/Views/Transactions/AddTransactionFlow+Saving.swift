@@ -70,7 +70,7 @@ extension AddTransactionFlow {
             t.billDueDate = Calendar.current.startOfDay(for: due)
         } else {
             Preferences.rememberAccount(account, for: kind)
-            Preferences.rememberDate(date)
+            if remembersDate { Preferences.rememberDate(date) }
         }
         context.saveOrWarn()
         dismiss()

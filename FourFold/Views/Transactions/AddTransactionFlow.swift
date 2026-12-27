@@ -58,6 +58,8 @@ struct AddTransactionFlow: View {
     /// The step the flow opened on. Expense or income can only be changed when the flow began by asking.
     private let firstStep: Step
     let purpose: Purpose
+    /// Whether the next transaction starts on the date of this one. Not when the date was filled in.
+    var remembersDate = true
 
     /// The page shown. While swiping it changes halfway, see `settledStep`.
     @State var step: Step
@@ -153,6 +155,19 @@ struct AddTransactionFlow: View {
         _accountIsFixed = State(initialValue: presetAccount != nil)
         _date = State(initialValue: Preferences.startDate)
         purpose = .transaction
+    }
+
+    /// A new income that is already filled in, e.g. a month's pay from the work time page. It opens on the summary,
+    /// or on the categories when there is one to choose first.
+    init(incomeMinor: Int, date: Date, category: MoneyCategory?) {
+        self.init(kind: .income, presetCategory: category)
+        if let category, !category.hasSubcategories {
+            _step = State(initialValue: .summary)
+            _settledStep = State(initialValue: .summary)
+        }
+        _amountText = State(initialValue: Money.editableString(incomeMinor))
+        _date = State(initialValue: date)
+        remembersDate = false
     }
 
     /// A new expense from a receipt that was shared from another app: a PDF, or a picture of each page.

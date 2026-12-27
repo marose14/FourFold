@@ -66,14 +66,14 @@ extension AddTransactionFlow {
             if kind == .income {
                 summaryCategories
                 if account != nil {
-                    summaryArrow()
+                    SummaryArrow()
                     summaryAccount
                 }
             } else {
                 if account != nil {
                     summaryAccount
                     // Money back goes the other way.
-                    summaryArrow(pointsLeft: (amountMinor ?? 0) < 0)
+                    SummaryArrow(pointsLeft: (amountMinor ?? 0) < 0)
                 }
                 summaryCategories
             }
@@ -88,13 +88,6 @@ extension AddTransactionFlow {
 
     /// Several categories, each with its part.
     private var showsParts: Bool { isDividing || savedParts != nil }
-
-    private func summaryArrow(pointsLeft: Bool = false) -> some View {
-        Image(systemName: pointsLeft ? "arrow.left" : "arrow.right")
-            .font(AppFont.icon(22, weight: .regular))
-            .foregroundStyle(Theme.slate)
-            .accessibilityHidden(true)
-    }
 
     /// A divided amount: each category with its part, two to a row. Tap to change.
     private var summaryParts: some View {
@@ -157,11 +150,8 @@ extension AddTransactionFlow {
 
     private var summaryAmount: some View {
         Button { change(.amount) } label: {
-            Text(leavesPriceOpen ? L("Price varies") : Money.format(amountMinor ?? Money.parse(amountText) ?? 0, currency: currency, decimals: true))
-                .font(leavesPriceOpen ? AppFont.stepTitle : AppFont.display)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
+            SummaryAmount(text: leavesPriceOpen ? L("Price varies") : Money.format(amountMinor ?? Money.parse(amountText) ?? 0, currency: currency, decimals: true),
+                          font: leavesPriceOpen ? AppFont.stepTitle : AppFont.display)
         }
         .accessibilityHint("Change amount")
     }
@@ -196,13 +186,13 @@ extension AddTransactionFlow {
                 .background(.white, in: RoundedRectangle(cornerRadius: Radius.box - 4, style: .continuous))
                 .padding(.horizontal, Spacing.screen)
                 if !items.isEmpty {
-                    Button { itemList = ItemList() } label: { receiptPill(unsortedCount > 0 ? L("Sort the items") : L("Check the items"), symbol: "list.bullet") }
+                    Button { itemList = ItemList() } label: { SummaryPill(title: unsortedCount > 0 ? L("Sort the items") : L("Check the items"), symbol: "list.bullet") }
                         .buttonStyle(PressableStyle())
                 }
             }
         } else if !isEditing {   // else it is in the menu
             ReceiptPicker(onPick: scan) {
-                receiptPill(L("Add receipt"), symbol: "doc.text.viewfinder")
+                SummaryPill(title: L("Add receipt"), symbol: "doc.text.viewfinder")
             }
         }
     }
@@ -221,15 +211,6 @@ extension AddTransactionFlow {
             .modifier(SummaryFieldStyle(isFocused: payeeFocused))
             .padding(.bottom, -Spacing.s)   // closer to the description than to the receipt
             .accessibilityLabel(kind == .income ? "From" : "Paid to")
-    }
-
-    private func receiptPill(_ title: String, symbol: String) -> some View {
-        Label(title, systemImage: symbol)
-            .font(AppFont.body)
-            .foregroundStyle(Theme.ink)
-            .padding(.horizontal, Spacing.l)
-            .frame(minHeight: Size.tapTarget)
-            .background(Theme.beige, in: Capsule())
     }
 
     /// "Add a description" box, e.g. "Birthday present for Anna". Grows to a few lines.
@@ -288,7 +269,7 @@ extension AddTransactionFlow {
     private var summaryTransferAccounts: some View {
         HStack(alignment: .bottom, spacing: Spacing.s) {
             transferTile(label: L("From"), account: account, step: .account)
-            summaryArrow()
+            SummaryArrow()
                 .padding(.bottom, 40)
             transferTile(label: L("To"), account: toAccount, step: .toAccount)
         }

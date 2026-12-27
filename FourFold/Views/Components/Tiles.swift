@@ -21,7 +21,7 @@ struct IconTile: View {
 
     var body: some View {
         VStack(spacing: Spacing.xs) {
-            Image(systemName: symbol)
+            Image(symbol: symbol)
                 .font(AppFont.icon(Size.tileIcon))
                 .frame(height: Size.tileIcon + 4)
             VStack(spacing: 2) {
@@ -56,10 +56,13 @@ struct IconTile: View {
 
 /// A grid of tiles, three per row, with an optional section header above it
 /// and optional extra tiles (e.g. an "Add new" tile) after the items.
+/// It can also be one row that scrolls sideways, on a page with `Spacing.screen` at the sides.
 struct TileSection<Item: Identifiable, Tile: View, Trailing: View>: View {
     var title: String?
     let items: [Item]
     var columns: Int = 3
+    /// Keeps the tiles in one row to scroll sideways, when there are more than `columns`.
+    var scrolls = false
     /// Puts the first item where the second one is, when you hold and drag a tile. nil: they can't be moved.
     var onMove: ((Item, Item) -> Void)? = nil
     @ViewBuilder var tile: (Item) -> Tile
@@ -70,15 +73,39 @@ struct TileSection<Item: Identifiable, Tile: View, Trailing: View>: View {
             if let title {
                 SectionHeader(text: title)
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.tileGap), count: columns),
-                      spacing: Spacing.tileGap) {
-                ForEach(items) { item in
-                    tile(item)
-                        .movable(item, in: items, onMove: onMove)
+            if scrolls && items.count + (Trailing.self == EmptyView.self ? 0 : 1) > columns {
+                row
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.tileGap), count: columns),
+                          spacing: Spacing.tileGap) {
+                    tiles
                 }
-                trailing()
             }
         }
+    }
+
+    @ViewBuilder
+    private var tiles: some View {
+        ForEach(items) { item in
+            tile(item)
+                .movable(item, in: items, onMove: onMove)
+        }
+        trailing()
+    }
+
+    /// Goes to the edges of the screen, with half a tile showing at the right so you see that there are more.
+    private var row: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: Spacing.tileGap) {
+                Group { tiles }
+                    .containerRelativeFrame(.horizontal) { width, _ in
+                        max((width - Spacing.screen - CGFloat(columns) * Spacing.tileGap) / (CGFloat(columns) + 0.5), 0)
+                    }
+            }
+            .padding(.horizontal, Spacing.screen)
+        }
+        .scrollIndicators(.hidden)
+        .padding(.horizontal, -Spacing.screen)
     }
 }
 
@@ -184,6 +211,65 @@ struct HeadlineValue: View {
                 .minimumScaleFactor(0.6)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Totals side by side under a calendar, e.g. "Left to pay" / "kr 4 200".
+struct SmallTotal: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(label)
+                .font(.footnote)
+                .foregroundStyle(Theme.ink.opacity(0.6))
+            Text(value)
+                .font(AppFont.title)
+                .monospacedDigit()
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Empty page
+
+/// What a page shows before there is anything on it: an icon, what the page is for, and a button to start.
+struct EmptyState: View {
+    let symbol: String
+    let title: String
+    let text: String
+    let buttonTitle: String
+    var action: () -> Void
+
+    var body: some View {
+        VStack(spacing: Spacing.s) {
+            Image(systemName: symbol)
+                .font(AppFont.icon(34, weight: .regular))
+                .foregroundStyle(Theme.slate)
+            Text(title)
+                .font(AppFont.title)
+            Text(text)
+                .font(AppFont.body)
+                .foregroundStyle(Theme.ink.opacity(0.65))
+                .multilineTextAlignment(.center)
+            Button(action: action) {
+                Text(buttonTitle.uppercased())
+                    .font(AppFont.caption)
+                    .tracking(Tracking.caps)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, Spacing.l)
+                    .frame(height: 44)
+                    .background(Theme.beige, in: Capsule())
+            }
+            .buttonStyle(PressableStyle())
+            .padding(.top, Spacing.xs)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.m)
     }
 }
 

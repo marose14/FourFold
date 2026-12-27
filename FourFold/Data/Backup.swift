@@ -11,11 +11,12 @@ import UniformTypeIdentifiers
 // Amounts are in minor units (øre): 12345 = kr 123,45.
 
 struct BackupFile: Codable {
-    static let currentVersion = 5
+    static let currentVersion = 6
 
     var format: String = "fourfold-backup"
     /// 2 added the giving fields (`isGiving`, `givePercent`); 3 added `splits` on transactions;
-    /// 4 added `bills` and the bill fields on transactions; 5 added `receipt` on transactions.
+    /// 4 added `bills` and the bill fields on transactions; 5 added `receipt` on transactions;
+    /// 6 added `workTime`.
     /// Older backups still import (the newer fields are optional).
     var schemaVersion: Int = BackupFile.currentVersion
     var exportedAt: Date = Date()
@@ -28,6 +29,8 @@ struct BackupFile: Codable {
     var mortgages: [MortgageDTO]? = nil
     /// The usual share of an income to give. Optional, so older files still import.
     var givePercent: Double? = nil
+    /// Work time tracking. nil when it isn't used.
+    var workTime: WorkTimeBackup? = nil
 }
 
 struct AccountDTO: Codable {
@@ -158,9 +161,11 @@ struct ImportSummary {
     var budgets = 0
     var bills = 0
     var mortgages = 0
+    var shifts = 0
 
     var description: String {
-        L("\(transactions) transactions, \(accounts) accounts, \(categories) categories, \(budgets) budgets, \(bills) recurring bills and \(mortgages) loans imported.")
+        let money = L("\(transactions) transactions, \(accounts) accounts, \(categories) categories, \(budgets) budgets, \(bills) recurring bills and \(mortgages) loans imported.")
+        return shifts == 0 ? money : money + " " + L("Work shifts imported: \(shifts).")
     }
 }
 
@@ -239,6 +244,7 @@ enum BackupService {
                         createdAt: $0.createdAt, incomeCategoryIDs: $0.incomeCategoryIDsRaw)
         }
         file.givePercent = Preferences.givePercent
+        file.workTime = try WorkTimeBackup.make(from: context)
         return file
     }
 
@@ -500,6 +506,11 @@ enum BackupService {
             m.createdAt = dto.createdAt
             m.incomeCategoryIDsRaw = dto.incomeCategoryIDs ?? ""
             summary.mortgages += 1
+        }
+
+        if let workTime = backup.workTime {
+            try workTime.restore(into: context)
+            summary.shifts = workTime.shifts.count
         }
 
         if mode == .replace, let percent = backup.givePercent { Preferences.setGivePercent(percent) }

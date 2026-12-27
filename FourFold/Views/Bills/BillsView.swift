@@ -130,32 +130,11 @@ struct BillsView: View {
     // MARK: Parts
 
     private var emptyState: some View {
-        VStack(spacing: Spacing.s) {
-            Image(systemName: "calendar.badge.clock")
-                .font(AppFont.icon(34, weight: .regular))
-                .foregroundStyle(Theme.slate)
-            Text("No recurring bills yet")
-                .font(AppFont.title)
-            Text("Add rent, subscriptions, salary, savings transfers and other things that come again and again. FourFold reminds you when one is due.")
-                .font(AppFont.body)
-                .foregroundStyle(Theme.ink.opacity(0.65))
-                .multilineTextAlignment(.center)
-            Button {
-                flow = BillFlowRequest(purpose: .newBill)
-            } label: {
-                Text(L("Add a bill").uppercased())
-                    .font(AppFont.caption)
-                    .tracking(Tracking.caps)
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, Spacing.l)
-                    .frame(height: 44)
-                    .background(Theme.beige, in: Capsule())
-            }
-            .buttonStyle(PressableStyle())
-            .padding(.top, Spacing.xs)
+        EmptyState(symbol: "calendar.badge.clock", title: L("No recurring bills yet"),
+                   text: L("Add rent, subscriptions, salary, savings transfers and other things that come again and again. FourFold reminds you when one is due."),
+                   buttonTitle: L("Add a bill")) {
+            flow = BillFlowRequest(purpose: .newBill)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.m)
     }
 
     /// What the bills of the month shown come to, and how much of it isn't paid yet.
@@ -163,8 +142,8 @@ struct BillsView: View {
         let total = Bills.total(of: bills, inMonthOf: shownMonth, transactions: transactions)
         return VStack(spacing: Spacing.xs) {
             HStack(alignment: .top) {
-                amount(L("Total in \(shownMonth.text(.dateTime.month(.wide)))"), total.totalMinor)
-                amount(L("Left to pay"), total.leftMinor)
+                SmallTotal(label: L("Total in \(shownMonth.text(.dateTime.month(.wide)))"), value: Money.format(total.totalMinor))
+                SmallTotal(label: L("Left to pay"), value: Money.format(total.leftMinor))
             }
             Group {
                 if total.transfersMinor > 0 {
@@ -180,21 +159,6 @@ struct BillsView: View {
             .multilineTextAlignment(.center)
         }
         .padding(.bottom, Spacing.xs)
-    }
-
-    private func amount(_ label: String, _ minor: Int) -> some View {
-        VStack(spacing: 2) {
-            Text(label)
-                .font(.footnote)
-                .foregroundStyle(Theme.ink.opacity(0.6))
-            Text(Money.format(minor))
-                .font(AppFont.title)
-                .monospacedDigit()
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
     }
 
     private var selectedDayList: some View {
@@ -430,7 +394,7 @@ struct BillsView: View {
 
 // MARK: - Calendar
 
-/// A month of days, Monday (or the region's first weekday) first. Days with bills are filled in:
+/// The bills of a month in a calendar. Days with bills are filled in:
 /// pink when one is due and not paid, beige when coming up, green when paid.
 struct BillCalendar: View {
     struct Mark {
@@ -450,132 +414,17 @@ struct BillCalendar: View {
     @Binding var selectedDay: Date
     /// Keyed by `Bills.key(day)`.
     let marks: [String: Mark]
-    /// The day of the month to select in every month you go to: the 31st becomes the 28th in February,
-    /// and the 31st again in March. nil until the month is changed after tapping a day.
-    @State private var dayToKeep: Int?
-
-    private var calendar: Calendar { Calendar.current }
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
 
     var body: some View {
-        VStack(spacing: Spacing.s) {
-            HStack {
-                Text(month.heading(.dateTime.month(.wide).year()))
-                    .font(AppFont.body.weight(.semibold))
-                Spacer()
-                monthButton("chevron.left", label: L("Previous month"), by: -1)
-                monthButton("chevron.right", label: L("Next month"), by: 1)
+        MonthCalendar(month: $month, selectedDay: $selectedDay) { day in
+            marks[Bills.key(day)].map {
+                MonthCalendarMark(color: color(for: $0.state), count: $0.count, accessibilityText: accessibilityText(day, mark: $0))
             }
-            .padding(.horizontal, Spacing.xs)
-
-            LazyVGrid(columns: columns, spacing: Spacing.xs) {
-                ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
-                    Text(symbol.uppercased())
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Theme.ink.opacity(0.35))
-                }
-                ForEach(0..<leadingBlanks, id: \.self) { _ in
-                    Color.clear.frame(height: 44)
-                }
-                ForEach(days, id: \.self) { day in
-                    dayCell(day)
-                }
-            }
-
-            legend
+        } legend: {
+            LegendItem(color: Theme.pink, text: L("Due"))
+            LegendItem(color: Theme.beige, text: L("Coming up"))
+            LegendItem(color: Theme.green, text: L("Paid"))
         }
-        .gesture(DragGesture(minimumDistance: 30).onEnded { value in
-            guard abs(value.translation.width) > abs(value.translation.height) else { return }
-            changeMonth(by: value.translation.width < 0 ? 1 : -1)
-        })
-    }
-
-    private func monthButton(_ symbol: String, label: String, by step: Int) -> some View {
-        Button { changeMonth(by: step) } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Theme.slate)
-                .frame(width: 40, height: 40)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel(label)
-    }
-
-    private func changeMonth(by step: Int) {
-        guard let next = calendar.date(byAdding: .month, value: step, to: month) else { return }
-        let wanted = dayToKeep ?? calendar.component(.day, from: selectedDay)
-        dayToKeep = wanted
-        let lastDay = calendar.range(of: .day, in: .month, for: next)?.count ?? wanted
-        withAnimation(.easeInOut(duration: 0.2)) {
-            month = next
-            selectedDay = calendar.date(byAdding: .day, value: min(wanted, lastDay) - 1, to: next) ?? next
-        }
-    }
-
-    private var weekdaySymbols: [String] {
-        let symbols = LanguageSetting.shared.calendar.veryShortStandaloneWeekdaySymbols
-        let first = calendar.firstWeekday - 1
-        return Array(symbols[first...] + symbols[..<first])
-    }
-
-    private var leadingBlanks: Int {
-        let weekday = calendar.component(.weekday, from: month)
-        return (weekday - calendar.firstWeekday + 7) % 7
-    }
-
-    private var days: [Date] {
-        guard let range = calendar.range(of: .day, in: .month, for: month) else { return [] }
-        return range.compactMap { calendar.date(byAdding: .day, value: $0 - 1, to: month) }
-    }
-
-    private func dayCell(_ day: Date) -> some View {
-        let mark = marks[Bills.key(day)]
-        let isSelected = calendar.isDate(day, inSameDayAs: selectedDay)
-        let isToday = calendar.isDateInToday(day)
-        let fill: Color = {
-            if isSelected { return Theme.slate }
-            switch mark?.state {
-            case .due: return Theme.pink
-            case .upcoming: return Theme.beige
-            case .paid: return Theme.green
-            case nil: return .clear
-            }
-        }()
-
-        return Button {
-            selectedDay = day
-            dayToKeep = nil
-        } label: {
-            ZStack {
-                Circle()
-                    .fill(fill)
-                    .frame(width: 40, height: 40)
-                if isSelected, let mark {
-                    // Keep the day's colour visible around the selection.
-                    Circle()
-                        .strokeBorder(color(for: mark.state), lineWidth: 3)
-                        .frame(width: 46, height: 46)
-                }
-                Text("\(calendar.component(.day, from: day))")
-                    .font(.system(size: 17, weight: isToday || mark != nil ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? .white : Theme.ink)
-                    .underline(isToday && !isSelected)
-                if let mark, mark.count > 1 {
-                    Text("\(mark.count)")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 16, height: 16)
-                        .background(Theme.ink, in: Circle())
-                        .offset(x: 15, y: -15)
-                }
-            }
-            .frame(height: 46)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityText(day, mark: mark))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func color(for state: Mark.State) -> Color {
@@ -586,26 +435,14 @@ struct BillCalendar: View {
         }
     }
 
-    private func accessibilityText(_ day: Date, mark: Mark?) -> String {
+    private func accessibilityText(_ day: Date, mark: Mark) -> String {
         let date = day.text(.dateTime.day().month(.wide))
-        guard let mark else { return date }
         let bills = mark.count == 1 ? L("1 bill") : L("\(mark.count) bills")
         switch mark.state {
         case .due: return L("\(date), \(bills), not paid")
         case .upcoming: return L("\(date), \(bills) coming up")
         case .paid: return L("\(date), \(bills), paid")
         }
-    }
-
-    private var legend: some View {
-        HStack(spacing: Spacing.m) {
-            LegendItem(color: Theme.pink, text: L("Due"))
-            LegendItem(color: Theme.beige, text: L("Coming up"))
-            LegendItem(color: Theme.green, text: L("Paid"))
-        }
-        .font(.footnote)
-        .foregroundStyle(Theme.ink.opacity(0.6))
-        .padding(.top, Spacing.xxs)
     }
 }
 

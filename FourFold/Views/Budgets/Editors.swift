@@ -75,18 +75,7 @@ struct CategoryEditor: View {
                 }
 
                 Section("Icon") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
-                        ForEach(Theme.categorySymbols, id: \.self) { s in
-                            Image(symbol: s)
-                                .font(.system(size: 18))
-                                .frame(width: 40, height: 40)
-                                .background(s == symbol ? Color(hex: colorHex).opacity(0.35) : Color.clear)
-                                .clipShape(Circle())
-                                .onTapGesture { symbol = s }
-                                .accessibilityLabel(s)
-                        }
-                    }
-                    .padding(.vertical, 4)
+                    SymbolPicker(symbols: Theme.categorySymbols, selection: $symbol, colorHex: colorHex)
                 }
 
                 if kind == .expense && parent == nil {
