@@ -28,3 +28,6 @@ DerivedData/
 
 # Claude Code: personal settings
 .claude/settings.local.json
+
+# Real receipts for testing the receipt reader: private, never in git
+/Receipt samples/

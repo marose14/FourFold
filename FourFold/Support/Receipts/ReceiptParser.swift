@@ -8,6 +8,10 @@ struct ReceiptItem: Equatable {
     var amountMinor: Int
 }
 
+extension [ReceiptItem] {
+    var totalMinor: Int { reduce(0) { $0 + $1.amountMinor } }
+}
+
 /// What was found on a receipt. Anything that could not be read is nil.
 struct ReceiptInfo: Equatable {
     /// All the text, line by line.
@@ -22,6 +26,9 @@ struct ReceiptInfo: Equatable {
     /// The things that were bought, in the order they are printed.
     var items: [ReceiptItem] = []
 
+    /// The items explain the whole total, so everything was most likely read right.
+    var addsUp: Bool { !items.isEmpty && items.totalMinor == totalMinor }
+
     var foundNothing: Bool { totalMinor == nil && date == nil && merchant == nil && items.isEmpty }
 }
 
@@ -29,9 +36,9 @@ struct ReceiptInfo: Equatable {
 /// Made for Norwegian receipts; also knows the usual English, Swedish and Danish words.
 enum ReceiptParser {
     static func parse(lines: [String], now: Date = .now) -> ReceiptInfo {
-        let items = items(in: lines)
+        let (items, total) = itemsAndTotal(in: lines)
         return ReceiptInfo(lines: lines,
-                    totalMinor: total(in: lines, itemsSum: items.count > 1 ? items.reduce(0) { $0 + $1.amountMinor } : nil),
+                    totalMinor: total,
                     date: date(in: lines, now: now),
                     merchant: merchant(in: lines),
                     foreignCurrency: foreignCurrency(in: lines),
@@ -74,7 +81,7 @@ enum ReceiptParser {
         pattern: #"(?<![\d.,\-−])(\d{1,3}(?:[ \u00A0.]\d{3})+|\d+)(?:[.,]?[-−–]+)?\s*(?:kr\.?|nok)?\s*$"#,
         options: .caseInsensitive)
 
-    private static let payWords = ["a betale", "til betaling", "att betala", "at betale", "amount due", "total due",
+    private static let payWords = ["a betale", "til betaling", "kjopesum", "att betala", "at betale", "amount due", "total due",
                                    "balance due", "grand total"]
     private static let totalWords = ["total", "totalt", "totalsum", "totalbelop", "sum", "summa", "i alt"]
     private static let paidWords = ["bankaxept", "visa", "mastercard", "vipps", "kort", "card", "belop", "amount",
@@ -116,7 +123,7 @@ enum ReceiptParser {
         for (index, line) in lines.enumerated() {
             let label = withoutAfterDiscount(plain(textBeforeAmount(in: line)))
             // The word can be after the amount, or be a heading on the line above.
-            if isAboutSaving(plain(line)) { continue }
+            if isAboutSaving(plain(line)) || isPartOfOffer(line) { continue }
             let isUnderSaving = index > 0 && !lines[index - 1].contains(where: \.isNumber) && isAboutSaving(plain(lines[index - 1]))
             var score: Int
             if containsAny(payWords, in: label) { score = 100 }
@@ -185,8 +192,21 @@ enum ReceiptParser {
     /// A line ending in a price: "MELK 1L  15%  22,90", "RABATT  -10,00", "BANAN  20,22 A".
     /// Groups: what is before it, a minus before, whole kroner, øre, a minus after.
     private static let priceLineRegex = try! NSRegularExpression(
-        pattern: #"^(.*?)(?<![\d.,])([-−–] ?)?(\d{1,3}(?:[ \u00A0.']\d{3})+|\d+)[.,] ?(\d{2})( ?[-−–])?\s*(?:kr\.?|nok|[a-e*]|\d{1,2}(?:[.,]\d)? ?%)?\s*$"#,
+        pattern: #"^(.*?)(?<![\d.,])([-−–] ?)?(\d{1,3}(?:[ \u00A0.']\d{3})+|\d+)[.,] ?(\d{2})( ?[-−–])?\s*(?:kr\.?|nok|[a-fh-kn-wyz*]|\d{1,2}(?:[.,]\d)? ?%)?\s*$"#,
         options: .caseInsensitive)
+    /// "KAFFE  45,-" or "KAFFE  45 kr". Groups: what is before it, a minus, whole kroner.
+    private static let wholePriceLineRegex = try! NSRegularExpression(
+        pattern: #"^(.*?\S)\s+([-−–] ?)?(\d{1,3}(?:[ \u00A0.]\d{3})+|\d{1,5})(?:[.,] ?[-−–]+|\s*kr\.?)\s*$"#, options: .caseInsensitive)
+    /// "BOLLE  39" or "MELK  22 90": could be a price, or any other number. Groups: what is before it, whole kroner, øre.
+    private static let unsurePriceLineRegex = try! NSRegularExpression(pattern: #"^(.*?\S)\s{2,}(\d{1,5})(?: (\d{2}))?\s*$"#)
+    /// "S.M.TORTILLA L.6STK  (131.60)", "Mixrabatt  (- 67.60)": explains the "Sum mix" below it.
+    /// Groups: what is before it, a minus.
+    private static let bracketLineRegex = try! NSRegularExpression(
+        pattern: #"^(.*?)\(\s*([-−–])?\s*\d[\d ]*[.,]\d{2}\s*\)\s*$"#)
+    /// "1 stk  15 %", "260 gram": the line below an item (Trumf).
+    private static let howManyRegex = try! NSRegularExpression(
+        pattern: #"^\s*\d+(?:[.,]\d+)?\s*(?:stk|gram|kg|g)\.?(?:\s+\d{1,2}\s?%)?\s*$"#, options: .caseInsensitive)
+
     /// "2 x 19,90" or "2 stk à 19,90", with only the price for one.
     private static let countRegex = try! NSRegularExpression(
         pattern: #"^\s*(\d{1,3})\s*(?:stk\.?)?\s*(?:x|\*|a|@)\s*$"#)
@@ -196,66 +216,218 @@ enum ReceiptParser {
                                        "avrunding", "oreavrunding", "saldo", "mva", "moms", "vat", "tax", "grunnlag",
                                        "dato", "date", "kl", "tlf", "telefon"]
 
+    /// Something found on a line.
+    private struct Found {
+        let line: Int
+        var item: ReceiptItem
+    }
+
+    /// The items above a total line.
+    private struct Reading {
+        var items: [Found] = []
+        /// Lines that could be an item, but probably aren't.
+        var unsure: [Found] = []
+        /// What the total line says; nil when there is none.
+        var total: Int?
+
+        var sum: Int { items.map(\.item).totalMinor }
+    }
+
+    /// The items normally add up to the total. That is used to find out where the list ends, and whether
+    /// lines that didn't quite look like items are ones after all.
+    private static func itemsAndTotal(in lines: [String]) -> (items: [ReceiptItem], total: Int?) {
+        var reading = reading(of: lines, pastTotals: 0)
+        var total = total(in: lines, itemsSum: reading.items.count > 1 ? reading.sum : nil)
+
+        // "SUM" can also be printed halfway. The list goes on when what is above a later total adds up to that one.
+        for skipped in 1...3 where reading.total != nil {
+            let longer = Self.reading(of: lines, pastTotals: skipped)
+            guard let end = longer.total else { break }
+            if longer.items.count > reading.items.count, longer.sum == end {
+                reading = longer
+                total = end
+            }
+        }
+
+        // With the total at the top, nothing ends the list: it is done when the items make the total.
+        if let total, reading.total == nil, reading.sum != total,
+           let count = reading.items.indices.first(where: { reading.items[...$0].map(\.item).totalMinor == total }) {
+            reading.items = Array(reading.items[...count])
+        }
+
+        if let total, reading.sum != total, !reading.unsure.isEmpty {
+            let missing = total - reading.sum
+            let found: [Found]
+            if reading.unsure.map(\.item).totalMinor == missing {
+                found = reading.unsure
+            } else {
+                // Only when there is no doubt about which one.
+                let fitting = reading.unsure.filter { $0.item.amountMinor == missing }
+                found = fitting.count == 1 ? fitting : []
+            }
+            reading.items = (reading.items + found).sorted { $0.line < $1.line }
+        }
+        return (reading.items.map(\.item).filter { $0.amountMinor != 0 }, total)
+    }
+
     /// Every line with a price above the total. A name can also be on the line before its price
     /// ("BANAN" and then "0,812 kg x 24,90  20,22").
-    static func items(in lines: [String]) -> [ReceiptItem] {
-        var items: [ReceiptItem] = []
+    /// - Parameter pastTotals: how many total lines to pass before the list ends.
+    private static func reading(of lines: [String], pastTotals: Int) -> Reading {
+        var reading = Reading()
+        var totalsLeft = pastTotals
         /// The line just above, when it has words but no price.
         var nameAbove: String?
+        /// What is in the offer ("mix") that is being listed.
+        var offerNames: [String] = []
+
         for (index, line) in lines.enumerated() {
             let above = nameAbove
             nameAbove = nil
             let text = plain(line)
-            if !items.isEmpty, isTotalLine(index, in: lines) { break }
+            func add(_ name: String, _ amount: Int) {
+                reading.items.append(Found(line: index, item: ReceiptItem(name: name, amountMinor: amount)))
+            }
+
+            // What is above this heading is about the whole purchase.
+            if text.trimmingCharacters(in: .whitespaces) == "varer" {
+                reading = Reading()
+                continue
+            }
+            if let total = totalLine(index, in: lines) {
+                // The total can also be at the top, before the items.
+                if reading.items.isEmpty { continue }
+                if totalsLeft == 0 {
+                    reading.total = total
+                    break
+                }
+                totalsLeft -= 1
+                continue
+            }
             if isSaved(text) { continue }
-            if containsAny(notItemWords, in: text) || !dates(in: text).isEmpty { continue }
+            if let bracket = matches(bracketLineRegex, in: line).first {
+                if bracket.range(at: 2).location == NSNotFound, let name = group(1, of: bracket, in: line).flatMap(itemName),
+                   plain(name) != "sum", !offerNames.contains(name) { offerNames.append(name) }
+                continue
+            }
             guard let price = linePrice(line) else {
-                if let name = itemName(line), !containsAny(headingWords, in: text) { nameAbove = name }
+                if let maybe = unsurePrice(line), let name = itemName(maybe.label), !containsAny(headingWords + notItemWords, in: text) {
+                    reading.unsure.append(Found(line: index, item: ReceiptItem(name: name, amountMinor: maybe.amount)))
+                } else if let name = itemName(line), !containsAny(headingWords + taxWords, in: text) {
+                    nameAbove = name
+                }
+                continue
+            }
+            if isBonus(price.label) { continue }
+            if containsAny(notItemWords, in: text) || !dates(in: text).isEmpty {
+                if price.amount > 0, let name = itemName(price.label) {
+                    reading.unsure.append(Found(line: index, item: ReceiptItem(name: name, amountMinor: price.amount)))
+                }
+                continue
+            }
+            if isOfferSum(text) {
+                if let name = offerNames.isEmpty ? itemName(price.label) : offerNames.joined(separator: " + ") { add(name, price.amount) }
+                offerNames = []
                 continue
             }
 
             // "Sum før rabatt", "Sum rabatter": adds up what is already on the lines above.
             if price.amount > 0, isAboutSaving(text), containsAny(payWords + totalWords, in: text) { continue }
 
-            let isDeposit = contains("pant", in: text)
-            // "Medlemsrabatt 10,00" is taken off, also when it is printed without a minus.
-            if (price.amount < 0 && !isDeposit) || text.contains("rabatt") || contains("discount", in: text) {
+            let isDeposit = isDeposit(text)
+            if price.amount < 0, isReturnedBottles(text), let name = itemName(price.label) {
+                add(name, price.amount)
+            } else if (price.amount < 0 && !isDeposit) || text.contains("rabatt") || contains("discount", in: text) {
+                // "Medlemsrabatt 10,00" is taken off, also when it is printed without a minus.
                 // Taken off the item above it. More than half of that must be for the whole purchase: a line of its own.
                 let off = abs(price.amount)
-                if let last = items.last, last.amountMinor >= off * 2 {
-                    items[items.count - 1].amountMinor -= off
+                if let last = reading.items.last, last.item.amountMinor >= off * 2 {
+                    reading.items[reading.items.count - 1].item.amountMinor -= off
                 } else {
-                    items.append(ReceiptItem(name: itemName(price.label) ?? "Discount", amountMinor: -off))
+                    add(itemName(price.label) ?? "Discount", -off)
                 }
-            } else if isDeposit, price.amount > 0, !items.isEmpty {
-                items[items.count - 1].amountMinor += price.amount
+            } else if isAllDeposits(text) {
+                add("Pant", price.amount)
+            } else if isDeposit, price.amount > 0, !reading.items.isEmpty {
+                reading.items[reading.items.count - 1].item.amountMinor += price.amount
             } else if let name = itemName(price.label) {
-                items.append(ReceiptItem(name: name, amountMinor: price.amount))
+                add(name + restOfName(below: index, in: lines), price.amount)
+                offerNames = []
             } else if let above {
                 // Without a name above, "2 x 19,90" only explains the item before it.
                 let count = matches(countRegex, in: plain(price.label)).first
                     .flatMap { group(1, of: $0, in: plain(price.label)) }.flatMap { Int($0) } ?? 1
-                items.append(ReceiptItem(name: above, amountMinor: price.amount * count))
+                add(above, price.amount * count)
+            } else if price.amount > 0, price.label.allSatisfy(\.isWhitespace), index + 1 < lines.count, linePrice(lines[index + 1]) == nil,
+                      let name = itemName(lines[index + 1]) {
+                // The name can end up below its price on a crooked photo.
+                reading.unsure.append(Found(line: index, item: ReceiptItem(name: name, amountMinor: price.amount)))
             }
         }
-        return items.filter { $0.amountMinor != 0 }
+        return reading
     }
 
-    private static func isTotalLine(_ index: Int, in lines: [String]) -> Bool {
+    /// "Grunnbonus + 1%  +3,61 kr": what you earn, not what you pay.
+    private static func isBonus(_ label: String) -> Bool {
+        label.trimmingCharacters(in: .whitespaces).hasSuffix("+")
+            || plain(label).range(of: #"[a-z-]bonus(?![a-z])"#, options: .regularExpression) != nil
+    }
+
+    /// A deposit on a line of its own, but not "LIBE.TOUCH PANT STR".
+    private static func isDeposit(_ text: String) -> Bool {
+        text.range(of: #"^(?:[^a-z]|(?:x|stk) )*(?:flaske|boks)?pant(?![a-z])"#, options: .regularExpression) != nil
+    }
+
+    /// "Tast pant utgående salg av emb": for all the bottles together, not for the item above.
+    private static func isAllDeposits(_ text: String) -> Bool { text.hasPrefix("tast pant") }
+
+    /// "PANTELAPP  - 209,00": the receipt from the bottle machine.
+    private static func isReturnedBottles(_ text: String) -> Bool {
+        ["pantelapp", "pantebong", "pantekvittering", "panteretur", "returpant"].contains(where: text.contains)
+    }
+
+    /// "Sum mix  64.00": what you pay for the items in an offer.
+    private static func isOfferSum(_ text: String) -> Bool { text.hasPrefix("sum mix") }
+
+    private static func isPartOfOffer(_ line: String) -> Bool {
+        isOfferSum(plain(line)) || !matches(bracketLineRegex, in: line).isEmpty
+    }
+
+    /// A long name goes on below its price; the line after that says how many ("vann 400g fol" and "1 stk  1 %").
+    private static func restOfName(below index: Int, in lines: [String]) -> String {
+        guard index + 2 < lines.count, matches(howManyRegex, in: lines[index + 1]).isEmpty, linePrice(lines[index + 1]) == nil,
+              !matches(howManyRegex, in: lines[index + 2]).isEmpty else { return "" }
+        return " " + lines[index + 1].trimmingCharacters(in: .whitespaces)
+    }
+
+    /// The amount on a line that ends the list of items; nil for any other line.
+    private static func totalLine(_ index: Int, in lines: [String]) -> Int? {
         let line = lines[index]
         let label = withoutAfterDiscount(plain(textBeforeAmount(in: line)))
-        guard !isAboutSaving(plain(line)), containsAny(payWords + totalWords + ["bankaxept", "visa", "mastercard", "vipps", "betalt"], in: label),
-              !containsAny(otherWords.filter { $0 != "antall" && $0 != "items" }, in: label) else { return false }
-        return !amounts(in: line).isEmpty || wholeAmount(in: line) != nil
-            || (index + 1 < lines.count && isOnlyAmount(lines[index + 1]))
+        guard !isAboutSaving(plain(line)), !isPartOfOffer(line),
+              containsAny(payWords + totalWords + ["bankaxept", "visa", "mastercard", "vipps", "betalt"], in: label),
+              !containsAny(otherWords.filter { $0 != "antall" && $0 != "items" }, in: label) else { return nil }
+        if let amount = amounts(in: line).max() ?? wholeAmount(in: line) { return amount }
+        guard index + 1 < lines.count, isOnlyAmount(lines[index + 1]) else { return nil }
+        return amounts(in: lines[index + 1]).max() ?? wholeAmount(in: lines[index + 1])
     }
 
     private static func linePrice(_ line: String) -> (label: String, amount: Int)? {
-        guard let match = matches(priceLineRegex, in: line).first,
-              let whole = group(3, of: match, in: line), let cents = group(4, of: match, in: line),
-              let amount = minorUnits(whole: whole, cents: cents) else { return nil }
-        let isNegative = group(2, of: match, in: line) != nil || group(5, of: match, in: line) != nil
-        return (group(1, of: match, in: line) ?? "", isNegative ? -amount : amount)
+        if let match = matches(priceLineRegex, in: line).first,
+           let whole = group(3, of: match, in: line), let cents = group(4, of: match, in: line),
+           let amount = minorUnits(whole: whole, cents: cents) {
+            let isNegative = group(2, of: match, in: line) != nil || group(5, of: match, in: line) != nil
+            return (group(1, of: match, in: line) ?? "", isNegative ? -amount : amount)
+        }
+        guard let match = matches(wholePriceLineRegex, in: line).first, let whole = group(3, of: match, in: line),
+              let amount = minorUnits(whole: whole, cents: "00") else { return nil }
+        return (group(1, of: match, in: line) ?? "", group(2, of: match, in: line) != nil ? -amount : amount)
+    }
+
+    private static func unsurePrice(_ line: String) -> (label: String, amount: Int)? {
+        guard let match = matches(unsurePriceLineRegex, in: line).first, let whole = group(2, of: match, in: line),
+              let amount = minorUnits(whole: whole, cents: group(3, of: match, in: line) ?? "00"), amount > 0 else { return nil }
+        return (group(1, of: match, in: line) ?? "", amount)
     }
 
     /// What is printed before the price, without codes, VAT rates and counts. nil when no words are left ("2 stk x").
@@ -272,7 +444,7 @@ enum ReceiptParser {
             name = name.replacingOccurrences(of: pattern, with: "", options: [.regularExpression, .caseInsensitive])
         }
         name = name.replacingOccurrences(of: "  ", with: " ")
-            .trimmingCharacters(in: CharacterSet(charactersIn: " .,:;*+-−–_=|\t"))
+            .trimmingCharacters(in: CharacterSet(charactersIn: " .,:;*+-−–_=|€¤#\t"))
         let words = plain(name).replacingOccurrences(of: #"(?<![a-z])(?:x|stk|kg|kr|nok|a|pr)(?![a-z])"#, with: "",
                                                      options: .regularExpression)
         return words.filter(\.isLetter).count >= 2 ? name : nil
@@ -281,7 +453,9 @@ enum ReceiptParser {
     // MARK: Currency
 
     static func foreignCurrency(in lines: [String]) -> String? {
+        // Coop marks eco-friendly items with a sign that looks like one: "€OMO COLOR".
         let text = plain(lines.joined(separator: "\n"))
+            .replacingOccurrences(of: #"€(?=[a-z])"#, with: "", options: .regularExpression)
         if contains("nok", in: text) { return nil }
         let known: [(code: String, signs: [String])] = [("EUR", ["€"]), ("USD", ["$"]), ("GBP", ["£"]), ("SEK", []), ("DKK", [])]
         let found = known.filter { currency in
@@ -374,7 +548,7 @@ enum ReceiptParser {
     /// Words on the first lines that are not the shop's name.
     private static let headingWords = ["kvittering", "salgskvittering", "receipt", "faktura", "invoice", "velkommen", "welcome",
                                        "org", "orgnr", "organisasjonsnummer", "foretaksregisteret", "tlf", "telefon", "phone",
-                                       "tel", "dato", "date", "kopi", "copy", "kasse", "bong", "ordre", "order", "takk", "www"]
+                                       "tel", "dato", "date", "kopi", "copy", "kasse", "bong", "herav", "varer", "selvskanningsvarer", "ordre", "order", "takk", "www"]
 
     /// The shop's name is at the top: a known chain in the first lines, or else the first line that looks like a name.
     static func merchant(in lines: [String]) -> String? {
@@ -383,7 +557,8 @@ enum ReceiptParser {
         for line in top where amounts(in: line).isEmpty {
             if let shop = ReceiptShop.known(in: plain(line)) { return shop.name }
         }
-        guard let line = top.first(where: looksLikeName) else { return nil }
+        // Below the first item there are only more items.
+        guard let line = top.prefix(while: { linePrice($0) == nil }).first(where: looksLikeName) else { return nil }
         return tidyName(line)
     }
 

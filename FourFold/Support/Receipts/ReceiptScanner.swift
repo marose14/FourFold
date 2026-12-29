@@ -50,7 +50,7 @@ final class ReceiptScanner {
                     isReading = false
                     return
                 }
-                let info = await ReceiptReader.read(capture.pages)
+                let info = await ReceiptReader.read(capture)
                 guard !Task.isCancelled else { return }
                 let category = await ReceiptCategories.suggest(for: info, among: categories, in: context)
                 guard !Task.isCancelled else { return }

@@ -23,6 +23,83 @@ struct ReceiptTests {
                                ReceiptItem(name: "BANAN", amountMinor: 1_722)])
     }
 
+    private func items(_ lines: [String]) -> [ReceiptItem] { ReceiptParser.parse(lines: lines, now: now).items }
+
+    @Test("A receipt from Trumf: the total at the top, long names on two lines and all deposits together")
+    func trumf() {
+        let info = ReceiptParser.parse(lines: [
+            "KIWI Storgata", "03. des. 2026 kl. 12:10", "Kjøpesum  110,00 kr", "Grunnbonus + 1%  +1,10 kr",
+            "KIWI PLUSS Frukt & Grønt + 14%  +2,80 kr", "Total Trumf-bonus  3,90 kr", "Varer",
+            "Havregryn lettkokte  30,00 kr", "1kg møllerens", "1 stk  1 %", "Epler røde  20,00 kr", "412 gram  15 %",
+            "Tast pant utgående salg av emb  6,00 kr", "2 stk  0 %", "Brus 1,5l  54,00 kr", "2 stk  1 %",
+            "Bonusgrunnlag  MVA%  MVA-kr  Sum", "3,39 kr  15 %  0,51 kr  3,90 kr", "3,39 kr  0,51 kr  3,90 kr",
+        ], now: now)
+        #expect(info.merchant == "Kiwi")
+        #expect(info.totalMinor == 11_000)
+        #expect(info.items == [ReceiptItem(name: "Havregryn lettkokte 1kg møllerens", amountMinor: 3_000),
+                               ReceiptItem(name: "Epler røde", amountMinor: 2_000),
+                               ReceiptItem(name: "Pant", amountMinor: 600),
+                               ReceiptItem(name: "Brus 1,5l", amountMinor: 5_400)])
+    }
+
+    @Test("A receipt from Coop: offers, returned bottles, and signs that aren't euros")
+    func coop() {
+        let info = ReceiptParser.parse(lines: [
+            "€SÅPE 500ML  30.00", "BRUS 1.5L  25.00", "PANT  3.00", "TRUSE PANT STR  40.00", "Rabatt: NOK 40.00 (50% av 80.00)",
+            "Sjokolade 3 for", "SJOKOLADE 200G  (100.00)", "Antall: 2 stk 50.00 kr/stk", "SJOKOLADE 200G  (50.00)",
+            "Sum  (150.00)", "Mixrabatt  (- 60.00)", "Sum mix  90.00", "PANTELAPP  - 20.00",
+            "Totalt (6 Artikler)  168.00", "Bank:  168.00", "Herav", "Dagligvarer  188.00",
+        ], now: now)
+        #expect(info.merchant == nil)
+        #expect(info.foreignCurrency == nil)
+        #expect(info.addsUp)
+        #expect(info.items == [ReceiptItem(name: "SÅPE 500ML", amountMinor: 3_000),
+                               ReceiptItem(name: "BRUS 1.5L", amountMinor: 2_800),
+                               ReceiptItem(name: "TRUSE PANT STR", amountMinor: 4_000),
+                               ReceiptItem(name: "SJOKOLADE 200G", amountMinor: 9_000),
+                               ReceiptItem(name: "PANTELAPP", amountMinor: -2_000)])
+    }
+
+    @Test("Prices written in other ways", arguments: ["OST  39,-", "OST  39 kr", "OST  39,00 F", "OST  39", "OST  39 00"])
+    func otherPrices(line: String) {
+        #expect(items(["MELK  21,00", line, "TOTAL  60,00"]) == [ReceiptItem(name: "MELK", amountMinor: 2_100),
+                                                                 ReceiptItem(name: "OST", amountMinor: 3_900)])
+    }
+
+    @Test("Lines that could be an item only count when the total needs them")
+    func unsureLines() {
+        #expect(items(["MELK  21,00", "Bord  12", "TOTAL  21,00"]).map(\.name) == ["MELK"])
+        #expect(items(["MELK  21,00", "Bord  12", "BOLLE  39", "TOTAL  60,00"]).map(\.name) == ["MELK", "BOLLE"])
+        #expect(items(["MELK  21,00", "BONUS KAFFE  39,00", "TOTAL  60,00"]).map(\.name) == ["MELK", "BONUS KAFFE"])
+        #expect(items(["MELK  21,00", "39,00", "BRØD", "TOTAL  60,00"]).map(\.name) == ["MELK", "BRØD"])
+        // Two that fit: no way to know which.
+        #expect(items(["MELK  21,00", "Bord  39", "BOLLE  39", "TOTAL  60,00"]).map(\.name) == ["MELK"])
+    }
+
+    @Test("A sum halfway doesn't end the list, but the real total does")
+    func sumHalfway() {
+        let info = ReceiptParser.parse(lines: ["MELK  21,00", "SUM  21,00", "OST  39,00", "TOTAL  60,00", "BANKAXEPT  60,00"], now: now)
+        #expect(info.totalMinor == 6_000)
+        #expect(info.items.map(\.name) == ["MELK", "OST"])
+        let paid = ReceiptParser.parse(lines: ["MELK  21,00", "TOTAL  21,00", "Kontant  50,00", "Tilbake  -29,00"], now: now)
+        #expect(paid.totalMinor == 2_100)
+        #expect(paid.items.map(\.name) == ["MELK"])
+    }
+
+    @Test("Large letters across the lines are left out, a large shop name isn't")
+    func watermark() {
+        func word(_ text: String, _ left: Double, _ middle: Double, height: Double = 0.01) -> ReceiptReader.Word {
+            ReceiptReader.Word(text: text, left: CGPoint(x: left, y: middle), right: CGPoint(x: left + 0.1, y: middle),
+                               height: height, middle: middle)
+        }
+        let words = [word("SHOP", 0.4, 0.95, height: 0.03), word("MELK", 0, 0.80), word("21.00", 0.9, 0.80),
+                     word("OST", 0, 0.785), word("39.00", 0.9, 0.785), word("KVITTERING", 0.3, 0.79, height: 0.08),
+                     word("BOLLE", 0, 0.77), word("12.00", 0.9, 0.77), word("TOTALT", 0, 0.75, height: 0.018),
+                     word("72.00", 0.9, 0.75, height: 0.018)]
+        #expect(ReceiptReader.rows(ReceiptReader.withoutWatermark(words))
+                == ["SHOP", "MELK  21.00", "OST  39.00", "BOLLE  12.00", "TOTALT  72.00"])
+    }
+
     @Test("Dates are found in many forms", arguments: [
         "23.12.2026 14:05", "Dato 23.12.26", "2026-12-23", "23. desember 2026", "Dec 23, 2026", "12/23/2026",
     ])

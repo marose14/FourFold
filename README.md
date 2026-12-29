@@ -120,3 +120,5 @@ New `.swift` files you add inside the `FourFold` folder are picked up by Xcode a
 ## Tests
 
 Press **⌘U** in Xcode, with a simulator chosen, to run the tests. They check bills, balances, net worth, budgets, giving, loans, receipts, work time and backups. They run without opening the app and with made-up data, so they never touch your own. It is a good idea to run them before you commit.
+
+The folder `Receipt samples` is for your own receipts, with what should be read from each in `Answers.txt`; the tests check them too. The folder is private and not in git, and without it those tests are skipped.

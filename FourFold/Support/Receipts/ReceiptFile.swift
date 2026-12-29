@@ -45,6 +45,8 @@ enum ReceiptError: LocalizedError {
 struct ReceiptCapture {
     let file: ReceiptFile
     let pages: [CGImage]
+    /// The text on each page of a PDF that has it as text, with where it is. Empty for pictures.
+    var text: [[ReceiptReader.Word]] = []
 }
 
 extension ReceiptCapture {
@@ -68,7 +70,8 @@ extension ReceiptCapture {
             pdf.page(at: index).flatMap { ReceiptImages.image(of: $0, maxPixels: Self.readingPixels) }
         }
         guard !pages.isEmpty else { throw ReceiptError.unreadable }
-        self.init(file: ReceiptFile(data: fileData, kind: .pdf), pages: pages)
+        let text = (0..<min(pdf.pageCount, Self.maxPagesRead)).compactMap { pdf.page(at: $0).map(ReceiptReader.words(on:)) }
+        self.init(file: ReceiptFile(data: fileData, kind: .pdf), pages: pages, text: text)
     }
 
     /// One or more photographed pages. Several pages are saved together as one PDF.
