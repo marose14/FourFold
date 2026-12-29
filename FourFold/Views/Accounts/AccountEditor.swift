@@ -19,6 +19,7 @@ struct AccountEditor: View {
     @State private var colorHex: String
     @State private var includeInTotals: Bool
     @State private var isArchived: Bool
+    @State private var isOwedToMe: Bool
     @State private var notes: String
 
     init(existing: Account? = nil) {
@@ -34,6 +35,7 @@ struct AccountEditor: View {
         _colorHex = State(initialValue: existing?.colorHex ?? Theme.palette[10])
         _includeInTotals = State(initialValue: existing?.includeInTotals ?? true)
         _isArchived = State(initialValue: existing?.isArchived ?? false)
+        _isOwedToMe = State(initialValue: existing?.isOwedToMe ?? false)
         _notes = State(initialValue: existing?.notes ?? "")
     }
 
@@ -68,6 +70,14 @@ struct AccountEditor: View {
                     Text(type.isLiability
                          ? "Enter what you owe as a negative number, e.g. -250000. Paying it down is a transfer into this account."
                          : "The balance on the date you start tracking. Everything after that is added as transactions.")
+                }
+
+                if !type.isLiability {
+                    Section {
+                        Toggle("For money others owe me", isOn: $isOwedToMe)
+                    } footer: {
+                        Text("When you add an expense, the part you get back can be put here, so it isn't counted as your own spending. The balance is what others owe you.")
+                    }
                 }
 
                 if type == .creditCard {
@@ -130,6 +140,7 @@ struct AccountEditor: View {
         account.colorHex = colorHex
         account.includeInTotals = includeInTotals
         account.isArchived = isArchived
+        account.isOwedToMe = isOwedToMe && !type.isLiability
         account.notes = notes
         context.saveOrWarn()
         dismiss()

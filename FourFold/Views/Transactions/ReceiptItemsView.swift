@@ -1,15 +1,19 @@
 import SwiftUI
 
-/// The items on a scanned receipt under the category each one is in, the unsorted ones first. Tap an item to move it,
-/// correct it, split it or remove it, or drag it to another category.
+/// The items on a scanned receipt under the category each one is in, the unsorted ones first and the ones you get back
+/// last. Tap an item to move it, correct it, split it or remove it, or drag it to another category.
 struct ReceiptItemsView: View {
     let items: [PlacedItem]
     /// The expense categories to choose from.
     let categories: [MoneyCategory]
     /// The ones you just picked: shown first, also without items, so there is somewhere to drag them.
     let picked: [MoneyCategory]
+    /// The accounts for items you get back. Empty when that can't be chosen.
+    let owedAccounts: [Account]
+    /// The one of them this expense uses.
+    let owedAccount: Account?
     let currency: String
-    var onMove: ([PlacedItem], MoneyCategory) -> Void
+    var onMove: ([PlacedItem], ItemPlace) -> Void
     var onTotal: (Int) -> Void
     /// Adds, changes or removes items (see `[PlacedItem].edit`).
     var onEdit: ((inout [PlacedItem]) -> Void) -> Void
@@ -49,8 +53,13 @@ struct ReceiptItemsView: View {
         return (picked + kept + used).filter { !$0.hasSubcategories && seen.insert($0.id).inserted }
     }
 
-    /// There is another category to drag something to.
-    private var canDrag: Bool { shown.count > 1 || (!shown.isEmpty && !items.unsorted.isEmpty) }
+    /// The categories, and last the account for what you get back.
+    private var places: [ItemPlace] {
+        shown.map(ItemPlace.category) + (owedAccounts.isEmpty ? [] : [owedAccount].compactMap { $0 }.map(ItemPlace.owed))
+    }
+
+    /// There is another place to drag something to.
+    private var canDrag: Bool { places.count > 1 || (!places.isEmpty && !items.unsorted.isEmpty) }
 
     var body: some View {
         NavigationStack {
@@ -66,8 +75,8 @@ struct ReceiptItemsView: View {
                             .padding(.horizontal, Spacing.s)
                         totalSection
                         if !items.unsorted.isEmpty { unsortedSection }
-                        ForEach(shown) { category in
-                            section(category).id(category.id)
+                        ForEach(places) { place in
+                            section(place).id(place.id)
                         }
                         if shown.count > 1 {
                             card {
@@ -84,7 +93,7 @@ struct ReceiptItemsView: View {
                 .scrollDismissesKeyboard(.interactively)
                 .onAppear { kept = used }
                 .onChange(of: used.map(\.id)) { kept = shown }
-                .animation(.easeOut(duration: 0.25), value: items.map { [$0.id, $0.category?.id] })
+                .animation(.easeOut(duration: 0.25), value: items.map { [$0.id, $0.isOwed ? owedAccount?.id : $0.category?.id] })
                 .background(Theme.background.ignoresSafeArea())
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if canDrag, !totalFocused {
@@ -106,7 +115,8 @@ struct ReceiptItemsView: View {
                 CategoryEditor(kind: .expense)
             }
             .sheet(item: $editing) { task in
-                ReceiptItemEditor(task: task, options: options, currency: currency) { new in
+                ReceiptItemEditor(task: task, options: options, owedAccount: owedAccounts.isEmpty ? nil : owedAccount,
+                                  currency: currency) { new in
                     switch task {
                     case .add: onEdit { $0 += new }
                     case .change(let item), .split(let item): onEdit { $0.replace(item, with: new) }
@@ -115,7 +125,7 @@ struct ReceiptItemsView: View {
             }
             .onChange(of: categories.map(\.id)) { old, _ in
                 guard !needCategory.isEmpty, let new = options.first(where: { !old.contains($0.id) }) else { return }
-                onMove(needCategory, new)
+                onMove(needCategory, .category(new))
                 needCategory = []
             }
         }
@@ -142,27 +152,27 @@ struct ReceiptItemsView: View {
         .onChange(of: totalFocused) { _, focused in if !focused { useTypedTotal() } }
     }
 
-    /// The categories, always in reach to drop an item on, also when the list is long. Tap one to go to it.
+    /// The places, always in reach to drop an item on, also when the list is long. Tap one to go to it.
     private func categoryBar(onTap: @escaping (UUID) -> Void) -> some View {
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: Spacing.xs) {
-                ForEach(shown) { category in
-                    Button { onTap(category.id) } label: {
+                ForEach(places) { place in
+                    Button { onTap(place.id) } label: {
                         VStack(spacing: Spacing.xxs) {
-                            SymbolBadge(symbol: category.symbol, colorHex: category.colorHex, size: 48)
-                            Text(category.name)
+                            SymbolBadge(symbol: place.symbol, colorHex: place.colorHex, size: 48)
+                            Text(place.name)
                                 .font(AppFont.caption)
                                 .foregroundStyle(Theme.ink)
                                 .lineLimit(1)
                         }
                         .frame(width: 84)
                         .padding(.vertical, Spacing.xs)
-                        .background(Theme.ink.opacity(target == category.id ? 0.12 : 0),
+                        .background(Theme.ink.opacity(target == place.id ? 0.12 : 0),
                                     in: RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .dropDestination(for: String.self) { ids, _ in drop(ids, in: category) } isTargeted: { hover($0, category) }
+                    .dropDestination(for: String.self) { ids, _ in drop(ids, in: place) } isTargeted: { hover($0, place) }
                     .accessibilityHint("Shows the items in it")
                 }
             }
@@ -179,15 +189,15 @@ struct ReceiptItemsView: View {
     }
 
     /// `ids` are the dragged items (see `row`).
-    private func drop(_ ids: [String], in category: MoneyCategory) -> Bool {
+    private func drop(_ ids: [String], in place: ItemPlace) -> Bool {
         target = nil
-        let moving = items.filter { ids.contains($0.id.uuidString) && $0.category?.id != category.id }
-        if !moving.isEmpty { onMove(moving, category) }
+        let moving = items.filter { ids.contains($0.id.uuidString) && !place.contains($0) }
+        if !moving.isEmpty { onMove(moving, place) }
         return !moving.isEmpty
     }
 
-    private func hover(_ isOver: Bool, _ category: MoneyCategory) {
-        if isOver { target = category.id } else if target == category.id { target = nil }
+    private func hover(_ isOver: Bool, _ place: ItemPlace) {
+        if isOver { target = place.id } else if target == place.id { target = nil }
     }
 
     private func start(_ task: ReceiptItemTask) {
@@ -235,14 +245,16 @@ struct ReceiptItemsView: View {
         }
     }
 
-    /// A category and its items. An item can be dropped anywhere on it.
-    private func section(_ category: MoneyCategory) -> some View {
-        let inside = items.filter { $0.category?.id == category.id }
+    /// A category (or the account for what you get back) and its items. An item can be dropped anywhere on it.
+    private func section(_ place: ItemPlace) -> some View {
+        let inside = items.filter(place.contains)
+        var isOwed = false
+        if case .owed = place { isOwed = true }
         return VStack(spacing: Spacing.xs) {
-            header(category.name, symbol: category.symbol, colorHex: category.colorHex, amount: inside.totalMinor)
-            card(tint: target == category.id ? Color(hex: category.colorHex).opacity(0.35) : .clear) {
+            header(place.name, symbol: place.symbol, colorHex: place.colorHex, amount: inside.totalMinor)
+            card(tint: target == place.id ? Color(hex: place.colorHex).opacity(0.35) : .clear) {
                 if inside.isEmpty {
-                    Text("Drag items here")
+                    Text(isOwed ? L("Drag what you get money back for here") : L("Drag items here"))
                         .font(AppFont.body)
                         .foregroundStyle(Theme.ink.opacity(0.4))
                         .rowSpace()
@@ -250,9 +262,16 @@ struct ReceiptItemsView: View {
                     rows(inside)
                 }
             }
+            if isOwed, owedAccounts.count > 1, !inside.isEmpty {
+                Text("An expense can only use one of these accounts, so everything you get back goes here.")
+                    .font(AppFont.caption)
+                    .foregroundStyle(Theme.ink.opacity(0.6))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Self.inset)
+            }
         }
         .contentShape(Rectangle())
-        .dropDestination(for: String.self) { ids, _ in drop(ids, in: category) } isTargeted: { hover($0, category) }
+        .dropDestination(for: String.self) { ids, _ in drop(ids, in: place) } isTargeted: { hover($0, place) }
         .animation(.easeOut(duration: 0.15), value: target)
     }
 
@@ -302,15 +321,20 @@ struct ReceiptItemsView: View {
         .buttonStyle(.plain)
     }
 
-    /// The menu for moving `moving`: a new category, or one of yours.
+    /// The menu for moving `moving`: a new category, an account for what you get back, or one of your categories.
     @ViewBuilder
     private func categoryChoices(for moving: [PlacedItem]) -> some View {
         Button("New category", systemImage: "plus") {
             needCategory = moving
             addingCategory = true
         }
+        ForEach(owedAccounts) { account in
+            Button { onMove(moving, .owed(account)) } label: {
+                Label { Text(account.name) } icon: { Image(symbol: account.symbol) }
+            }
+        }
         Picker("Category", selection: Binding(get: { moving.first?.category?.id }, set: { id in
-            if let category = options.first(where: { $0.id == id }) { onMove(moving, category) }
+            if let category = options.first(where: { $0.id == id }) { onMove(moving, .category(category)) }
         })) {
             ForEach(options) { category in
                 Label { Text(category.fullName) } icon: { Image(symbol: category.symbol) }.tag(Optional(category.id))
@@ -383,9 +407,19 @@ struct ReceiptItemsView: View {
                     addingCategory = true
                 }
                 Divider().padding(.vertical, Spacing.xxs)
+                if !owedAccounts.isEmpty {
+                    ForEach(owedAccounts) { account in
+                        let isOn = item.isOwed && account.id == owedAccount?.id
+                        choice(account.name, symbol: account.symbol, isOn: isOn) {
+                            if !isOn { onMove([item], .owed(account)) }
+                        }
+                    }
+                    Divider().padding(.vertical, Spacing.xxs)
+                }
                 ForEach(options) { category in
-                    choice(category.fullName, symbol: category.symbol, isOn: category.id == item.category?.id) {
-                        if category.id != item.category?.id { onMove([item], category) }
+                    let isOn = ItemPlace.category(category).contains(item)
+                    choice(category.fullName, symbol: category.symbol, isOn: isOn) {
+                        if !isOn { onMove([item], .category(category)) }
                     }
                 }
             }

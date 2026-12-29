@@ -24,6 +24,8 @@ struct TransactionEditor: View {
     @State private var category: MoneyCategory?
     /// When the amount is divided across categories: one row per category. Empty otherwise.
     @State private var parts: [EditorPart]
+    /// The part of an expense you get back.
+    @State private var owed: OwedChoice
     @State private var payee: String
     @State private var note: String
     @State private var givePercentText: String
@@ -52,6 +54,7 @@ struct TransactionEditor: View {
         var givePercent: Double
         var receipt: ReceiptFile?
         var changesReceipt: Bool
+        var owed: OwedChoice
     }
 
     init(existing: MoneyTransaction, draft: Draft, onSave: @escaping () -> Void, onDelete: @escaping () -> Void) {
@@ -65,6 +68,7 @@ struct TransactionEditor: View {
         _toAccount = State(initialValue: draft.toAccount)
         _category = State(initialValue: draft.category)
         _parts = State(initialValue: draft.parts)
+        _owed = State(initialValue: draft.owed)
         _payee = State(initialValue: draft.payee)
         _note = State(initialValue: draft.note)
         _givePercentText = State(initialValue: Self.percentString(draft.givePercent))
@@ -83,7 +87,10 @@ struct TransactionEditor: View {
         _amountText = State(initialValue: existing.map { Money.editableString($0.amountMinor) } ?? "")
         _date = State(initialValue: existing?.date ?? Preferences.startDate)
         _account = State(initialValue: existing?.account ?? presetAccount)
-        _toAccount = State(initialValue: existing?.toAccount)
+        _toAccount = State(initialValue: existing?.kind == .transfer ? existing?.toAccount : nil)
+        let back = existing?.kind == .expense ? existing?.movedMinor ?? 0 : 0
+        _owed = State(initialValue: back == 0 ? OwedChoice()
+                      : OwedChoice(isOn: true, text: Money.editableString(back), account: existing?.toAccount))
         _category = State(initialValue: existing?.category ?? presetCategory)
         _parts = State(initialValue: (existing?.sortedSplits ?? []).map {
             EditorPart(category: $0.category, amountText: Money.editableString($0.amountMinor))
@@ -94,7 +101,7 @@ struct TransactionEditor: View {
     }
 
     private var activeAccounts: [Account] {
-        accounts.filter { !$0.isArchived || $0.id == account?.id || $0.id == toAccount?.id }
+        accounts.filter { !$0.isArchived || $0.id == account?.id || $0.id == toAccount?.id || $0.id == owed.account?.id }
     }
 
     /// The categories to choose from, under the name of the one they are in. Those with sub-categories can't be
@@ -152,15 +159,35 @@ struct TransactionEditor: View {
     /// The parts typed so far; nil for a box that is not a number.
     private var partValues: [Int?] { parts.map { SplitAmounts.evaluate($0.amountText) } }
 
+    /// The accounts for money others owe you, in the currency the expense is paid in.
+    private var owedAccounts: [Account] {
+        let currency = Money.code(for: account?.currencyCode ?? "NOK")
+        return activeAccounts.filter {
+            ($0.isOwedToMe || $0.id == owed.account?.id) && $0.id != account?.id && Money.code(for: $0.currencyCode) == currency
+        }
+    }
+
+    private var canGetBack: Bool { kind == .expense && !owedAccounts.isEmpty && (Money.parse(amountText) ?? 0) >= 0 }
+
+    /// What you get back. nil when it is not a number.
+    private var owedMinor: Int? { canGetBack ? owed.amountMinor : 0 }
+
+    private var owedIsRight: Bool {
+        guard let owedMinor, owedMinor >= 0 else { return false }
+        return owedMinor == 0 || owedMinor <= amountMinor ?? 0
+    }
+
     /// A divided amount is valid when every part has an amount and they add up to the total.
     private var partsAddUp: Bool {
         let values = partValues
-        guard let amountMinor, values.allSatisfy({ ($0 ?? 0) * amountMinor.signum() > 0 }) else { return false }
-        return values.reduce(0) { $0 + ($1 ?? 0) } == amountMinor
+        // When you get all of it back, nothing is left for the categories.
+        guard let amountMinor, let owedMinor,
+              owedMinor == amountMinor || values.allSatisfy({ ($0 ?? 0) * amountMinor.signum() > 0 }) else { return false }
+        return values.allSatisfy { $0 != nil } && values.reduce(owedMinor) { $0 + ($1 ?? 0) } == amountMinor
     }
 
     private var isValid: Bool {
-        guard amountMinor != nil, let account else { return false }
+        guard amountMinor != nil, let account, owedIsRight else { return false }
         if kind == .transfer {
             guard let toAccount, toAccount.id != account.id else { return false }
         }
@@ -218,6 +245,10 @@ struct TransactionEditor: View {
 
                 if isDividing {
                     dividedSection
+                }
+
+                if canGetBack {
+                    owedSection
                 }
 
                 if kind == .income {
@@ -364,17 +395,48 @@ struct TransactionEditor: View {
         }
     }
 
+    /// How much of the expense you get back, and what that leaves for you.
+    private var owedSection: some View {
+        Section {
+            Toggle("I get some of this back", isOn: $owed.isOn.animation())
+            if owed.isOn {
+                HStack {
+                    if owedAccounts.count > 1 {
+                        Picker("Account", selection: Binding(get: { owed.account(among: owedAccounts) }, set: { owed.account = $0 })) {
+                            ForEach(owedAccounts) { Text($0.name).tag($0 as Account?) }
+                        }
+                        .labelsHidden()
+                    } else {
+                        Text(owedAccounts.first?.name ?? "")
+                    }
+                    Spacer(minLength: 8)
+                    CalculatorField(text: $owed.text, alignment: .right,
+                                    currencySymbol: Money.symbol(for: account?.currencyCode ?? "NOK"), shrinksToFit: true)
+                        .frame(maxWidth: 130)
+                }
+            }
+        } footer: {
+            if owed.isOn, let amountMinor {
+                if !owedIsRight {
+                    Text(owedMinor.map { $0 >= 0 } == true ? L("That is more than the price") : L("Not a number"))
+                } else if let owedMinor, owedMinor > 0 {
+                    Text(L("Your share: \(Money.format(amountMinor - owedMinor, currency: account?.currencyCode ?? "NOK", decimals: true))"))
+                }
+            }
+        }
+    }
+
     /// "Adds up ✓", or how much is left / too much compared with the amount at the top.
     private var dividedStatus: String {
         let values = partValues
         if values.contains(where: { $0 == nil }) { return L("One of the amounts is not a number.") }
-        let sum = values.reduce(0) { $0 + ($1 ?? 0) }
+        let sum = values.reduce(owedMinor ?? 0) { $0 + ($1 ?? 0) }
         let total = amountMinor ?? 0
         let currency = account?.currencyCode ?? "NOK"
         let sign = total < 0 ? -1 : 1   // money back is divided in negative parts
         if sum * sign > total * sign { return L("\(Money.format(abs(sum - total), currency: currency, decimals: true)) more than the amount.") }
         if sum * sign < total * sign { return L("\(Money.format(abs(total - sum), currency: currency, decimals: true)) left to place.") }
-        if values.contains(where: { ($0 ?? 0) * sign <= 0 }) { return L("Every category needs an amount, or swipe it away.") }
+        if owedMinor != total, values.contains(where: { ($0 ?? 0) * sign <= 0 }) { return L("Every category needs an amount, or swipe it away.") }
         return L("Adds up to \(Money.format(total, currency: currency, decimals: true)) ✓")
     }
 
@@ -422,7 +484,12 @@ struct TransactionEditor: View {
         t.amountMinor = amountMinor
         t.date = date
         t.account = account
-        t.toAccount = kind == .transfer ? toAccount : nil
+        if kind == .transfer {
+            t.toAccount = toAccount
+            t.owedMinor = 0
+        } else {
+            t.setOwed(owedMinor ?? 0, in: owed.account(among: owedAccounts))
+        }
         if isDividing {
             t.setCategoryParts(parts.map { (category: $0.category, amountMinor: SplitAmounts.evaluate($0.amountText) ?? 0) },
                                in: context)

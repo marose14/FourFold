@@ -35,6 +35,8 @@ final class Account {
     var colorHex: String = "56656F"
     /// Include this account in the net worth total.
     var includeInTotals: Bool = true
+    /// Holds what you paid for others until you get it back (see `Owed`). Its balance is what they owe you.
+    var isOwedToMe: Bool = false
     var isArchived: Bool = false
     var sortOrder: Int = 0
     var notes: String = ""
@@ -44,7 +46,7 @@ final class Account {
     @Relationship(deleteRule: .cascade, inverse: \MoneyTransaction.account)
     var transactions: [MoneyTransaction]? = []
 
-    /// Transfers where this account is the receiving side.
+    /// Transfers where this account is the receiving side, and expenses with a part you get back into it.
     @Relationship(deleteRule: .cascade, inverse: \MoneyTransaction.toAccount)
     var incomingTransfers: [MoneyTransaction]? = []
 
@@ -70,6 +72,9 @@ final class Account {
         get { AccountType(rawValue: typeRaw) ?? .other }
         set { typeRaw = newValue.rawValue }
     }
+
+    /// Its icon: that of its type, or of money others owe you.
+    var symbol: String { isOwedToMe ? "person.2.fill" : type.symbol }
 
     /// The accounts counted in the total and the net worth. Amounts in different currencies can't be added without
     /// an exchange rate, which the app doesn't have, so only accounts in `currency` count and the rest are `leftOut`.
@@ -97,16 +102,14 @@ final class Account {
             case .expense, .transfer: total -= t.amountMinor
             }
         }
-        for t in incomingTransfers ?? [] where t.kind == .transfer {
-            total += t.amountMinor
-        }
+        for t in incomingTransfers ?? [] { total += t.movedMinor }
         return total
     }
 
     /// All transactions touching this account, newest first.
     /// Same-day transactions keep a fixed order (newest added first), so rows don't swap places.
     var allTransactions: [MoneyTransaction] {
-        let incoming = (incomingTransfers ?? []).filter { $0.kind == .transfer }
+        let incoming = (incomingTransfers ?? []).filter { $0.movedMinor != 0 }
         return ((transactions ?? []) + incoming).sorted {
             ($0.date, $0.createdAt, $0.id.uuidString) > ($1.date, $1.createdAt, $1.id.uuidString)
         }
@@ -196,7 +199,12 @@ final class MoneyTransaction {
     var givePercent: Double = 0
     /// Ticked off against the statement of `account` (to find differences with the bank or card).
     var isChecked: Bool = false
-    /// Transfers only: ticked off against the statement of `toAccount`.
+    /// Expenses only: the part you get back. It is moved to `toAccount` and not counted as your own spending (see `Owed`).
+    /// `amountMinor` is still all that was paid from `account`.
+    var owedMinor: Int = 0
+    /// Repayments only: what the money was for, "<id>=<amount>;…" (see `repays`).
+    var repaysRaw: String = ""
+    /// Ticked off against the statement of `toAccount`.
     /// A transfer shows up on two statements, so each side has its own mark.
     var isCheckedOnToAccount: Bool = false
     /// Set when this transaction pays a recurring bill: which bill (`RecurringBill.id`) …
@@ -206,13 +214,13 @@ final class MoneyTransaction {
 
     /// The account money leaves (expense, transfer) or arrives in (income).
     var account: Account?
-    /// Only for transfers: the receiving account.
+    /// Transfers: the receiving account. Expenses: the account for the part you get back, if any.
     var toAccount: Account?
     /// Not used for transfers, and nil when the transaction is split across categories (see `splits`).
     var category: MoneyCategory?
 
     /// When the amount is divided across categories (e.g. a grocery receipt with food, soap and snacks):
-    /// one part per category, adding up to `amountMinor`. Empty for an ordinary transaction.
+    /// one part per category, adding up to `amountMinor` without the part you get back. Empty for an ordinary transaction.
     /// It is still one transaction on the account; only the category reports see the parts.
     @Relationship(deleteRule: .cascade, inverse: \CategorySplit.transaction)
     var splits: [CategorySplit]? = []
@@ -251,14 +259,14 @@ final class MoneyTransaction {
     }
 
     private func isReceivingSide(of account: Account) -> Bool {
-        kind == .transfer && toAccount?.id == account.id && self.account?.id != account.id
+        movedMinor != 0 && toAccount?.id == account.id && self.account?.id != account.id
     }
 
     /// The amount as seen from one account: negative when money leaves it.
     func signedAmount(for account: Account) -> Int {
         switch kind {
         case .income: return amountMinor
-        case .expense: return -amountMinor
+        case .expense: return isReceivingSide(of: account) ? movedMinor : -amountMinor
         case .transfer:
             return toAccount?.id == account.id ? amountMinor : -amountMinor
         }
@@ -270,6 +278,7 @@ final class MoneyTransaction {
         let description = note.firstLine
         if !description.isEmpty { return description }
         if kind == .transfer {
+            if !repaysRaw.isEmpty { return L(LocalizedStringResource("owed.paidBack", defaultValue: "Paid back")) }
             return "\(account?.name ?? "?") → \(toAccount?.name ?? "?")"
         }
         return categoryTitle
@@ -294,10 +303,10 @@ final class MoneyTransaction {
         (splits ?? []).sorted { ($0.sortOrder, $0.id.uuidString) < ($1.sortOrder, $1.id.uuidString) }
     }
 
-    /// What this transaction adds to each category: one part with the whole amount,
+    /// What this transaction adds to each category: one part with the whole amount (without what you get back),
     /// or one part per category when it is split. Category reports, budgets and giving use this.
     var categoryParts: [CategoryPart] {
-        guard isSplit else { return [CategoryPart(category: category, amountMinor: amountMinor)] }
+        guard isSplit else { return [CategoryPart(category: category, amountMinor: kind == .expense ? spentMinor : amountMinor)] }
         return sortedSplits.map { CategoryPart(category: $0.category, amountMinor: $0.amountMinor) }
     }
 
@@ -350,7 +359,7 @@ final class MoneyTransaction {
 @Model
 final class CategorySplit {
     var id: UUID = UUID()
-    /// In minor units, with the same sign as the transaction's amount. The parts add up to it.
+    /// In minor units, with the same sign as the transaction's amount. The parts add up to it (without what you get back).
     var amountMinor: Int = 0
     /// The order the parts were entered in.
     var sortOrder: Int = 0

@@ -13,6 +13,8 @@ struct SplitAmounts {
     var partTexts: [UUID: String]
     /// An expense may be money back: a negative total, divided in negative parts.
     var allowsNegative = false
+    /// The part you get back: the name of its account and its box, as typed. It counts in the total too.
+    var owed: (name: String, text: String)? = nil
 
     /// "25 + 12,50" → 3750 (minor units); any calculator sum works. Empty → 0. nil when not a number.
     static func evaluate(_ text: String) -> Int? {
@@ -26,7 +28,10 @@ struct SplitAmounts {
     func value(of category: MoneyCategory) -> Int? { Self.evaluate(text(for: category)) }
 
     /// The parts typed so far (boxes that are not a number count as 0).
-    var partsTotal: Int { categories.reduce(0) { $0 + (value(of: $1) ?? 0) } }
+    var partsTotal: Int { categories.reduce(owedMinor ?? 0) { $0 + (value(of: $1) ?? 0) } }
+
+    /// What you get back; nil when its box is not a number.
+    var owedMinor: Int? { owed.map { Self.evaluate($0.text) } ?? 0 }
 
     var typedTotal: Int? {
         guard let value = Money.parse(totalText), value > 0 || (allowsNegative && value < 0) else { return nil }
@@ -59,10 +64,12 @@ struct SplitAmounts {
 
     var status: Status {
         if let bad = categories.first(where: { value(of: $0) == nil }) { return .notANumber(bad.name) }
+        if let owed, (owedMinor ?? -1) < 0 { return .notANumber(owed.name) }
         if partsTotal == 0 && typedTotal == nil { return .empty }
         if remaining * sign < 0 { return .tooMuch(abs(remaining)) }
         if remaining * sign > 0 { return .left(abs(remaining)) }
-        if let empty = categories.first(where: { (value(of: $0) ?? 0) * sign <= 0 }) { return .missing(empty.name) }
+        // When you get all of it back, nothing is left for the categories.
+        if owedMinor != total, let empty = categories.first(where: { (value(of: $0) ?? 0) * sign <= 0 }) { return .missing(empty.name) }
         return .done(total)
     }
 
@@ -86,18 +93,35 @@ struct SplitAmountsEditor: View {
     let categories: [MoneyCategory]
     let currency: String
     var allowsNegative = false
+    /// The part you get back. nil when that can't be chosen.
+    var owed: Binding<OwedChoice>? = nil
+    /// The accounts it can be put in.
+    var owedAccounts: [Account] = []
     /// The page with the boxes is in place, so the calculator can be open.
     var isOpen = true
 
     private enum Field: Hashable {
         case total
         case part(UUID)
+        case owed
     }
 
     @State private var focus: Field?
 
     private var split: SplitAmounts {
-        SplitAmounts(categories: categories, totalText: totalText, partTexts: partTexts, allowsNegative: allowsNegative)
+        SplitAmounts(categories: categories, totalText: totalText, partTexts: partTexts, allowsNegative: allowsNegative,
+                     owed: owedChoice.map { ($0.account(among: owedAccounts)?.name ?? "", $0.text) })
+    }
+
+    private var owedChoice: OwedChoice? { owed.flatMap { $0.wrappedValue.isOn ? $0.wrappedValue : nil } }
+
+    /// Each part's colour and amount, for the bar.
+    private func barParts(_ split: SplitAmounts) -> [(String, Int)] {
+        var parts = categories.map { ($0.colorHex, (split.value(of: $0) ?? 0) * split.sign) }
+        if let choice = owedChoice {
+            parts.append((choice.account(among: owedAccounts)?.colorHex ?? Theme.beigeHex, split.owedMinor ?? 0))
+        }
+        return parts
     }
 
     private var symbol: String { Money.symbol(for: currency) }
@@ -108,7 +132,7 @@ struct SplitAmountsEditor: View {
             totalRow(split)
                 .padding(.horizontal, Spacing.screen)
             VStack(spacing: Spacing.xs) {
-                SplitBar(parts: categories.map { ($0.colorHex, (split.value(of: $0) ?? 0) * split.sign) }, total: split.total * split.sign)
+                SplitBar(parts: barParts(split), total: split.total * split.sign)
                 statusText(split.status)
             }
             .padding(.horizontal, Spacing.screen)
@@ -120,6 +144,18 @@ struct SplitAmountsEditor: View {
                             partRow(category, split: split)
                                 .id(category.id)
                         }
+                        if let owed {
+                            if owed.wrappedValue.isOn {
+                                OwedRow(owed: owed, accounts: owedAccounts, currency: currency, isFocused: focusBinding(.owed))
+                                    .id(Field.owed)
+                            } else {
+                                OwedPill {
+                                    withAnimation(.easeOut(duration: 0.2)) { owed.wrappedValue.isOn = true }
+                                    focus = .owed
+                                }
+                                .padding(.top, Spacing.xs)
+                            }
+                        }
                     }
                     .padding(.horizontal, Spacing.m)
                     .padding(.vertical, Spacing.xxs)
@@ -128,12 +164,17 @@ struct SplitAmountsEditor: View {
                 .onChange(of: focus) { _, field in
                     if case .part(let id) = field {
                         withAnimation { proxy.scrollTo(id, anchor: .center) }
+                    } else if field == .owed {
+                        withAnimation { proxy.scrollTo(Field.owed, anchor: .center) }
                     }
                 }
             }
 
             if case .part(let id) = focus, let category = categories.first(where: { $0.id == id }) {
-                boxActions(for: category, split: split)
+                boxActions(for: category.name, text: binding(for: category), split: split)
+                    .transition(.opacity)
+            } else if focus == .owed, let owed, let choice = owedChoice {
+                boxActions(for: choice.account(among: owedAccounts)?.name ?? "", text: owed.text, split: split)
                     .transition(.opacity)
             }
         }
@@ -279,27 +320,27 @@ struct SplitAmountsEditor: View {
     }
 
     /// Under the boxes while one is being typed in: add another item to it, or put the rest of the total in it.
-    private func boxActions(for category: MoneyCategory, split: SplitAmounts) -> some View {
-        let current = split.text(for: category).trimmingCharacters(in: .whitespaces)
+    private func boxActions(for name: String, text: Binding<String>, split: SplitAmounts) -> some View {
+        let current = text.wrappedValue.trimmingCharacters(in: .whitespaces)
         let canAdd = !current.isEmpty && !current.hasSuffix("+")
         let rest = split.typedTotal != nil ? split.remaining : 0
         let hasRest = rest * split.sign > 0
 
         return HStack(spacing: Spacing.s) {
             pill(title: L("Add item"), symbol: "plus", isEnabled: canAdd) {
-                partTexts[category.id] = current + " + "
+                text.wrappedValue = current + " + "
             }
-            .accessibilityHint("Adds another receipt line to \(category.name)")
+            .accessibilityHint("Adds another receipt line to \(name)")
             pill(title: hasRest ? L("Rest \(Money.format(rest, currency: currency, decimals: true))") : L("Rest"),
                  symbol: "arrow.down.to.line", isEnabled: hasRest) {
                 let restText = Money.editableString(rest)
                 if current.isEmpty || current.hasSuffix("+") {
-                    partTexts[category.id] = current.isEmpty ? restText : current + " " + restText
+                    text.wrappedValue = current.isEmpty ? restText : current + " " + restText
                 } else {
-                    partTexts[category.id] = current + " + " + restText
+                    text.wrappedValue = current + " + " + restText
                 }
             }
-            .accessibilityHint("Puts what is left of the total in \(category.name)")
+            .accessibilityHint("Puts what is left of the total in \(name)")
         }
         .padding(.horizontal, Spacing.m)
     }

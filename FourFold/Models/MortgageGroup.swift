@@ -104,9 +104,7 @@ enum Mortgages {
             case .expense, .transfer: amount -= t.amountMinor
             }
         }
-        if t.kind == .transfer, t.toAccount?.id == account.id {
-            amount += t.amountMinor
-        }
+        if t.toAccount?.id == account.id { amount += t.movedMinor }
         return amount
     }
 

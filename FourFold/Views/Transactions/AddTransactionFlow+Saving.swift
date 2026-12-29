@@ -58,6 +58,7 @@ extension AddTransactionFlow {
         } else {
             t.category = chosen.first
         }
+        if !isTransfer { t.setOwed(owedMinor ?? 0, in: owedAccount) }
         t.givePercent = kind == .income && !isTransfer ? givePercent : 0
         t.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         if canHaveReceipt {
@@ -92,9 +93,13 @@ extension AddTransactionFlow {
         let categoryIDs: Set<UUID>
         let accountIDs: Set<UUID>
         let receiptID: UUID?
+        let owedMinor: Int
+        let owedAccountID: UUID?
 
         init(_ t: MoneyTransaction) {
             amountMinor = t.amountMinor
+            owedMinor = t.kind == .expense ? t.movedMinor : 0
+            owedAccountID = owedMinor == 0 ? nil : t.toAccount?.id
             let parts = t.kind == .transfer ? [] : t.categoryParts
             self.parts = t.isSplit ? parts.map { ($0.category, $0.amountMinor) } : []
             var chosen: [MoneyCategory] = []
@@ -119,6 +124,7 @@ extension AddTransactionFlow {
         guard let original else { return false }
         return chosen.map(\.id) == original.chosen.map(\.id)
             && Money.parse(amountText) == original.amountMinor
+            && owedMinor == original.owedMinor
             && chosen.allSatisfy {
                 SplitAmounts.evaluate(partTexts[$0.id] ?? "") == SplitAmounts.evaluate(original.partTexts[$0.id] ?? "")
             }
@@ -139,6 +145,9 @@ extension AddTransactionFlow {
         date = t.date
         account = t.account
         toAccount = isTransfer ? t.toAccount : nil
+        if original.owedMinor != 0 {
+            owed = OwedChoice(isOn: true, text: Money.editableString(original.owedMinor), account: t.toAccount)
+        }
         chosenGivePercent = t.givePercent
         note = t.note
         payee = t.payee
@@ -187,8 +196,23 @@ extension AddTransactionFlow {
                 category: parts.isEmpty ? chosen.first : nil,
                 parts: parts.map { EditorPart(category: $0.category, amountText: Money.editableString($0.amountMinor)) },
                 payee: payee, note: note, givePercent: givePercent,
-                receipt: receipt, changesReceipt: receipt?.id != original?.receiptID),
+                receipt: receipt, changesReceipt: receipt?.id != original?.receiptID,
+                owed: usesOwed ? OwedChoice(isOn: true, text: owed.text, account: owedAccount) : OwedChoice()),
                               onSave: { afterDetails = .close }, onDelete: { afterDetails = .delete })
+        }
+    }
+
+    /// What is left to get back of the saved expense that is open. nil while that part is being changed.
+    var savedOwed: Owed.Item? {
+        guard case .edit(let transaction) = purpose, let original, original.owedMinor != 0,
+              owedMinor == original.owedMinor, let account = transaction.toAccount, account.id == owedAccount?.id else { return nil }
+        return Owed.items(in: account).first { $0.id == transaction.id }
+    }
+
+    @ViewBuilder
+    var paidBackPage: some View {
+        if case .edit(let transaction) = purpose, let account = transaction.toAccount {
+            PaidBackView(account: account, transactionID: transaction.id)
         }
     }
 
@@ -221,7 +245,11 @@ extension AddTransactionFlow {
         }
         t.date = date
         t.account = account
-        t.toAccount = isTransfer ? toAccount : nil
+        if isTransfer {
+            t.toAccount = toAccount
+        } else {
+            t.setOwed(owedMinor ?? 0, in: owedAccount)
+        }
         t.givePercent = kind == .income && !isTransfer ? givePercent : 0
         t.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         t.payee = payee.trimmingCharacters(in: .whitespacesAndNewlines)

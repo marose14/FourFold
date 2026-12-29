@@ -180,7 +180,8 @@ struct InsightsSnapshot {
             } : []
             let setAside = t.kind == .income ? Giving.share(of: t.amountMinor, percent: t.givePercent) : 0
             rows.append(Row(id: t.id, date: t.date, year: comps.year ?? 0, month: comps.month ?? 0,
-                            amount: t.amountMinor, kind: t.kind, parts: parts, setAside: setAside))
+                            amount: t.kind == .expense ? t.spentMinor : t.amountMinor, kind: t.kind, parts: parts,
+                            setAside: setAside))
             if t.kind == .expense {
                 titles[t.id] = t.displayTitle.lowercased()
                 singleCategory[t.id] = t.category?.id
@@ -196,7 +197,7 @@ struct InsightsSnapshot {
                 }
             }
             count(t.kind == .income ? t.amountMinor : -t.amountMinor, in: t.account)
-            if t.kind == .transfer { count(t.amountMinor, in: t.toAccount) }
+            if t.movedMinor != 0 { count(t.movedMinor, in: t.toAccount) }
             if flow != 0 { flows.append((t.date, flow)) }
             // Transfers between a loan or investment account and the rest; moves inside the group don't count.
             if t.kind == .transfer, let from = t.account?.id, let to = t.toAccount?.id, let year = comps.year {

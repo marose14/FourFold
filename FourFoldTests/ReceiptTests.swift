@@ -63,4 +63,76 @@ struct ReceiptTests {
         items.keep(in: [food])
         #expect(items.parts.map(\.category.name) == ["Food"])
     }
+
+    /// Whether the summary could be saved with these items: the parts and what you get back make the total.
+    private func addsUp(_ items: [PlacedItem]) -> Bool {
+        SplitAmounts(categories: items.categories, totalText: Money.editableString(items.totalMinor),
+                     partTexts: Dictionary(uniqueKeysWithValues: items.parts.map { ($0.category.id, Money.editableString($0.amountMinor)) }),
+                     owed: ("Owed to me", Money.editableString(items.owedMinor))).isReady
+    }
+
+    @Test("Items you get back are in their own account, not in a category")
+    func owedItems() {
+        let book = TestBook()
+        let food = book.category("Food"), home = book.category("Home"), owed = book.account("Owed to me", type: .other)
+        var items = [PlacedItem(name: "Milk", amountMinor: 2_000, category: food),
+                     PlacedItem(name: "Soap", amountMinor: 3_000, category: home),
+                     PlacedItem(name: "Cake", amountMinor: 5_000)]
+        items.move([items[1], items[2]], to: .owed(owed))
+        #expect(items.unsorted.isEmpty)
+        #expect(items.owedMinor == 8_000)
+        #expect(items.categories.map(\.name) == ["Food"])
+        #expect(addsUp(items))
+
+        // All of it: the expense is still in the category most of it was in.
+        items.move([items[0]], to: .owed(owed))
+        #expect(items.owedMinor == 10_000)
+        #expect(items.parts.isEmpty)
+        #expect(items.categories.map(\.name) == ["Home"])
+        items.setTotal(11_000)
+        #expect(items.owedMinor == 11_000)
+
+        // Moved back, and the others forgotten: the cake never had a category.
+        items.setTotal(10_000)
+        items.move([items[0]], to: .category(home))
+        #expect(items.owedMinor == 8_000)
+        #expect(items.parts.map(\.amountMinor) == [2_000])
+        items.forgetOwed()
+        #expect(items.unsorted.map(\.name) == ["Cake"])
+        #expect(!items.hasOwed)
+    }
+
+    @Test("Items you get back always add up with the rest, also with a discount")
+    func owedDiscounts() {
+        let book = TestBook()
+        let food = book.category("Food"), home = book.category("Home")
+        // The discount is on your side: you can't get back more than you paid.
+        var items = [PlacedItem(name: "Cake", amountMinor: 10_000, category: home, isOwed: true),
+                     PlacedItem(name: "Discount", amountMinor: -2_000, category: food)]
+        #expect(items.owedMinor == 8_000)
+        #expect(items.parts.map(\.amountMinor) == [0])
+        #expect(addsUp(items))
+        // Only the discount is on the other side: that is nothing to get back.
+        items = [PlacedItem(name: "Milk", amountMinor: 3_000, category: food), PlacedItem(name: "Soap", amountMinor: 6_000, category: home),
+                 PlacedItem(name: "Discount", amountMinor: -1_000, category: food, isOwed: true)]
+        #expect(items.owedMinor == 0)
+        #expect(items.parts.map(\.amountMinor) == [5_000, 3_000])
+        #expect(addsUp(items))
+    }
+
+    @Test("Items you get back stay that way when you pick other categories, and aren't remembered")
+    func owedAndCategories() {
+        let book = TestBook()
+        let food = book.category("Food"), home = book.category("Home"), fun = book.category("Fun")
+        var items = [PlacedItem(name: "Milk", amountMinor: 2_000, category: food),
+                     PlacedItem(name: "Testsåpe owed", amountMinor: 3_000, category: home, isMoved: true, isOwed: true)]
+        Preferences.rememberMovedItems(items)
+        #expect(Preferences.categoryID(forItem: "Testsåpe owed") == nil)
+        items.keep(in: [fun])
+        #expect(items.parts.map(\.category.name) == ["Fun"])
+        #expect(items.owedMinor == 3_000)
+        items.keep(in: [food, home])
+        #expect(items.unsorted.map(\.name) == ["Milk"])   // only what you pay yourself has to be sorted
+        #expect(items.owedMinor == 3_000)
+    }
 }

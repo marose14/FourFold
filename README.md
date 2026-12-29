@@ -32,6 +32,16 @@ After the first run you can also install over Wi-Fi: *Window → Devices and Sim
 
 Export a backup before deleting the app or changing your bundle identifier, because that starts a fresh, empty database.
 
+## Money you get back
+
+When you pay for others, tap *I get some of this back* under the price of an expense and type how much. That part goes to the account *Owed to me*, and only your own share is counted as spending. The account is the jar below the gift bucket on the Accounts page; it empties as you are paid back.
+
+When you get the money, open that account (or the expense) and tap *I got paid back*: tick what it was for, choose the account the money came into, and save. If you only got some of it, change the amount, and the rest stays owed to you.
+
+Any account can be used for this: switch on *For money others owe me* when you edit it. It works for single expenses, not for recurring bills yet.
+
+On a scanned receipt you can choose it item by item: in *Check the items*, put what you bought for others on *Owed to me* like you would in a category.
+
 ## Receipts
 
 - **Add a receipt** to an expense: *Scan receipt* when you add one, or *Add receipt* on the summary and when editing. Take a picture (several pages for a long receipt), choose a photo, or choose a picture or PDF from Files.
@@ -67,9 +77,9 @@ The texts are in `Shared/Localizable.xcstrings`; open it in Xcode to change a tr
 
 | Model | What it holds |
 |---|---|
-| `Account` | name, type (debit, cash, credit card, savings, loan, investment, other), currency, starting balance + date, bank, credit limit, interest rate, colour, archived, include in net worth |
+| `Account` | name, type (debit, cash, credit card, savings, loan, investment, other), currency, starting balance + date, bank, credit limit, interest rate, colour, archived, include in net worth, whether it is for money others owe you |
 | `MoneyCategory` | name, expense/income, icon, colour, optional parent (e.g. Food › Groceries), archived. With sub-categories, new money goes in those; what was in the category from before is shown as *Other* |
-| `MoneyTransaction` | date, amount, kind (expense / income / transfer), account, to-account (transfers), category, payee, note, created/updated |
+| `MoneyTransaction` | date, amount, kind (expense / income / transfer), account, to-account (transfers, and the part of an expense you get back), that part's amount, what a repayment was for, category, payee, note, created/updated |
 | `Receipt` | the picture (JPEG) or PDF of a transaction's receipt |
 | `Budget` | category, amount, monthly/yearly, "show on home" |
 | `WorkPay`, `ShiftType`, `WorkShift` | work time tracking: what you are paid, ready-made shifts, and the shifts. Not connected to the others |
@@ -77,8 +87,9 @@ The texts are in `Shared/Localizable.xcstrings`; open it in Xcode to change a tr
 Rules:
 
 - Amounts are whole numbers in øre (kr 123,45 = `12345`), so there are no rounding errors. `kind` gives a transaction's direction, so amounts are positive, with one exception: an **expense may be negative**. That is money back (a refund, a friend paying their share): it goes into the account and lowers what was spent in its category, and is never counted as income.
-- **Balances are calculated**, not stored: starting balance + income + transfers in − expenses − transfers out.
+- **Balances are calculated**, not stored: starting balance + income + transfers in + what you get back of expenses − expenses − transfers out.
 - **Transfers** (paying the credit card, saving, paying down a loan) move money between your accounts and are never counted as income or spending.
+- **An expense you get some of back** is still one transaction: the whole amount leaves the account, `owedMinor` of it goes into the to-account, and only the rest is counted as spending (its category parts add up to the rest). Being paid back is an ordinary transfer out of that account, with `repaysRaw` saying which expenses it was for. What is still owed is calculated from that (`Support/Owed.swift`).
 - **Loans and credit cards** have negative balances (what you owe). A credit card purchase is an expense on the card; paying the bill is a transfer from your debit account to the card.
 - Every record has a UUID, which is how backups find matching records.
 - The schema is versioned (see `Models/Persistence.swift`). When you change the models later, follow the steps described there so existing data on the phone is kept.

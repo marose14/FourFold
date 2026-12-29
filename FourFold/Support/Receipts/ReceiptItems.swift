@@ -15,6 +15,50 @@ struct PlacedItem: Identifiable {
     var receiptName: String?
     /// Half of an item you split: says nothing about where the whole one goes next time.
     var isPart = false
+    /// You get this one back, so it is in the account for that instead of in `category`, which is only remembered.
+    /// Which account is chosen for the whole expense (see `OwedChoice`).
+    var isOwed = false
+}
+
+/// Where an item on a receipt can be put: in a category, or in an account for money others owe you.
+enum ItemPlace: Identifiable {
+    case category(MoneyCategory)
+    case owed(Account)
+
+    var id: UUID {
+        switch self {
+        case .category(let category): return category.id
+        case .owed(let account): return account.id
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .category(let category): return category.name
+        case .owed(let account): return account.name
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .category(let category): return category.symbol
+        case .owed(let account): return account.symbol
+        }
+    }
+
+    var colorHex: String {
+        switch self {
+        case .category(let category): return category.colorHex
+        case .owed(let account): return account.colorHex
+        }
+    }
+
+    func contains(_ item: PlacedItem) -> Bool {
+        switch self {
+        case .category(let category): return !item.isOwed && item.category?.id == category.id
+        case .owed: return item.isOwed
+        }
+    }
 }
 
 extension PlacedItem {
@@ -38,7 +82,42 @@ extension PlacedItem {
 
 extension [PlacedItem] {
     /// The ones still waiting for a category.
-    var unsorted: [PlacedItem] { filter { $0.category == nil } }
+    var unsorted: [PlacedItem] { filter { $0.category == nil && !$0.isOwed } }
+
+    /// Some of the items are ones you get back.
+    var hasOwed: Bool { contains(where: \.isOwed) }
+
+    /// What you get back, between nothing and the whole total: a discount can't make it less or more than that.
+    var owedMinor: Int { Swift.min(Swift.max(filter(\.isOwed).totalMinor, 0), Swift.max(totalMinor, 0)) }
+
+    /// The categories the expense is in: the ones you pay for yourself. When you get everything back,
+    /// the one most of it was in, so the expense still says what it was.
+    var categories: [MoneyCategory] {
+        let own = parts.map(\.category)
+        guard own.isEmpty, unsorted.isEmpty else { return own }
+        var back = filter(\.isOwed)
+        for index in back.indices { back[index].isOwed = false }
+        return back.parts.first.map { [$0.category] } ?? []
+    }
+
+    mutating func move(_ moved: [PlacedItem], to place: ItemPlace) {
+        let ids = Set(moved.map(\.id))
+        for index in indices where ids.contains(self[index].id) {
+            switch place {
+            case .category(let category):
+                self[index].category = category
+                self[index].isOwed = false
+                self[index].isMoved = true
+            case .owed:
+                self[index].isOwed = true
+            }
+        }
+    }
+
+    /// Back to the categories they were in (or "Not sorted").
+    mutating func forgetOwed() {
+        for index in indices { self[index].isOwed = false }
+    }
 
     /// The receipt total, with any difference counted in.
     var totalMinor: Int { reduce(0) { $0 + $1.amountMinor } }
@@ -50,13 +129,18 @@ extension [PlacedItem] {
     var isFarFromTotal: Bool { abs(totalMinor - itemsSum) * 5 > totalMinor }
 
     /// Corrects the total. What the items don't explain is kept as a line of its own, in the category it was in
-    /// or else the largest one.
+    /// or else the largest one. When you get all the items back, you get that back too.
     mutating func setTotal(_ total: Int) {
         let old = first(where: \.isDifference)
-        let category = old != nil ? old?.category : parts.first?.category
+        let category = old != nil ? old?.category : categories.first
+        let isOwed = old?.isOwed ?? (!isEmpty && allSatisfy(\.isOwed))
         removeAll(where: \.isDifference)
         let difference = total - itemsSum
-        if difference != 0 { append(.difference(difference, in: category)) }
+        if difference != 0 {
+            var line = PlacedItem.difference(difference, in: category)
+            line.isOwed = isOwed
+            append(line)
+        }
     }
 
     /// Adds, changes or removes items. When they added up to the total, the total follows. When they didn't, this is
@@ -92,11 +176,12 @@ extension [PlacedItem] {
         return contains(where: \.isDifference) || itemsSum > item.amountMinor
     }
 
-    /// What each category comes to, the largest first. Together the receipt total, once everything is sorted.
+    /// What each category comes to, the largest first. Together with what you get back (`owedMinor`) it is
+    /// the receipt total, once everything is sorted.
     var parts: [(category: MoneyCategory, amountMinor: Int)] {
         var parts: [(category: MoneyCategory, amountMinor: Int)] = []
         for item in self {
-            guard let category = item.category else { continue }
+            guard !item.isOwed, let category = item.category else { continue }
             if let index = parts.firstIndex(where: { $0.category.id == category.id }) {
                 parts[index].amountMinor += item.amountMinor
             } else {
@@ -104,6 +189,12 @@ extension [PlacedItem] {
             }
         }
         parts.sort { $0.amountMinor > $1.amountMinor }
+        // The same when what you get back is less than nothing, or more than was paid.
+        let beyond = filter(\.isOwed).totalMinor - owedMinor
+        if beyond != 0, !parts.isEmpty {
+            parts[0].amountMinor += beyond
+            parts.sort { $0.amountMinor > $1.amountMinor }
+        }
         // A category can't have less than nothing: a discount left alone is taken off the largest one.
         while parts.count > 1, let last = parts.last, last.amountMinor <= 0 {
             parts.removeLast()
@@ -124,7 +215,7 @@ extension Preferences {
 
     static func rememberMovedItems(_ items: [PlacedItem]) {
         var all = itemCategories
-        for item in items where item.isMoved && !item.isDifference && !item.isPart {
+        for item in items where item.isMoved && !item.isDifference && !item.isPart && !item.isOwed {
             guard let category = item.category, !isGift(category), !isTravel(category) else { continue }
             for name in [item.name, item.receiptName] {
                 if let key = name.flatMap(itemKey) { all[key] = category.id.uuidString }

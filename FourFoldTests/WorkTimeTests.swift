@@ -273,7 +273,7 @@ struct UpgradeTests {
             try container.mainContext.save()
         }
         // The container has to stay alive while its context is used.
-        let new = try open(SchemaV14.self, plan: FourFoldMigrationPlan.self)
+        let new = try open(SchemaV15.self, plan: FourFoldMigrationPlan.self)
         try withExtendedLifetime(new) { try check(new.mainContext) }
     }
 

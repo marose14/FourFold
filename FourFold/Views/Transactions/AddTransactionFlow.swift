@@ -78,6 +78,12 @@ struct AddTransactionFlow: View {
     @State var amountText = ""
     /// Each chosen category's part of a divided purchase, as typed ("25 + 12").
     @State var partTexts: [UUID: String] = [:]
+    /// The part of an expense you get back, e.g. what a friend owes you for dinner (see `Owed`).
+    @State var owed = OwedChoice()
+    /// The calculator is open on that part.
+    @State var owedFocused = false
+    /// The calculator leaves little room on the price page (on a small phone).
+    @State var amountPageIsTight = false
     /// Bills start today; other transactions on the date of the last one.
     @State var date = Date.now
     @State var account: Account?
@@ -114,6 +120,7 @@ struct AddTransactionFlow: View {
     /// `TransactionEditor` is open over the summary, and what to do when it has closed.
     @State var showsAllDetails = false
     @State var afterDetails = AfterDetails.stay
+    @State var gettingPaidBack = false
     /// Bills are filled in once the categories and accounts have loaded.
     @State var didPrefill = false
     @State var receipt: ReceiptFile?
@@ -259,7 +266,36 @@ struct AddTransactionFlow: View {
     var isDividing: Bool { chosen.count > 1 }
 
     var split: SplitAmounts {
-        SplitAmounts(categories: chosen, totalText: amountText, partTexts: partTexts, allowsNegative: allowsNegative)
+        SplitAmounts(categories: chosen, totalText: amountText, partTexts: partTexts, allowsNegative: allowsNegative,
+                     owed: usesOwed ? (owedAccount?.name ?? "", owed.text) : nil)
+    }
+
+    /// The accounts for money others owe you, in the currency the expense is paid in.
+    var owedAccounts: [Account] {
+        activeAccounts.filter {
+            ($0.isOwedToMe || $0.id == original?.owedAccountID) && $0.id != account?.id
+                && Money.code(for: $0.currencyCode) == Money.code(for: currency)
+        }
+    }
+
+    var owedAccount: Account? { owed.account(among: owedAccounts) }
+
+    /// Only for an expense that is paid, not a bill, and not for money back.
+    var canGetBack: Bool {
+        kind == .expense && !isTransfer && (isTransaction || isEditing)
+            && !owedAccounts.isEmpty && (Money.parse(amountText) ?? 0) >= 0
+    }
+
+    var usesOwed: Bool { owed.isOn && canGetBack }
+
+    /// What you get back of the expense. nil when what was typed is not a number.
+    var owedMinor: Int? { usesOwed ? owed.amountMinor : 0 }
+
+    /// You can't get back more than you paid.
+    var owedIsWrong: Bool {
+        guard usesOwed else { return false }
+        guard let owedMinor, owedMinor >= 0 else { return true }
+        return Money.parse(amountText).map { owedMinor > $0 } ?? false
     }
 
     /// A negative expense is money back. Not for a bill being set up, or an amount that follows a receipt's items.
@@ -272,7 +308,7 @@ struct AddTransactionFlow: View {
             let split = split
             return split.isReady ? split.total : nil
         }
-        guard let value = Money.parse(amountText), value > 0 || (allowsNegative && value < 0) else { return nil }
+        guard let value = Money.parse(amountText), value > 0 || (allowsNegative && value < 0), !owedIsWrong else { return nil }
         return value
     }
 
@@ -338,7 +374,9 @@ struct AddTransactionFlow: View {
         case .kind: return hasChosenKind
         // A saved transaction without a category can stay that way.
         case .category: return !chosen.isEmpty || original?.chosen.isEmpty == true
-        case .amount: return amountMinor != nil || leavesPriceOpen || (editsItemsTotal && (Money.parse(amountText) ?? 0) > 0)
+        case .amount:
+            return amountMinor != nil || leavesPriceOpen
+                || (editsItemsTotal && (Money.parse(amountText) ?? 0) > 0 && !owedIsWrong)
         case .date: return true
         case .account: return account != nil
         case .toAccount: return toAccount != nil && toAccount?.id != account?.id
@@ -419,10 +457,12 @@ struct AddTransactionFlow: View {
         }
         .onChange(of: isOnAmount, initial: true) {
             amountFocused = isOnAmount && !leavesPriceOpen && (!isDividing || editsItemsTotal)
+            owedFocused = false
         }
         .onChange(of: categories.filter(\.hasSubcategories).map(\.id)) { old, new in
             leave(Set(new).subtracting(old))
         }
+        .onChange(of: owedAccounts.isEmpty) { owedAccountsChanged() }
         .sheet(item: $addingCategory) { request in
             CategoryEditor(kind: request.kind, parent: request.parent)
         }
@@ -443,7 +483,8 @@ struct AddTransactionFlow: View {
             Text(L("How many percent of this income to set aside for giving."))
         }
         .sheet(item: $itemList) { list in
-            ReceiptItemsView(items: items, categories: categories, picked: list.picked, currency: currency,
+            ReceiptItemsView(items: items, categories: categories, picked: list.picked,
+                             owedAccounts: canGetBack ? owedAccounts : [], owedAccount: owedAccount, currency: currency,
                              onMove: move, onTotal: setItemsTotal, onEdit: editItems, onTypeAmounts: typeAmounts)
         }
         .receiptReading(receiptScanner)
@@ -452,6 +493,7 @@ struct AddTransactionFlow: View {
             Button(L("Cancel"), role: .cancel) {}
         }
         .sheet(isPresented: $showsAllDetails, onDismiss: detailsClosed) { allDetails }
+        .sheet(isPresented: $gettingPaidBack) { paidBackPage }
         .onAppear {
             prefillFromBill()
             if account == nil { account = startAccount(for: kind) }

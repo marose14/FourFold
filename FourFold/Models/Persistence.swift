@@ -1,7 +1,9 @@
 import Foundation
 import SwiftData
 
-/// Version 14 (current): adds `ShiftType.sortOrder` (the order you put your shift types in).
+/// Version 15 (current): adds `Account.isOwedToMe`, and `MoneyTransaction.owedMinor` / `repaysRaw`
+/// (money you paid for others and get back, see `Owed`).
+/// Version 14 (frozen in `SchemaV14.swift`): adds `ShiftType.sortOrder` (the order you put your shift types in).
 /// Version 13 (frozen in `SchemaV13.swift`): adds `ShiftType.symbol` (the icon of a shift type).
 /// Version 12 (frozen in `SchemaV12.swift`): adds `WorkPay`, `ShiftType` and `WorkShift` (work time tracking, in the `WorkTime` folder).
 /// Version 11 (frozen in `SchemaV11.swift`): adds how often a `RecurringBill` comes (`everyCount`, `everyUnitRaw`, `scheduleSetAt`).
@@ -20,10 +22,10 @@ import SwiftData
 /// (`MoneyTransaction.givePercent` and `MoneyCategory.isGiving`; see `Giving`).
 ///
 /// When you change the models again: copy the live model classes, frozen, into a new
-/// `SchemaV14.swift` (nested, like `SchemaV11.swift`), add `SchemaV15` pointing to the live classes
-/// here, and add a stage from V14 to V15 to `FourFoldMigrationPlan`.
-enum SchemaV14: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(14, 0, 0) }
+/// `SchemaV15.swift` (nested, like `SchemaV11.swift`), add `SchemaV16` pointing to the live classes
+/// here, and add a stage from V15 to V16 to `FourFoldMigrationPlan`.
+enum SchemaV15: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(15, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [Account.self, MoneyCategory.self, MoneyTransaction.self, CategorySplit.self, Budget.self,
@@ -35,9 +37,9 @@ enum SchemaV14: VersionedSchema {
 enum FourFoldMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
         [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self, SchemaV9.self,
-         SchemaV10.self, SchemaV11.self, SchemaV12.self, SchemaV13.self, SchemaV14.self]
+         SchemaV10.self, SchemaV11.self, SchemaV12.self, SchemaV13.self, SchemaV14.self, SchemaV15.self]
     }
-    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8, v8ToV9, v9ToV10, v10ToV11, v11ToV12, v12ToV13, v13ToV14] }
+    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8, v8ToV9, v9ToV10, v10ToV11, v11ToV12, v12ToV13, v13ToV14, v14ToV15] }
 
     /// Only adds a field with a default value (budgets start as not archived).
     static let v1ToV2 = MigrationStage.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)
@@ -65,11 +67,13 @@ enum FourFoldMigrationPlan: SchemaMigrationPlan {
     static let v12ToV13 = MigrationStage.lightweight(fromVersion: SchemaV12.self, toVersion: SchemaV13.self)
     /// Only adds a field with a default value (existing shift types stay in the order they were made).
     static let v13ToV14 = MigrationStage.lightweight(fromVersion: SchemaV13.self, toVersion: SchemaV14.self)
+    /// Only adds fields with default values (nothing is owed to you yet).
+    static let v14ToV15 = MigrationStage.lightweight(fromVersion: SchemaV14.self, toVersion: SchemaV15.self)
 }
 
 enum Persistence {
     static func makeContainer(inMemory: Bool = false) -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV14.self)
+        let schema = Schema(versionedSchema: SchemaV15.self)
         // `groupContainer: .none` keeps the database in the app's own folder. Without it, SwiftData moves to the app group
         // (which is only for `SharedReceipts`) and starts with an empty database there.
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, groupContainer: .none)

@@ -57,7 +57,7 @@ enum Stats {
             let giving = includeGiving ? 0 : Giving.change(by: t)
             switch t.kind {
             case .income: income += t.amountMinor - giving
-            case .expense: expenses += t.amountMinor + giving
+            case .expense: expenses += t.spentMinor + giving
             case .transfer: break
             }
         }
@@ -118,7 +118,7 @@ enum Stats {
                                    includeGiving: Bool = true) -> [CategorySlice] {
         var sums: [String: CategorySlice] = [:]
         for t in transactions where t.kind == .expense && isInside(t.date, interval) {
-            for part in t.categoryParts where includeGiving || !Giving.isGiving(part.category) {
+            for part in t.categoryParts where part.amountMinor != 0 && (includeGiving || !Giving.isGiving(part.category)) {
                 let key = part.category?.root.id.uuidString ?? "uncategorized"
                 let amount = (sums[key]?.amountMinor ?? 0) + part.amountMinor
                 if let root = part.category?.root {
@@ -142,7 +142,7 @@ enum Stats {
         guard let parentID = parent.categoryID else { return [] }
         var sums: [String: (name: String, id: UUID?, amount: Int)] = [:]
         for t in transactions where t.kind == .expense && isInside(t.date, interval) {
-            for part in t.categoryParts where includeGiving || !Giving.isGiving(part.category) {
+            for part in t.categoryParts where part.amountMinor != 0 && (includeGiving || !Giving.isGiving(part.category)) {
                 guard let category = part.category, category.root.id == parentID else { continue }
                 let isParent = category.parent == nil
                 let key = isParent ? "other" : category.id.uuidString

@@ -13,9 +13,12 @@ extension ModelContext {
     }
 
     /// The account and every transaction in it, transfers to and from it included
-    /// (which changes the balance of the accounts in `transferPartners`).
+    /// (which changes the balance of the accounts in `transferPartners`). Expenses in other accounts with a part you
+    /// were to get back into this one are kept, as your own spending.
     func remove(_ account: Account) {
-        let all = Set((account.transactions ?? []) + (account.incomingTransfers ?? []))
+        let own = account.transactions ?? [], incoming = account.incomingTransfers ?? []
+        for expense in incoming where expense.kind == .expense { expense.keepAsOwn(in: self) }
+        let all = Set(own + incoming.filter { $0.kind != .expense })
         for transaction in all { remove(transaction) }
         delete(account)
     }
@@ -43,7 +46,8 @@ extension ModelContext {
 extension Account {
     /// The other accounts money was moved to or from, by name.
     var transferPartners: [Account] {
-        let partners = (transactions ?? []).compactMap(\.toAccount) + (incomingTransfers ?? []).compactMap(\.account)
+        let partners = (transactions ?? []).compactMap(\.toAccount)
+            + (incomingTransfers ?? []).filter { $0.kind == .transfer }.compactMap(\.account)
         return Set(partners).subtracting([self]).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }

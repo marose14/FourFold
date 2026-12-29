@@ -75,6 +75,8 @@ enum Giving {
 enum Preferences {
     /// True once the welcome is done and the categories and accounts are there (also read in `LanguageSetting`).
     static let hasStartedKey = "hasSeededDefaults"
+    /// The account for money others owe you has been added, so it isn't added again (see `SeedData.addOwedAccountOnce`).
+    static let hasOwedAccountKey = "hasOwedAccount"
     /// Default share of an income to give, in percent.
     static let defaultGivePercentKey = "defaultGivePercent"
     static let defaultGivePercent: Double = 10

@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 /// Tab 2: all accounts in their sections (`AccountGroup`), the total,
-/// and what is in the gift bucket.
+/// what is in the gift bucket, and what others owe you.
 struct AccountsView: View {
     @Query(sort: [SortDescriptor(\Account.sortOrder), SortDescriptor(\Account.name)])
     private var accounts: [Account]
@@ -16,6 +16,9 @@ struct AccountsView: View {
     private var visible: [Account] {
         accounts.filter { showArchived || !$0.isArchived }
     }
+    /// Money others owe you has its own card, below the gift bucket.
+    private var tiles: [Account] { visible.filter { !$0.isOwedToMe } }
+    private var owedAccounts: [Account] { visible.filter(\.isOwedToMe) }
 
     var body: some View {
         let counted = Account.counted(accounts)
@@ -44,11 +47,11 @@ struct AccountsView: View {
                                 .padding(.top, -Spacing.s)
                         }
 
-                        if visible.isEmpty {
+                        if tiles.isEmpty {
                             emptyState
                         } else {
                             ForEach(AccountGroup.allCases) { group in
-                                let items = visible.filter { $0.type.group == group }
+                                let items = tiles.filter { $0.type.group == group }
                                 if !items.isEmpty {
                                     TileSection(title: group.title, items: items, onMove: { account, target in
                                         context.move(account, to: target, in: accounts)
@@ -59,8 +62,11 @@ struct AccountsView: View {
                             }
                         }
 
-                        summary
-                            .padding(.top, Spacing.s)
+                        VStack(spacing: Spacing.m) {
+                            summary
+                            ForEach(owedAccounts) { owedCard(for: $0) }
+                        }
+                        .padding(.top, Spacing.s)
                     }
                     .padding(.horizontal, Spacing.screen)
                     .padding(.bottom, Spacing.l)
@@ -101,11 +107,13 @@ struct AccountsView: View {
     /// Transfers go with the account, which changes the balance of the account on the other side. Say which ones.
     private var deleteWarning: String {
         let others = pendingDelete?.transferPartners ?? []
+        let keepsExpenses = (pendingDelete?.incomingTransfers ?? []).contains { $0.kind == .expense && $0.movedMinor != 0 }
+        let kept = keepsExpenses ? " " + L("Expenses you were getting some of back are kept, and count fully as your own spending.") : ""
         guard !others.isEmpty else {
-            return L("All transactions in this account are deleted too. Tip: archive the account instead to keep its history.")
+            return L("All transactions in this account are deleted too. Tip: archive the account instead to keep its history.") + kept
         }
         let names = others.map(\.name).formatted(.list(type: .and).locale(LanguageSetting.shared.locale))
-        return L("All transactions in this account are deleted too. That includes transfers to and from \(names), so the balance there changes as well. Tip: archive the account instead to keep its history.")
+        return L("All transactions in this account are deleted too. That includes transfers to and from \(names), so the balance there changes as well. Tip: archive the account instead to keep its history.") + kept
     }
 
     // MARK: Parts
@@ -133,14 +141,32 @@ struct AccountsView: View {
         }
         .buttonStyle(PressableStyle())
         .tileOutline(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
-        .contextMenu {
-            Button(L("Edit"), systemImage: "pencil") { sheet = .edit(account) }
-            Button(account.isArchived ? L("Unarchive") : L("Archive"), systemImage: "archivebox") {
-                account.isArchived.toggle()
-                context.saveOrWarn()
-            }
-            Button(L("Delete"), systemImage: "trash", role: .destructive) { pendingDelete = account }
+        .contextMenu { menu(for: account) }
+    }
+
+    private func owedCard(for account: Account) -> some View {
+        let year = Stats.year(containing: .now)
+        let paidBack = account.allTransactions
+            .filter { year.contains($0.date) }
+            .reduce(0) { $0 + max(-$1.signedAmount(for: account), 0) }
+
+        return NavigationLink(value: account) {
+            OwedCard(account: account, balance: account.balanceMinor, paidBackThisYear: paidBack)
         }
+        .buttonStyle(PressableStyle())
+        .tileOutline(RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
+        .contextMenu { menu(for: account) }
+    }
+
+    /// Hold an account to change it.
+    @ViewBuilder
+    private func menu(for account: Account) -> some View {
+        Button(L("Edit"), systemImage: "pencil") { sheet = .edit(account) }
+        Button(account.isArchived ? L("Unarchive") : L("Archive"), systemImage: "archivebox") {
+            account.isArchived.toggle()
+            context.saveOrWarn()
+        }
+        Button(L("Delete"), systemImage: "trash", role: .destructive) { pendingDelete = account }
     }
 
     private var emptyState: some View {
@@ -182,7 +208,7 @@ struct AccountTile: View {
     var isSelected: Bool = false
 
     var body: some View {
-        IconTile(symbol: account.type.symbol,
+        IconTile(symbol: account.symbol,
                  title: account.name,
                  subtitle: Money.format(account.balanceMinor, currency: account.currencyCode),
                  tint: Color(hex: account.colorHex),
@@ -250,6 +276,8 @@ enum AccountsSheet: Identifiable {
 struct AccountDetailView: View {
     let account: Account
 
+    /// Read in `body` so the page updates when a transaction is added or removed; `account` alone doesn't tell.
+    @Query private var transactions: [MoneyTransaction]
     @Environment(\.modelContext) private var context
     @State private var editingAccount = false
     @State private var editingTransaction: MoneyTransaction?
@@ -258,6 +286,7 @@ struct AccountDetailView: View {
     @State private var showUncheckedOnly = false
     /// Asks before ticking (true) or unticking (false) every transaction.
     @State private var confirmingMarkAll: Bool?
+    @State private var gettingPaidBack = false
 
     private var currency: String { account.currencyCode }
 
@@ -289,10 +318,11 @@ struct AccountDetailView: View {
     }
 
     var body: some View {
+        let _ = transactions.count
         List {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(account.type.title.uppercased())
+                    Text((account.isOwedToMe ? L("Others owe you") : account.type.title).uppercased())
                         .font(.caption)
                         .tracking(1)
                         .foregroundStyle(.secondary)
@@ -312,15 +342,20 @@ struct AccountDetailView: View {
                 .padding(.vertical, 6)
             }
 
+            if account.isOwedToMe {
+                waitingSection
+            }
+
             let all = account.allTransactions
             let unchecked = all.filter { !isChecked($0) }
 
-            if !all.isEmpty {
+            // Money others owe you has no statement to check against.
+            if !all.isEmpty && !account.isOwedToMe {
                 checkingSection(all: all, unchecked: unchecked)
             }
 
             Section {
-                let items = showUncheckedOnly ? unchecked : all
+                let items = showUncheckedOnly && !account.isOwedToMe ? unchecked : all
                 if all.isEmpty {
                     Text("No transactions yet").foregroundStyle(.secondary)
                 } else if items.isEmpty {
@@ -329,7 +364,9 @@ struct AccountDetailView: View {
                 ForEach(items) { t in
                     let checked = isChecked(t)
                     HStack(spacing: Spacing.xs) {
-                        CheckButton(isChecked: checked) { toggle(t) }
+                        if !account.isOwedToMe {
+                            CheckButton(isChecked: checked) { toggle(t) }
+                        }
                         Button {
                             editingTransaction = t
                         } label: {
@@ -338,19 +375,23 @@ struct AccountDetailView: View {
                         .buttonStyle(.plain)
                     }
                     .swipeActions(edge: .leading) {
-                        Button {
-                            toggle(t)
-                        } label: {
-                            Label(checked ? L("Uncheck") : L("Check"), systemImage: checked ? "circle" : "checkmark.circle")
+                        if !account.isOwedToMe {
+                            Button {
+                                toggle(t)
+                            } label: {
+                                Label(checked ? L("Uncheck") : L("Check"), systemImage: checked ? "circle" : "checkmark.circle")
+                            }
+                            .tint(checked ? Theme.slateLight : Theme.incomeArc)
                         }
-                        .tint(checked ? Theme.slateLight : Theme.incomeArc)
                     }
                     .contextMenu {
-                        Button(L("Check everything up to this date"), systemImage: "checkmark.circle") {
-                            checkAll(upTo: t.date)
-                        }
-                        Button(L("Uncheck everything from this date"), systemImage: "circle") {
-                            uncheckAll(from: t.date)
+                        if !account.isOwedToMe {
+                            Button(L("Check everything up to this date"), systemImage: "checkmark.circle") {
+                                checkAll(upTo: t.date)
+                            }
+                            Button(L("Uncheck everything from this date"), systemImage: "circle") {
+                                uncheckAll(from: t.date)
+                            }
                         }
                     }
                 }
@@ -358,7 +399,7 @@ struct AccountDetailView: View {
                 HStack {
                     Text("Transactions")
                     Spacer()
-                    if !all.isEmpty {
+                    if !all.isEmpty && !account.isOwedToMe {
                         transactionsMenu
                     }
                 }
@@ -400,6 +441,40 @@ struct AccountDetailView: View {
         .opensTransaction($editingTransaction)
         .fullScreenCover(isPresented: $addingTransaction) {
             AddTransactionFlow(presetAccount: account)
+        }
+        .sheet(isPresented: $gettingPaidBack) { PaidBackView(account: account) }
+    }
+
+    // MARK: Getting paid back
+
+    /// What you haven't got back yet, and the button for when you have.
+    @ViewBuilder
+    private var waitingSection: some View {
+        let waiting = Owed.waiting(in: account)
+        Section {
+            if waiting.isEmpty {
+                Text("Nobody owes you anything right now.").foregroundStyle(.secondary)
+            } else {
+                Button {
+                    gettingPaidBack = true
+                } label: {
+                    Label("I got paid back", systemImage: "arrow.uturn.backward")
+                        .font(.body.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                }
+                .listRowBackground(Theme.green)
+                .foregroundStyle(Theme.ink)
+                ForEach(waiting) { item in
+                    Button { editingTransaction = item.transaction } label: { OwedItemRow(item: item, currency: currency) }
+                        .buttonStyle(.plain)
+                }
+            }
+        } header: {
+            Text("Not paid back yet")
+        } footer: {
+            if waiting.isEmpty {
+                Text("When you pay for someone else, tap “I get some of this back” under the price of the expense.")
+            }
         }
     }
 

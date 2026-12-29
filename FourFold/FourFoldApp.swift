@@ -47,8 +47,10 @@ struct RootView: View {
         .preferredColorScheme(.light)   // the design is light-only for now
         .task {
             context.clearLeftovers()
+            addOwedAccount()
             showSharedReceipt()
         }
+        .onChange(of: hasSeededDefaults) { addOwedAccount() }
         // The share extension opens the app when a receipt is waiting. If that failed, opening it yourself works too.
         .onOpenURL { _ in showSharedReceipt() }
         .onChange(of: scenePhase) { _, phase in
@@ -76,6 +78,12 @@ extension RootView {
             }
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+
+    /// For those who had the app before this account was one of the first ones, or started from a backup without it.
+    private func addOwedAccount() {
+        guard hasSeededDefaults else { return }
+        if SeedData.addOwedAccountOnce(in: context) { context.saveOrWarn() }
     }
 
     private func showSharedReceipt() {

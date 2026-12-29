@@ -82,6 +82,23 @@ enum Money {
         return NSDecimalNumber(decimal: rounded).intValue
     }
 
+    /// `total` divided in the same proportions as `parts`. The øre left over by rounding go to the largest ones,
+    /// so it always adds up. When it is what the parts come to, they stay as they are.
+    static func divide(_ total: Int, like parts: [Int]) -> [Int] {
+        let sum = parts.reduce(0, +)
+        guard sum != 0, sum != total else { return parts }
+        var result = parts.map { Int((Double(total) * Double($0) / Double(sum)).rounded(.towardZero)) }
+        var rest = total - result.reduce(0, +)
+        let largestFirst = parts.indices.sorted { (abs(parts[$0]), $1) > (abs(parts[$1]), $0) }
+        var next = 0
+        while rest != 0 {
+            result[largestFirst[next % largestFirst.count]] += rest.signum()
+            rest -= rest.signum()
+            next += 1
+        }
+        return result
+    }
+
     /// Minor units as a machine-readable decimal string for CSV: "1234.50"
     static func csvString(_ minor: Int) -> String {
         let sign = minor < 0 ? "-" : ""

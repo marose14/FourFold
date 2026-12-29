@@ -11,12 +11,12 @@ import UniformTypeIdentifiers
 // Amounts are in minor units (øre): 12345 = kr 123,45.
 
 struct BackupFile: Codable {
-    static let currentVersion = 6
+    static let currentVersion = 7
 
     var format: String = "fourfold-backup"
     /// 2 added the giving fields (`isGiving`, `givePercent`); 3 added `splits` on transactions;
     /// 4 added `bills` and the bill fields on transactions; 5 added `receipt` on transactions;
-    /// 6 added `workTime`.
+    /// 6 added `workTime`; 7 added money you get back (`isOwedToMe`, `owedMinor`, `repays`).
     /// Older backups still import (the newer fields are optional).
     var schemaVersion: Int = BackupFile.currentVersion
     var exportedAt: Date = Date()
@@ -49,6 +49,8 @@ struct AccountDTO: Codable {
     var sortOrder: Int
     var notes: String
     var createdAt: Date
+    /// Holds what you paid for others until you get it back.
+    var isOwedToMe: Bool? = nil
 }
 
 struct CategoryDTO: Codable {
@@ -91,6 +93,10 @@ struct TransactionDTO: Codable {
     var billID: UUID? = nil
     var billDueDate: Date? = nil
     var receipt: ReceiptDTO? = nil
+    /// Expenses: the part you get back, which is in `toAccountID`.
+    var owedMinor: Int? = nil
+    /// Repayments: what the money was for, "<id>=<amount>;…".
+    var repays: String? = nil
 }
 
 /// The receipt of a transaction. The picture or PDF is stored as base64 text.
@@ -202,7 +208,8 @@ enum BackupService {
                        institution: $0.institution, creditLimitMinor: $0.creditLimitMinor,
                        interestRate: $0.interestRate, colorHex: $0.colorHex,
                        includeInTotals: $0.includeInTotals, isArchived: $0.isArchived,
-                       sortOrder: $0.sortOrder, notes: $0.notes, createdAt: $0.createdAt)
+                       sortOrder: $0.sortOrder, notes: $0.notes, createdAt: $0.createdAt,
+                       isOwedToMe: $0.isOwedToMe ? true : nil)
         }
         file.categories = categories.map {
             CategoryDTO(id: $0.id, name: $0.name, kind: $0.kindRaw, symbol: $0.symbol, colorHex: $0.colorHex,
@@ -224,7 +231,9 @@ enum BackupService {
                            billID: $0.billID, billDueDate: $0.billDueDate,
                            receipt: $0.receipt.map {
                                ReceiptDTO(id: $0.id, kind: $0.kindRaw, data: $0.data, createdAt: $0.createdAt)
-                           })
+                           },
+                           owedMinor: $0.owedMinor == 0 ? nil : $0.owedMinor,
+                           repays: $0.repaysRaw.isEmpty ? nil : $0.repaysRaw)
         }
         file.budgets = budgets.map {
             BudgetDTO(id: $0.id, name: $0.name, amountMinor: $0.amountMinor, period: $0.periodRaw,
@@ -287,7 +296,7 @@ enum BackupService {
             return s
         }
 
-        var lines = ["date,kind,amount,currency,account,to_account,category,parent_category,payee,note,id"]
+        var lines = ["date,kind,amount,currency,account,to_account,category,parent_category,payee,note,id,to_account_amount"]
         for t in transactions {
             let row = [
                 dateFormatter.string(from: t.date),
@@ -304,7 +313,9 @@ enum BackupService {
                 t.isSplit ? "" : (t.category?.parent?.name ?? ""),
                 t.payee,
                 t.note,
-                t.id.uuidString
+                t.id.uuidString,
+                // All of a transfer, or the part of an expense you get back.
+                t.movedMinor == 0 ? "" : Money.csvString(t.movedMinor)
             ].map(field)
             lines.append(row.joined(separator: ","))
         }
@@ -364,6 +375,7 @@ enum BackupService {
             a.sortOrder = dto.sortOrder
             a.notes = dto.notes
             a.createdAt = dto.createdAt
+            a.isOwedToMe = dto.isOwedToMe ?? false
             summary.accounts += 1
         }
 
@@ -417,6 +429,8 @@ enum BackupService {
             t.isCheckedOnToAccount = dto.isCheckedOnToAccount ?? false
             t.billID = dto.billID
             t.billDueDate = dto.billDueDate
+            t.owedMinor = dto.owedMinor ?? 0
+            t.repaysRaw = dto.repays ?? ""
             t.account = dto.accountID.flatMap { accounts[$0] }
             t.toAccount = dto.toAccountID.flatMap { accounts[$0] }
             t.category = dto.categoryID.flatMap { categories[$0] }

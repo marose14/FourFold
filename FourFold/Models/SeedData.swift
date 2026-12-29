@@ -52,6 +52,7 @@ enum SeedData {
         ("Credit card", "Kredittkort"),
         ("Savings account", "Sparekonto"),
         ("Student loan", "Studielån"),
+        (owedAccountName, "Utleggskonto"),
         // -----
         ("Everyday account", "Brukskonto"),
         ("Buffer savings", "Bufferkonto"),
@@ -100,6 +101,28 @@ enum SeedData {
             account.name = name
         }
         context.saveOrWarn()
+    }
+
+    /// The account for what you pay for others and get back (see `Owed`).
+    private static let owedAccountName = "Owed to me"
+
+    /// Adds that account once, for those who used the app before it was there. If you delete it, it stays away.
+    /// The caller saves.
+    /// - Returns: whether it was added.
+    @discardableResult
+    static func addOwedAccountOnce(in context: ModelContext, preferences: UserDefaults = .standard) -> Bool {
+        guard !preferences.bool(forKey: Preferences.hasOwedAccountKey),
+              let accounts = try? context.fetch(FetchDescriptor<Account>()) else { return false }
+        preferences.set(true, forKey: Preferences.hasOwedAccountKey)
+        guard !accounts.contains(where: \.isOwedToMe) else { return false }
+        insertOwedAccount(into: context, sortOrder: (accounts.map(\.sortOrder).max() ?? -1) + 1)
+        return true
+    }
+
+    private static func insertOwedAccount(into context: ModelContext, sortOrder: Int) {
+        let account = Account(name: name(owedAccountName), type: .other, colorHex: "8587B0", sortOrder: sortOrder)
+        account.isOwedToMe = true
+        context.insert(account)
     }
 
     /// The accounts to start with, by their English name.
@@ -170,6 +193,7 @@ enum SeedData {
                 context.insert(MortgageGroup(name: account.name, accountID: account.id, categoryID: loanCategory?.id))
             }
         }
+        insertOwedAccount(into: context, sortOrder: defaultAccounts.count)
     }
 
     /// Creates a category for a trip, e.g. "England 2026", with its own set of sub-categories.

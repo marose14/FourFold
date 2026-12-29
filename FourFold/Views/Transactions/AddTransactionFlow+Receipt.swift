@@ -33,6 +33,7 @@ extension AddTransactionFlow {
             setKind(.expense)
             chosen = []
             partTexts = [:]
+            owed = OwedChoice()
             openedParent = nil
             amountText = ""
             payee = ""
@@ -81,15 +82,22 @@ extension AddTransactionFlow {
         go(to: chosen.isEmpty ? .category : (amountMinor == nil ? .amount : .summary))
     }
 
-    /// One category per kind of item, each with what its items come to.
+    /// One category per kind of item, each with what its items come to, and the items you get back in the account
+    /// for that. When only an amount to get back was typed, each category pays its share of it.
     func divideByItems() {
         let parts = items.parts
-        chosen = parts.map(\.category)
+        chosen = items.categories
+        if items.hasOwed {
+            owed = OwedChoice(isOn: true, text: Money.editableString(items.owedMinor), account: owed.account)
+        }
         amountText = Money.editableString(items.totalMinor)
         followsItems = true
         typesAmounts = false
-        partTexts = parts.count < 2 ? [:] : Dictionary(uniqueKeysWithValues: parts.map {
-            ($0.category.id, Money.editableString($0.amountMinor))
+        let amounts = parts.map(\.amountMinor)
+        let back = items.hasOwed || owedIsWrong ? 0 : owedMinor ?? 0   // the items' own are not in `parts`
+        let own = back == 0 ? amounts : Money.divide(max(amounts.reduce(0, +) - back, 0), like: amounts)
+        partTexts = parts.count < 2 ? [:] : Dictionary(uniqueKeysWithValues: zip(parts, own).map {
+            ($0.category.id, Money.editableString($1))
         })
     }
 
@@ -98,7 +106,7 @@ extension AddTransactionFlow {
     func sortItemsIntoChosen() -> Bool {
         guard !items.isEmpty, !typesAmounts, kind == .expense, !isTransfer else { return false }
         let picked = chosen
-        let current = before?.chosen ?? items.compactMap(\.category)
+        let current = before?.chosen ?? items.categories
         if Set(picked.map(\.id)) == Set(current.map(\.id)) {
             divideByItems()
             return false
@@ -106,7 +114,8 @@ extension AddTransactionFlow {
         items.keep(in: picked)
         divideByItems()
         go(to: .summary)
-        let empty = picked.filter { category in !items.contains { $0.category?.id == category.id } }
+        let used = Set(items.filter { !$0.isOwed }.compactMap(\.category?.id) + items.categories.map(\.id))
+        let empty = picked.filter { !used.contains($0.id) }
         if !items.unsorted.isEmpty || !empty.isEmpty {
             // The new ones on top, where there is something to do.
             itemList = ItemList(picked: empty + picked.filter { category in !empty.contains { $0.id == category.id } })
@@ -117,18 +126,24 @@ extension AddTransactionFlow {
     /// From the item list: type what each category gets, starting with what its items come to.
     func typeAmounts(for categories: [MoneyCategory]) {
         change(.amount)
+        // A single category had the whole amount, so it has no box of its own yet.
+        if chosen.count == 1, let only = category, let amountMinor {
+            partTexts[only.id] = Money.editableString(amountMinor - (owedMinor ?? 0))
+        }
         chosen = categories
         followsItems = false
         typesAmounts = true
     }
 
-    func setItemsTotal(_ total: Int) {
-        items.setTotal(total)
-        divideByItems()
-    }
+    func setItemsTotal(_ total: Int) { changeItems { $0.setTotal(total) } }
 
-    func editItems(_ change: (inout [PlacedItem]) -> Void) {
-        items.edit(change)
+    func editItems(_ change: (inout [PlacedItem]) -> Void) { changeItems { $0.edit(change) } }
+
+    private func changeItems(_ change: (inout [PlacedItem]) -> Void) {
+        let hadOwed = items.hasOwed
+        change(&items)
+        // The last one you got back was moved away.
+        if hadOwed, !items.hasOwed { owed = OwedChoice(account: owed.account) }
         divideByItems()
     }
 
@@ -137,15 +152,21 @@ extension AddTransactionFlow {
         guard !items.isEmpty, !isTransfer else { return }
         let typed = amountMinor ?? Money.parse(amountText) ?? 0
         if typed > 0, typed != items.totalMinor { items.setTotal(typed) }
-        if followsItems { divideByItems() }
+        guard followsItems else { return }
+        // Another amount to get back was typed (or none), so it is no longer those items.
+        if items.hasOwed, !owedIsWrong, owedMinor != items.owedMinor { items.forgetOwed() }
+        divideByItems()
     }
 
-    func move(_ moved: [PlacedItem], to category: MoneyCategory) {
-        let ids = Set(moved.map(\.id))
-        for index in items.indices where ids.contains(items[index].id) {
-            items[index].category = category
-            items[index].isMoved = true
-        }
-        divideByItems()
+    func move(_ moved: [PlacedItem], to place: ItemPlace) {
+        // An expense has one account for what you get back, so the items already there come along.
+        if case .owed(let account) = place { owed.account = account }
+        changeItems { $0.move(moved, to: place) }
+    }
+
+    /// The expense is paid from an account that nothing can be owed to you in (e.g. another currency).
+    func owedAccountsChanged() {
+        guard followsItems, items.hasOwed, owedAccounts.isEmpty else { return }
+        changeItems { $0.forgetOwed() }
     }
 }

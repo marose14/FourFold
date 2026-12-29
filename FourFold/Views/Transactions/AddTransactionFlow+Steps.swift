@@ -110,7 +110,9 @@ extension AddTransactionFlow {
 
     var amountStep: some View {
         // When dividing, the TOTAL row takes the title's place, leaving room for the category boxes.
-        StepPage(title: isDividing && !leavesPriceOpen && !editsItemsTotal ? nil : (kind == .income || isTransfer ? L("Amount") : L("Price")),
+        // So does the button for what you get back, when the calculator leaves little room (iPhone SE).
+        let hidesTitle = (isDividing && !leavesPriceOpen && !editsItemsTotal) || (amountPageIsTight && canGetBack)
+        return StepPage(title: hidesTitle ? nil : (kind == .income || isTransfer ? L("Amount") : L("Price")),
                  titleInset: kind == .income && !isTransfer ? Spacing.m : 0) {
             VStack(spacing: Spacing.s) {
                 if isBillSetup {
@@ -121,6 +123,7 @@ extension AddTransactionFlow {
                 } else if isDividing && !editsItemsTotal {
                     SplitAmountsEditor(totalText: $amountText, partTexts: $partTexts,
                                        categories: chosen, currency: currency, allowsNegative: allowsNegative,
+                                       owed: canGetBack ? $owed : nil, owedAccounts: owedAccounts,
                                        isOpen: isOnAmount)
                         .padding(.top, kind == .income ? Spacing.m : 0)   // below GIVE AWAY
                 } else {
@@ -128,9 +131,11 @@ extension AddTransactionFlow {
                 }
             }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.height < 200 } action: { amountPageIsTight = $0 }
         .onChange(of: amountFocused) { _, focused in
             // The calculator's own DONE is enough when only the price is being changed.
-            if !focused, before != nil, step == .amount, !isBillSetup, kind == .expense { forward() }
+            // Not when there is also a part you get back to look at.
+            if !focused, before != nil, step == .amount, !isBillSetup, kind == .expense, !owed.isOn { forward() }
         }
     }
 
@@ -187,29 +192,97 @@ extension AddTransactionFlow {
     /// so that the top of the page is never pushed up under the clock.
     private var singleAmount: some View {
         GeometryReader { space in
-            ScrollView {
-                VStack(spacing: 0) {
-                    Spacer(minLength: Spacing.xs)
-                    AmountField(text: $amountText,
-                                currencySymbol: Money.symbol(for: currency),
-                                focused: $amountFocused)
-                    if (amountMinor ?? 0) < 0 {
-                        MoneyBackNote()
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, Spacing.xl)
-                            .padding(.top, Spacing.m)
+            ScrollViewReader { scroller in
+                singleAmountScroll(height: space.size.height)
+                    // On a small phone the box would otherwise open below the edge.
+                    .onChange(of: [owedFocused ? 1 : 0, space.size.height]) {
+                        guard owedFocused else { return }
+                        withAnimation(.easeOut(duration: 0.2)) { scroller.scrollTo("owed", anchor: .bottom) }
                     }
-                    if kind == .income && !isTransfer {
-                        givingSplit(giveLabel: L("Give away"))
-                            .padding(.top, Spacing.l)
-                    }
-                    Spacer(minLength: Spacing.xs)
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, minHeight: space.size.height)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    private func singleAmountScroll(height: CGFloat) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                Spacer(minLength: amountPageIsTight ? 0 : Spacing.xs)
+                AmountField(text: $amountText,
+                            currencySymbol: Money.symbol(for: currency),
+                            focused: $amountFocused)
+                if (amountMinor ?? 0) < 0 {
+                    MoneyBackNote()
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, Spacing.xl)
+                        .padding(.top, Spacing.m)
+                }
+                if kind == .income && !isTransfer {
+                    givingSplit(giveLabel: L("Give away"))
+                        .padding(.top, Spacing.l)
+                }
+                if canGetBack {
+                    owedPart
+                        .padding(.top, amountPageIsTight ? Spacing.xs : Spacing.m)
+                        .padding(.horizontal, Spacing.m)
+                        .id("owed")
+                }
+                Spacer(minLength: amountPageIsTight ? 0 : Spacing.xs)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: height)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    /// I GET SOME OF THIS BACK, or the box for how much once it is tapped.
+    @ViewBuilder
+    private var owedPart: some View {
+        if owed.isOn {
+            VStack(spacing: Spacing.xxs) {
+                OwedRow(owed: $owed, accounts: owedAccounts, currency: currency, isFocused: $owedFocused)
+                HStack(spacing: Spacing.m) {
+                    let note = owedNote
+                    Text(note.text)
+                        .font(AppFont.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(note.isWarning ? Theme.warningText : Theme.ink.opacity(0.7))
+                        .lineLimit(2)
+                    Spacer(minLength: 0)
+                    owedShortcut(L("Half")) { ($0 + 1) / 2 }
+                    owedShortcut(L("All of it")) { $0 }
+                }
+                .padding(.horizontal, Spacing.s)
+            }
+        } else {
+            OwedPill {
+                withAnimation(.easeOut(duration: 0.2)) { owed.isOn = true }
+                owedFocused = true
+                amountFocused = false
+            }
+        }
+    }
+
+    private var owedNote: (text: String, isWarning: Bool) {
+        guard let back = owedMinor, back >= 0 else { return (L("Not a number"), true) }
+        guard let price = Money.parse(amountText), price > 0 else { return (L("Type the whole price above"), false) }
+        if back > price { return (L("That is more than the price"), true) }
+        if back == 0 { return (L("How much do you get back?"), false) }
+        return (L("Your share: \(Money.format(price - back, currency: currency, decimals: true))"), false)
+    }
+
+    private func owedShortcut(_ title: String, part: @escaping (Int) -> Int) -> some View {
+        Button {
+            if let price = Money.parse(amountText), price > 0 { owed.text = Money.editableString(part(price)) }
+        } label: {
+            Text(title)
+                .font(AppFont.caption)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, Spacing.s)
+                .frame(minHeight: 32)
+                .background(Theme.beige, in: Capsule())
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
     }
 
     /// GIVE AWAY 10% ✎, tap to change the percent for this income.

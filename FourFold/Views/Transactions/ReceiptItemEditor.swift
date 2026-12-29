@@ -20,6 +20,8 @@ struct ReceiptItemEditor: View {
     let task: ReceiptItemTask
     /// The categories to choose from.
     let options: [MoneyCategory]
+    /// Where items you get back go. nil when that can't be chosen.
+    let owedAccount: Account?
     let currency: String
     /// The item, or both parts of a split one.
     var onSave: ([PlacedItem]) -> Void
@@ -28,15 +30,18 @@ struct ReceiptItemEditor: View {
     @State private var name: String
     @State private var amountText: String
     @State private var amountFocused = false
-    @State private var categoryID: UUID?
+    /// The category, or `owedAccount`.
+    @State private var placeID: UUID?
     @State private var isDiscount: Bool
     /// The second part of a split item. It gets what the first one leaves.
     @State private var restName: String
-    @State private var restCategoryID: UUID?
+    @State private var restPlaceID: UUID?
 
-    init(task: ReceiptItemTask, options: [MoneyCategory], currency: String, onSave: @escaping ([PlacedItem]) -> Void) {
+    init(task: ReceiptItemTask, options: [MoneyCategory], owedAccount: Account?, currency: String,
+         onSave: @escaping ([PlacedItem]) -> Void) {
         self.task = task
         self.options = options
+        self.owedAccount = owedAccount
         self.currency = currency
         self.onSave = onSave
         var item: PlacedItem?
@@ -50,12 +55,13 @@ struct ReceiptItemEditor: View {
             item = splitting
             amount = splitting.amountMinor / 2
         }
+        let place = item?.isOwed == true ? owedAccount?.id : item?.category?.id
         _name = State(initialValue: item?.name ?? "")
         _amountText = State(initialValue: amount == 0 ? "" : Money.editableString(amount))
-        _categoryID = State(initialValue: item?.category?.id)
+        _placeID = State(initialValue: place)
         _isDiscount = State(initialValue: (item?.amountMinor ?? 0) < 0)
         _restName = State(initialValue: item?.name ?? "")
-        _restCategoryID = State(initialValue: item?.category?.id)
+        _restPlaceID = State(initialValue: place)
     }
 
     /// The item being split.
@@ -88,7 +94,7 @@ struct ReceiptItemEditor: View {
                 Section {
                     TextField("Name", text: $name)
                     AmountRow(title: L("Price"), text: $amountText, currency: currency, isFocused: $amountFocused)
-                    categoryPicker($categoryID)
+                    categoryPicker($placeID)
                     if whole == nil {
                         Toggle("Discount", isOn: $isDiscount)
                             .tint(Theme.slate)
@@ -103,7 +109,7 @@ struct ReceiptItemEditor: View {
                         TextField("Name", text: $restName)
                         LabeledContent("Price", value: amount.map { money(whole.amountMinor - $0) } ?? "–")
                             .monospacedDigit()
-                        categoryPicker($restCategoryID)
+                        categoryPicker($restPlaceID)
                     } header: {
                         Text("Second part")
                     } footer: {
@@ -135,6 +141,9 @@ struct ReceiptItemEditor: View {
     private func categoryPicker(_ selection: Binding<UUID?>) -> some View {
         Picker("Category", selection: selection) {
             Text("Not sorted").tag(nil as UUID?)
+            if let owedAccount {
+                Label { Text(owedAccount.name) } icon: { Image(symbol: owedAccount.symbol) }.tag(Optional(owedAccount.id))
+            }
             ForEach(options) { category in
                 Label { Text(category.fullName) } icon: { Image(symbol: category.symbol) }.tag(Optional(category.id))
             }
@@ -144,22 +153,33 @@ struct ReceiptItemEditor: View {
 
     private func save() {
         guard let amount else { return }
-        let category = options.first { $0.id == categoryID }
+        let isOwed = isOwed(placeID)
+        let category = options.first { $0.id == placeID }
         switch task {
         case .add:
             onSave([PlacedItem(name: trimmed(name), amountMinor: isDiscount ? -amount : amount,
-                               category: category, isMoved: category != nil)])
+                               category: category, isMoved: category != nil, isOwed: isOwed)])
         case .change(var item):
-            if item.category?.id != category?.id { item.isMoved = category != nil }
             item.rename(trimmed(name))
             item.amountMinor = isDiscount ? -amount : amount
-            item.category = category
+            item.isOwed = isOwed
+            // One you get back remembers the category it was in.
+            if !isOwed {
+                if item.category?.id != category?.id { item.isMoved = category != nil }
+                item.category = category
+            }
             onSave([item])
         case .split(let item):
-            onSave(item.split(first: amount, named: trimmed(name), in: category,
-                              restNamed: trimmed(restName), in: options.first { $0.id == restCategoryID }))
+            var parts = item.split(first: amount, named: trimmed(name), in: isOwed ? item.category : category,
+                                   restNamed: trimmed(restName),
+                                   in: self.isOwed(restPlaceID) ? item.category : options.first { $0.id == restPlaceID })
+            parts[0].isOwed = isOwed
+            parts[1].isOwed = self.isOwed(restPlaceID)
+            onSave(parts)
         }
     }
+
+    private func isOwed(_ place: UUID?) -> Bool { place != nil && place == owedAccount?.id }
 
     private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     private func money(_ amount: Int) -> String { Money.format(amount, currency: currency, decimals: true) }

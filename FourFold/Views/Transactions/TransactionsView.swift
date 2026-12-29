@@ -363,7 +363,10 @@ struct TransactionRow: View {
         case .transfer:
             return "\(transaction.account?.name ?? "?") → \(transaction.toAccount?.name ?? "?")"
         default:
-            let category = transaction.categoryFullName
+            var category = transaction.categoryFullName
+            if transaction.kind == .expense, transaction.movedMinor != 0, let owed = transaction.toAccount {
+                category = transaction.spentMinor == 0 ? owed.name : "\(category) & \(owed.name)"
+            }
             return "\(category) · \(transaction.account?.name ?? L("No account"))"
         }
     }

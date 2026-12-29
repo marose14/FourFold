@@ -14,12 +14,62 @@
         }
       }
     },
+    "%@ is still owed to you after this." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du har fortsatt %@ til gode etter dette."
+          }
+        }
+      }
+    },
+    "%@ not paid back yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ er ikke betalt tilbake ennå"
+          }
+        }
+      }
+    },
+    "Account" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto"
+          }
+        }
+      }
+    },
+    "All of it" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt"
+          }
+        }
+      }
+    },
     "Change end time" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Endre sluttid"
+          }
+        }
+      }
+    },
+    "Change how much you get back" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre hvor mye du får tilbake"
           }
         }
       }
@@ -64,12 +114,258 @@
         }
       }
     },
+    "Expenses you were getting some of back are kept, and count fully as your own spending." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utgifter du skulle få tilbake noe av, beholdes og regnes i sin helhet som ditt eget forbruk."
+          }
+        }
+      }
+    },
+    "For money others owe me" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruk som utleggskonto"
+          }
+        }
+      }
+    },
+    "Half" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halvparten"
+          }
+        }
+      }
+    },
+    "How much do you get back?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor mye får du tilbake?"
+          }
+        }
+      }
+    },
+    "I don't get anything back" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeg får ikke tilbake noe"
+          }
+        }
+      }
+    },
+    "I get back" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeg får tilbake"
+          }
+        }
+      }
+    },
+    "I get some of this back" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeg får tilbake noe av dette"
+          }
+        }
+      }
+    },
+    "I got paid back" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeg har fått tilbake penger"
+          }
+        }
+      }
+    },
+    "My share" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Min del"
+          }
+        }
+      }
+    },
+    "Nobody owes you anything right now." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen skylder deg noe akkurat nå."
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen"
+          }
+        }
+      }
+    },
+    "Not paid back yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke betalt tilbake ennå"
+          }
+        }
+      }
+    },
+    "of %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "av %@"
+          }
+        }
+      }
+    },
+    "Others owe you" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andre skylder deg"
+          }
+        }
+      }
+    },
+    "owed.paidBack" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid back"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilbakebetalt"
+          }
+        }
+      }
+    },
+    "Paid back ✓" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilbakebetalt ✓"
+          }
+        }
+      }
+    },
     "Start time" : {
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Starttid"
+          }
+        }
+      }
+    },
+    "That is more than the price" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det er mer enn prisen"
+          }
+        }
+      }
+    },
+    "That is more than what you were owed for this." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det er mer enn du hadde til gode for dette."
+          }
+        }
+      }
+    },
+    "Tick what you got money back for." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kryss av for det du har fått tilbake penger for."
+          }
+        }
+      }
+    },
+    "Type the whole price above" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv inn hele prisen over"
+          }
+        }
+      }
+    },
+    "What was it for?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hva gjaldt det?"
+          }
+        }
+      }
+    },
+    "When you add an expense, the part you get back can be put here, so it isn't counted as your own spending. The balance is what others owe you." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Når du legger inn en utgift, kan den delen du får tilbake settes her, så den ikke regnes som ditt eget forbruk. Saldoen er det andre skylder deg."
+          }
+        }
+      }
+    },
+    "When you pay for someone else, tap “I get some of this back” under the price of the expense." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Når du legger ut for noen, trykker du på «Jeg får tilbake noe av dette» under prisen på utgiften."
+          }
+        }
+      }
+    },
+    "Your share: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din del: %@"
           }
         }
       }
@@ -1816,6 +2112,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dra varer hit"
+          }
+        }
+      }
+    },
+    "Drag what you get money back for here" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dra hit det du får penger tilbake for"
           }
         }
       }
@@ -6315,6 +6621,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Legg det til som inntekt"
+          }
+        }
+      }
+    },
+    "An expense can only use one of these accounts, so everything you get back goes here." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En utgift kan bare bruke én av disse kontoene, så alt du får tilbake havner her."
           }
         }
       }

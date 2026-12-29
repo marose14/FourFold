@@ -73,7 +73,7 @@ enum AccountGroup: String, CaseIterable, Identifiable {
 }
 
 /// What a transaction does to your money.
-/// - expense: money leaves `account`
+/// - expense: money leaves `account` (a part you get back goes into `toAccount`)
 /// - income: money arrives in `account`
 /// - transfer: money moves from `account` to `toAccount` (not counted as income/expense)
 enum TransactionKind: String, Codable, CaseIterable, Identifiable {

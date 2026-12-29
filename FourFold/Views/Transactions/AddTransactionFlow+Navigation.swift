@@ -10,6 +10,7 @@ extension AddTransactionFlow {
         let chosen: [MoneyCategory]
         let partTexts: [UUID: String]
         let amountText: String
+        let owed: OwedChoice
         let priceVaries: Bool
         let date: Date
         let frequency: BillFrequency
@@ -20,7 +21,7 @@ extension AddTransactionFlow {
 
     /// Changes one thing on the summary, and nothing else.
     func change(_ target: Step) {
-        before = Answers(chosen: chosen, partTexts: partTexts, amountText: amountText, priceVaries: priceVaries,
+        before = Answers(chosen: chosen, partTexts: partTexts, amountText: amountText, owed: owed, priceVaries: priceVaries,
                          date: date, frequency: frequency, account: account, toAccount: toAccount, followsItems: followsItems)
         go(to: target)
     }
@@ -72,6 +73,7 @@ extension AddTransactionFlow {
         chosen = before.chosen
         partTexts = before.partTexts
         amountText = before.amountText
+        owed = before.owed
         priceVaries = before.priceVaries
         date = before.date
         frequency = before.frequency
@@ -93,6 +95,7 @@ extension AddTransactionFlow {
             chosen = []           // a category only fits one kind
             partTexts = [:]
             openedParent = nil
+            owed = OwedChoice()
         }
         isTransfer = false
         toAccount = nil
@@ -110,6 +113,7 @@ extension AddTransactionFlow {
         partTexts = [:]
         openedParent = nil
         followsItems = false   // a receipt scanned before this is for an expense
+        owed = OwedChoice()
         kind = .expense
         isTransfer = true
         hasChosenKind = true

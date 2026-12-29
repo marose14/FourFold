@@ -23,6 +23,7 @@ extension AddTransactionFlow {
                     }
                     if !isTransfer { summaryAccountAndCategories }
                     summaryAmount
+                    if let owedMinor, owedMinor > 0 { summaryOwed(owedMinor) }
                     if kind == .income && !isTransfer { summaryGiving }
                     summaryDate
                     if isTransfer { summaryTransferAccounts }
@@ -135,6 +136,38 @@ extension AddTransactionFlow {
         }
         .buttonStyle(PressableStyle())
         .accessibilityHint("Change how much to give away")
+    }
+
+    /// Your own share and what you get back. For a saved expense also whether you got it, or a button for when you do.
+    private func summaryOwed(_ back: Int) -> some View {
+        VStack(spacing: Spacing.m) {
+            Button { change(.amount) } label: {
+                HStack(spacing: Spacing.m) {
+                    StatBox(label: L("My share"), value: Money.format((amountMinor ?? 0) - back, currency: currency, decimals: true),
+                            tint: Theme.givingBox, height: Size.pillHeight)
+                    StatBox(label: owedAccount?.name ?? "", value: Money.format(back, currency: currency, decimals: true),
+                            tint: Theme.givingBox, height: Size.pillHeight)
+                }
+                .frame(maxWidth: Size.pillWidth * 2 + Spacing.m)
+                .padding(.horizontal, Spacing.screen)
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityHint("Change how much you get back")
+            if let saved = savedOwed {
+                if saved.leftMinor < saved.amountMinor {
+                    Text(saved.leftMinor == 0 ? L("Paid back ✓")
+                         : L("\(Money.format(saved.leftMinor, currency: currency, decimals: true)) not paid back yet"))
+                        .font(AppFont.caption)
+                        .foregroundStyle(saved.leftMinor == 0 ? Theme.okText : Theme.ink.opacity(0.7))
+                }
+                if saved.leftMinor > 0 {
+                    Button { gettingPaidBack = true } label: {
+                        SummaryPill(title: L("I got paid back"), symbol: "arrow.uturn.backward")
+                    }
+                    .buttonStyle(PressableStyle())
+                }
+            }
+        }
     }
 
     private var summaryCategory: some View {
@@ -258,6 +291,7 @@ extension AddTransactionFlow {
                 if skipsAccount { choosingAccount = true } else { change(.account) }
             } label: {
                 AccountTile(account: account)
+                    .id(savedOwed?.leftMinor)   // shows the new balance once you are paid back
                     .frame(width: showsParts ? 110 : 120)
             }
             .buttonStyle(PressableStyle())
